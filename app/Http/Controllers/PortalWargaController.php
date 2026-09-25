@@ -1,0 +1,808 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Iuran;
+use App\Models\PembayaranIuran;
+use App\Models\Pengumuman;
+use App\Models\Surat;
+use App\Models\KartuKeluarga;
+use App\Models\Warga;
+use App\Models\PaymentMethod;
+use App\Models\AppNotification;
+use App\Models\Message;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Str;
+use App\Traits\ImageCompressor;
+
+class PortalWargaController extends Controller
+{
+    use ImageCompressor;
+    /**
+     * Helper untuk memastikan relasi Warga & KK pengguna saat ini
+     */
+    protected function getWargaData()
+    {
+        $user = Auth::user();
+        
+        // Super Administrator adalah akun pengelola sistem dan tidak memiliki kewajiban/data iuran pribadi
+        if ($user->isAdmin()) {
+            if ($user->warga_id) {
+                $user->warga_id = null;
+                $user->save();
+            }
+            return [$user, null, null];
+        }
+
+        $warga = null;
+        if ($user->warga_id) {
+            $warga = Warga::with(['kartuKeluarga.wargas', 'kartuKeluarga.kepalaKeluarga'])->find($user->warga_id);
+        }
+
+        // Cari berdasarkan data profil pengguna jika belum terhubung
+        if (!$warga) {
+            if (!empty($user->nik)) {
+                $warga = Warga::with(['kartuKeluarga.wargas', 'kartuKeluarga.kepalaKeluarga'])->get()->first(function ($w) use ($user) {
+                    return $w->nik === $user->nik;
+                });
+            }
+            if (!$warga && !empty($user->phone)) {
+                $warga = Warga::with(['kartuKeluarga.wargas', 'kartuKeluarga.kepalaKeluarga'])->get()->first(function ($w) use ($user) {
+                    return $w->phone === $user->phone;
+                });
+            }
+            if (!$warga && !empty($user->name)) {
+                $warga = Warga::with(['kartuKeluarga.wargas', 'kartuKeluarga.kepalaKeluarga'])->where('name', $user->name)->first();
+            }
+
+            if ($warga) {
+                $user->warga_id = $warga->id;
+                $user->save();
+            }
+        }
+
+        $kk = $warga?->kartuKeluarga;
+
+        return [$user, $warga, $kk];
+    }
+
+    /**
+     * Beranda / Dashboard Khusus Warga
+     */
+    public function index()
+    {
+        list($user, $warga, $kk) = $this->getWargaData();
+
+        $activeIurans = $kk ? Iuran::where('status', 'Aktif')->get() : collect();
+        $pembayarans = $kk 
+            ? PembayaranIuran::where('kartu_keluarga_id', $kk->id)->latest()->get()->keyBy('iuran_id')
+            : collect();
+
+        $tagihanList = [];
+        $totalTagihanNominal = 0;
+        $countLunas = 0;
+        $countPending = 0;
+        $countBelumLunas = 0;
+
+        if ($kk) {
+            foreach ($activeIurans as $iuran) {
+                $pem = $pembayarans->get($iuran->id);
+                $status = $pem ? $pem->status : 'Belum Lunas';
+
+                if ($status === 'Lunas') {
+                    $countLunas++;
+                } elseif ($status === 'Pending') {
+                    $countPending++;
+                    $tagihanList[] = [
+                        'iuran' => $iuran,
+                        'status' => 'Pending',
+                        'payment' => $pem,
+                        'amount' => $iuran->amount,
+                    ];
+                } else {
+                    $countBelumLunas++;
+                    $totalTagihanNominal += $iuran->amount;
+                    $tagihanList[] = [
+                        'iuran' => $iuran,
+                        'status' => 'Belum Lunas',
+                        'payment' => null,
+                        'amount' => $iuran->amount,
+                    ];
+                }
+            }
+        }
+
+        // Pengumuman terbaru & disematkan
+        $pengumumans = Pengumuman::orderBy('is_pinned', 'desc')->latest()->take(3)->get();
+
+        // Riwayat surat pengantar warga
+        $recentSurat = $warga 
+            ? Surat::where('warga_id', $warga->id)->latest()->take(3)->get()
+            : collect();
+
+        // 3 Pembayaran Terakhir
+        $recentPayments = $kk 
+            ? PembayaranIuran::with('iuran')->where('kartu_keluarga_id', $kk->id)->where('status', 'Lunas')->latest()->take(3)->get()
+            : collect();
+
+        return view('portal-warga.index', compact(
+            'user',
+            'warga',
+            'kk',
+            'activeIurans',
+            'tagihanList',
+            'totalTagihanNominal',
+            'countLunas',
+            'countPending',
+            'countBelumLunas',
+            'pengumumans',
+            'recentSurat',
+            'recentPayments'
+        ));
+    }
+
+    /**
+     * Halaman Cek Tagihan & Riwayat Tagihan Warga
+     */
+    public function tagihan(Request $request)
+    {
+        list($user, $warga, $kk) = $this->getWargaData();
+
+        $activeBills = [];
+        $allPayments = collect();
+        $totalNominalBelumBayar = 0;
+        $totalNominalPending = 0;
+        $totalNominalLunasTahunIni = 0;
+
+        // Hanya muat data tagihan jika user memiliki data KK warga yang sah
+        if ($kk) {
+            $activeIurans = Iuran::where('status', 'Aktif')->get();
+            
+            // Seluruh riwayat pembayaran KK
+            $allPayments = PembayaranIuran::with('iuran')
+                ->where('kartu_keluarga_id', $kk->id)
+                ->orderBy('created_at', 'desc')
+                ->get();
+
+            $latestPaymentsByIuran = $allPayments->keyBy('iuran_id');
+
+            foreach ($activeIurans as $iuran) {
+                $pem = $latestPaymentsByIuran->get($iuran->id);
+                $status = $pem ? $pem->status : 'Belum Lunas';
+
+                if ($status === 'Belum Lunas' || $status === 'Ditolak') {
+                    $totalNominalBelumBayar += $iuran->amount;
+                } elseif ($status === 'Pending') {
+                    $totalNominalPending += $iuran->amount;
+                }
+
+                $activeBills[] = [
+                    'iuran' => $iuran,
+                    'status' => $status,
+                    'payment' => $pem,
+                    'amount' => $iuran->amount,
+                ];
+            }
+
+            // Total nominal lunas tahun ini
+            $currentYear = date('Y');
+            foreach ($allPayments as $p) {
+                if ($p->status === 'Lunas' && (!empty($p->payment_date) && date('Y', strtotime($p->payment_date)) == $currentYear)) {
+                    $totalNominalLunasTahunIni += $p->amount_paid;
+                }
+            }
+        }
+
+        // Pastikan tabel payment_methods tersedia & ambil metode pembayaran aktif
+        $this->ensurePaymentMethodsTableExists();
+        $paymentMethods = PaymentMethod::active()->orderBy('order_num')->get();
+
+        // Bank Accounts resmi RT dari database
+        $bankAccounts = $paymentMethods->where('category', 'Bank')->map(function ($pm) {
+            $code = strtoupper($pm->code ?: 'BANK');
+            $color = match ($code) {
+                'BCA' => 'blue',
+                'MANDIRI' => 'amber',
+                'BRI' => 'indigo',
+                'BNI' => 'emerald',
+                default => 'purple',
+            };
+            return [
+                'id' => $pm->id,
+                'bank' => $pm->name,
+                'acc_number' => $pm->account_number,
+                'acc_name' => $pm->account_name,
+                'badge' => $code,
+                'color' => $color,
+                'instructions' => $pm->instructions,
+            ];
+        })->values();
+
+        $qrisMethods = $paymentMethods->where('category', 'QRIS')->values();
+        $ewalletMethods = $paymentMethods->where('category', 'E-Wallet')->values();
+        $cashMethods = $paymentMethods->where('category', 'Tunai')->values();
+
+        return view('portal-warga.tagihan', compact(
+            'user',
+            'warga',
+            'kk',
+            'activeBills',
+            'allPayments',
+            'totalNominalBelumBayar',
+            'totalNominalPending',
+            'totalNominalLunasTahunIni',
+            'bankAccounts',
+            'paymentMethods',
+            'qrisMethods',
+            'ewalletMethods',
+            'cashMethods'
+        ));
+    }
+
+    /**
+     * Pastikan tabel payment_methods sudah ada (auto-provisioning)
+     */
+    protected function ensurePaymentMethodsTableExists(): void
+    {
+        try {
+            if (!Schema::hasTable('payment_methods')) {
+                Schema::create('payment_methods', function (Blueprint $table) {
+                    $table->id();
+                    $table->string('category', 50)->default('Bank');
+                    $table->string('name', 100);
+                    $table->string('code', 30)->nullable();
+                    $table->string('account_number', 100)->nullable();
+                    $table->string('account_name', 150)->nullable();
+                    $table->string('qr_image', 255)->nullable();
+                    $table->text('instructions')->nullable();
+                    $table->boolean('is_active')->default(true);
+                    $table->integer('order_num')->default(0);
+                    $table->timestamps();
+                });
+            }
+
+            if (PaymentMethod::count() === 0) {
+                PaymentMethod::create([
+                    'category' => 'Bank',
+                    'name' => 'Bank Central Asia (BCA)',
+                    'code' => 'BCA',
+                    'account_number' => '8210-9988-771',
+                    'account_name' => 'KAS RT 02 RW 09 DIGITAL',
+                    'instructions' => 'Sertakan keterangan transfer: Iuran_[Nama/NoRumah]',
+                    'is_active' => true,
+                    'order_num' => 1,
+                ]);
+                PaymentMethod::create([
+                    'category' => 'Bank',
+                    'name' => 'Bank Mandiri',
+                    'code' => 'MANDIRI',
+                    'account_number' => '1300-0987-6543-2',
+                    'account_name' => 'KAS RUKUN TETANGGA 02',
+                    'instructions' => 'Sertakan keterangan transfer: Iuran_[Nama/NoRumah]',
+                    'is_active' => true,
+                    'order_num' => 2,
+                ]);
+                PaymentMethod::create([
+                    'category' => 'Bank',
+                    'name' => 'Bank BRI',
+                    'code' => 'BRI',
+                    'account_number' => '0123-01-098765-50-8',
+                    'account_name' => 'BENDAHARA RT 02 DIGITAL',
+                    'instructions' => 'Sertakan keterangan transfer: Iuran_[Nama/NoRumah]',
+                    'is_active' => true,
+                    'order_num' => 3,
+                ]);
+                PaymentMethod::create([
+                    'category' => 'QRIS',
+                    'name' => 'QRIS RT 02 Digital',
+                    'code' => 'QRIS',
+                    'account_number' => 'NMID: ID102003004009',
+                    'account_name' => 'KAS RT 02 RW 09',
+                    'instructions' => 'Dapat dipindai menggunakan seluruh aplikasi Mobile Banking dan e-Wallet (GoPay, OVO, DANA, LinkAja, ShopeePay).',
+                    'is_active' => true,
+                    'order_num' => 4,
+                ]);
+                PaymentMethod::create([
+                    'category' => 'Tunai',
+                    'name' => 'Pembayaran Tunai (Cash)',
+                    'code' => 'CASH',
+                    'account_number' => 'Sekretariat / Pos Ronda',
+                    'account_name' => 'Bendahara RT 02',
+                    'instructions' => 'Serahkan dana tunai langsung ke Bendahara RT 02 lalu konfirmasi lewat sistem agar dicatat.',
+                    'is_active' => true,
+                    'order_num' => 5,
+                ]);
+            }
+        } catch (\Throwable $e) {
+            // Ignore error
+        }
+    }
+
+    /**
+     * Konfirmasi Pembayaran Mandiri oleh Warga
+     */
+    public function storePayment(Request $request)
+    {
+        list($user, $warga, $kk) = $this->getWargaData();
+
+        if (!$kk) {
+            return back()->with('error', 'Data Kartu Keluarga Anda belum terdaftar dalam sistem RT.');
+        }
+
+        $request->validate([
+            'iuran_id' => 'required|exists:iurans,id',
+            'amount_paid' => 'required|numeric|min:1000',
+            'period_month' => 'required|string|max:50',
+            'payment_date' => 'required|date',
+            'payment_method' => 'required|string|max:50',
+            'proof_file' => 'required|image|mimes:jpeg,png,jpg,webp|max:10240',
+            'note' => 'nullable|string|max:255',
+            'channel_name' => 'nullable|string|max:100',
+        ], [
+            'proof_file.required' => 'Bukti pembayaran / struk transfer wajib diunggah.',
+            'proof_file.image' => 'File bukti pembayaran harus berupa gambar (JPG, PNG, atau WEBP).',
+            'proof_file.max' => 'Ukuran file bukti pembayaran maksimal 10MB sebelum dikompresi.',
+        ]);
+
+        $iuran = Iuran::findOrFail($request->iuran_id);
+
+        $proofPath = null;
+        if ($request->hasFile('proof_file')) {
+            $proofPath = $this->compressAndStoreProof($request->file('proof_file'));
+        }
+
+        // Petakan metode pembayaran ke enum valid ['Cash', 'Transfer', 'QRIS']
+        $rawMethod = strtolower($request->payment_method);
+        if (in_array($rawMethod, ['cash', 'tunai'])) {
+            $enumMethod = 'Cash';
+        } elseif ($rawMethod === 'qris') {
+            $enumMethod = 'QRIS';
+        } else {
+            $enumMethod = 'Transfer';
+        }
+
+        $note = $request->note;
+        if ($request->filled('channel_name')) {
+            $note = ($note ? $note . ' ' : '') . '[' . $request->channel_name . ']';
+        }
+
+        $pembayaran = PembayaranIuran::create([
+            'iuran_id' => $iuran->id,
+            'kartu_keluarga_id' => $kk->id,
+            'warga_id' => $warga?->id ?? $kk->kepalaKeluarga?->id,
+            'amount_paid' => $request->amount_paid,
+            'period_month' => $request->period_month,
+            'payment_date' => $request->payment_date,
+            'payment_method' => $enumMethod,
+            'proof_file' => $proofPath,
+            'status' => 'Pending', // Menunggu verifikasi oleh Bendahara/Pengurus RT
+        ]);
+
+        // Buat Notifikasi ke Pengurus RT
+        try {
+            $channelLabel = $request->filled('channel_name') ? " ({$request->channel_name})" : "";
+            AppNotification::create([
+                'title' => 'Konfirmasi Pembayaran Iuran Warga',
+                'message' => "Warga {$warga?->name} (KK: {$kk->house_number}) telah mengunggah bukti bayar {$iuran->title} ({$request->period_month}) sebesar Rp " . number_format($request->amount_paid, 0, ',', '.') . " via {$enumMethod}{$channelLabel}.",
+                'type' => 'iuran',
+                'target_role' => 'Pengurus',
+                'action_url' => route('iuran.show', $iuran->id),
+                'is_read' => false,
+            ]);
+        } catch (\Throwable $e) {
+            // Ignore notification failure
+        }
+
+        return redirect()->route('portal-warga.tagihan')
+            ->with('success', 'Konfirmasi pembayaran berhasil dikirim! Status saat ini Menunggu Verifikasi Bendahara RT.');
+    }
+
+    /**
+     * Halaman Pengumuman & Agenda RT Khusus Warga
+     */
+    public function pengumuman(Request $request)
+    {
+        $search = $request->query('search');
+        $category = $request->query('category');
+
+        $query = Pengumuman::with('author')
+            ->when($search, function ($q, $search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('title', 'like', "%{$search}%")
+                        ->orWhere('content', 'like', "%{$search}%")
+                        ->orWhere('location', 'like', "%{$search}%");
+                });
+            })
+            ->when($category && $category !== 'all', function ($q) use ($category) {
+                $q->where('category', $category);
+            });
+
+        $pengumumans = $query->orderBy('is_pinned', 'desc')
+            ->latest()
+            ->paginate(9)
+            ->withQueryString();
+
+        $totalAll = Pengumuman::count();
+        $totalKerjaBakti = Pengumuman::where('category', 'Kerja Bakti')->count();
+        $totalRapat = Pengumuman::where('category', 'Rapat')->count();
+        $totalPenting = Pengumuman::where('category', 'Penting')->count();
+        $totalInformasi = Pengumuman::where('category', 'Informasi')->count();
+
+        return view('portal-warga.pengumuman', compact(
+            'pengumumans',
+            'search',
+            'category',
+            'totalAll',
+            'totalKerjaBakti',
+            'totalRapat',
+            'totalPenting',
+            'totalInformasi'
+        ));
+    }
+
+    /**
+     * Cetak / Detail Kuitansi Digital Resmi RT (JSON / Modal Helper)
+     */
+    public function kuitansi($id)
+    {
+        list($user, $warga, $kk) = $this->getWargaData();
+
+        $pembayaran = PembayaranIuran::with(['iuran', 'kartuKeluarga.kepalaKeluarga', 'warga'])->find($id);
+
+        if (!$pembayaran) {
+            return response()->json(['error' => 'Data pembayaran tidak ditemukan.'], 404);
+        }
+
+        // Keamanan: Pastikan hanya pemilik KK atau Pengurus yang bisa melihat kuitansi ini
+        if ($user && $user->isWarga() && $kk && (string)$pembayaran->kartu_keluarga_id !== (string)$kk->id) {
+            return response()->json(['error' => 'Akses ditolak.'], 403);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'receipt_no' => 'KWT-RT02-' . str_pad($pembayaran->id, 5, '0', STR_PAD_LEFT),
+            'title' => $pembayaran->iuran?->title ?? 'Iuran Lingkungan RT',
+            'amount' => $pembayaran->amount_paid,
+            'amount_formatted' => 'Rp ' . number_format($pembayaran->amount_paid, 0, ',', '.'),
+            'payer_name' => $pembayaran->warga?->name ?? $pembayaran->kartuKeluarga?->kepalaKeluarga?->name ?? ($warga->name ?? 'Warga RT 02'),
+            'house_number' => $pembayaran->kartuKeluarga?->house_number ?? ($kk->house_number ?? 'Blok B2 No. 08'),
+            'period_month' => $pembayaran->period_month,
+            'payment_date' => $pembayaran->payment_date ? date('d F Y', strtotime($pembayaran->payment_date)) : date('d F Y'),
+            'payment_method' => $pembayaran->payment_method,
+            'status' => $pembayaran->status,
+            'proof_url' => $pembayaran->proof_file ? asset('storage/' . $pembayaran->proof_file) : null,
+        ]);
+    }
+
+    /**
+     * Halaman Profil Warga Lengkap (Data Pribadi, KK, KTW Digital, Kontak, Password)
+     */
+    public function profil()
+    {
+        list($user, $warga, $kk) = $this->getWargaData();
+
+        $familyMembers = $kk ? $kk->wargas()->get() : ($warga ? collect([$warga]) : collect());
+
+        // Statistik Warga
+        $stats = [
+            'total_surat' => $warga ? Surat::where('warga_id', $warga->id)->count() : 0,
+            'surat_selesai' => $warga ? Surat::where('warga_id', $warga->id)->where('status', 'Approved')->count() : 0,
+            'total_iuran_lunas' => $kk ? PembayaranIuran::where('kartu_keluarga_id', $kk->id)->where('status', 'Lunas')->sum('amount_paid') : 0,
+            'total_pesan' => Message::where('sender_id', $user->id)->count(),
+        ];
+
+        return view('portal-warga.profil', compact('user', 'warga', 'kk', 'familyMembers', 'stats'));
+    }
+
+    /**
+     * Update Informasi Kontak & Profil Warga
+     */
+    public function updateProfil(Request $request)
+    {
+        $this->ensureWargaColumnsExist();
+        list($user, $warga, $kk) = $this->getWargaData();
+
+        $request->validate([
+            'name' => 'required|string|max:150',
+            'house_number' => 'nullable|string|max:50',
+            'birthplace' => 'nullable|string|max:100',
+            'birthdate' => 'nullable|date',
+            'phone' => 'nullable|string|max:30',
+            'email' => 'nullable|email|max:150|unique:users,email,' . $user->id,
+            'job' => 'nullable|string|max:100',
+            'religion' => 'nullable|string|max:50',
+            'gender' => 'nullable',
+        ]);
+
+        // Update User
+        $user->name = $request->name;
+        if ($request->has('house_number')) {
+            $user->house_number = $request->house_number;
+        }
+        if ($request->filled('email')) {
+            $user->email = $request->email;
+        }
+        if ($request->filled('phone')) {
+            $user->phone = $request->phone;
+        }
+        $user->save();
+
+        // Update Kartu Keluarga
+        if ($kk && $request->has('house_number')) {
+            $kk->house_number = $request->house_number;
+            $kk->save();
+        }
+
+        // Update Warga
+        if ($warga) {
+            $warga->name = $request->name;
+            if ($request->filled('phone')) {
+                $warga->phone = $request->phone;
+            }
+            if ($request->filled('job')) {
+                $warga->job = $request->job;
+            }
+            if ($request->filled('religion')) {
+                $warga->religion = $request->religion;
+            }
+            if ($request->has('birthplace') && Schema::hasColumn('wargas', 'birthplace')) {
+                $warga->birthplace = $request->birthplace;
+            }
+            if ($request->filled('birthdate')) {
+                $warga->birthdate = $request->birthdate;
+            }
+            if ($request->filled('gender')) {
+                $warga->gender = (str_starts_with(strtoupper($request->gender), 'P')) ? 'P' : 'L';
+            }
+            $warga->save();
+        }
+
+        return redirect()->route('portal-warga.profil')
+            ->with('success', 'Data profil Anda berhasil diperbarui.');
+    }
+
+    /**
+     * Pastikan tabel wargas memiliki kolom tambahan seperti birthplace
+     */
+    protected function ensureWargaColumnsExist(): void
+    {
+        try {
+            if (Schema::hasTable('wargas') && !Schema::hasColumn('wargas', 'birthplace')) {
+                Schema::table('wargas', function (Blueprint $table) {
+                    $table->string('birthplace', 100)->nullable()->after('gender')->comment('Tempat Lahir');
+                });
+            }
+        } catch (\Throwable $e) {
+            // ignore
+        }
+    }
+
+    /**
+     * Update Kata Sandi / Password Akun Warga
+     */
+    public function updatePassword(Request $request)
+    {
+        $user = Auth::user();
+
+        $request->validate([
+            'current_password' => 'required|string',
+            'password' => 'required|string|min:8|confirmed',
+        ], [
+            'current_password.required' => 'Kata sandi saat ini wajib diisi.',
+            'password.required' => 'Kata sandi baru wajib diisi.',
+            'password.min' => 'Kata sandi baru minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
+        ]);
+
+        if (!Hash::check($request->current_password, $user->password)) {
+            return back()->withErrors(['current_password' => 'Kata sandi saat ini yang Anda masukkan salah.']);
+        }
+
+        $user->password = Hash::make($request->password);
+        $user->save();
+
+        return redirect()->route('portal-warga.profil')
+            ->with('success', 'Kata sandi akun Anda berhasil diperbarui!');
+    }
+
+    /**
+     * Upload / Update Foto Profil Warga
+     */
+    public function updatePhoto(Request $request)
+    {
+        list($user, $warga, $kk) = $this->getWargaData();
+
+        $request->validate([
+            'photo' => 'required|image|mimes:jpeg,png,jpg,webp|max:10240',
+        ], [
+            'photo.required' => 'Pilih file foto terlebih dahulu.',
+            'photo.image' => 'File harus berupa gambar valid.',
+            'photo.mimes' => 'Format foto harus JPEG, PNG, JPG, atau WEBP.',
+            'photo.max' => 'Ukuran file foto maksimal 10 MB.',
+        ]);
+
+        if ($request->hasFile('photo')) {
+            // Kompresi gambar otomatis menjadi ringan & tetap HD
+            $path = $this->compressAndStoreImage($request->file('photo'), 'warga-photos', 1000, 85);
+
+            if ($warga) {
+                if ($warga->photo && Storage::disk('public')->exists($warga->photo)) {
+                    Storage::disk('public')->delete($warga->photo);
+                }
+                $warga->photo = $path;
+                $warga->save();
+            }
+        }
+
+        return redirect()->route('portal-warga.profil')
+            ->with('success', 'Foto profil berhasil diperbarui dan dioptimasi.');
+    }
+
+    /**
+     * Tambah Anggota Keluarga Baru oleh Warga
+     */
+    public function storeAnggotaKeluarga(Request $request)
+    {
+        list($user, $warga, $kk) = $this->getWargaData();
+
+        if (!$kk) {
+            return back()->with('error', 'Data keluarga Anda belum terdaftar di sistem.');
+        }
+
+        $request->validate([
+            'relation' => 'required|string|max:50',
+            'name' => 'required|string|max:255',
+            'nik' => 'required|numeric|digits:16',
+            'gender' => 'required',
+            'birthplace' => 'nullable|string|max:100',
+            'birthdate' => 'nullable|date',
+            'religion' => 'nullable|string|max:50',
+            'job' => 'nullable|string|max:100',
+            'phone' => 'nullable|string|max:30',
+            'photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
+        ], [
+            'name.required' => 'Nama lengkap anggota keluarga wajib diisi.',
+            'nik.required' => 'NIK 16 digit wajib diisi.',
+            'nik.digits' => 'NIK harus berjumlah tepat 16 digit angka.',
+            'relation.required' => 'Hubungan keluarga wajib dipilih.',
+            'gender.required' => 'Jenis kelamin wajib dipilih.',
+        ]);
+
+        $this->ensureWargaColumnsExist();
+
+        // Map gender to database ENUM ('L', 'P')
+        $gender = (str_starts_with(strtoupper($request->gender), 'P')) ? 'P' : 'L';
+
+        // Map relation to database ENUM ('Kepala Keluarga', 'Istri', 'Anak', 'Orang Tua', 'Lainnya')
+        $validRelations = ['Kepala Keluarga', 'Istri', 'Anak', 'Orang Tua', 'Lainnya'];
+        $relation = in_array($request->relation, $validRelations) ? $request->relation : 'Lainnya';
+
+        $photoPath = null;
+        if ($request->hasFile('photo')) {
+            $photoPath = $this->compressAndStoreImage($request->file('photo'), 'warga-photos', 1000, 85);
+        }
+
+        Warga::create([
+            'kartu_keluarga_id' => $kk->id,
+            'nik' => $request->nik,
+            'name' => $request->name,
+            'gender' => $gender,
+            'birthplace' => $request->birthplace,
+            'birthdate' => $request->birthdate,
+            'religion' => $request->religion ?? 'Islam',
+            'job' => $request->job,
+            'phone' => $request->phone,
+            'relation' => $relation,
+            'photo' => $photoPath,
+            'is_head_of_family' => false,
+        ]);
+
+        return redirect()->route('portal-warga.profil')
+            ->with('success', 'Anggota keluarga baru berhasil ditambahkan.');
+    }
+
+    /**
+     * Hapus Anggota Keluarga
+     */
+    public function destroyAnggotaKeluarga($id)
+    {
+        list($user, $warga, $kk) = $this->getWargaData();
+
+        $member = Warga::findOrFail($id);
+
+        if (!$kk || $member->kartu_keluarga_id !== $kk->id) {
+            return back()->with('error', 'Akses ditolak.');
+        }
+
+        if ($member->is_head_of_family || ($warga && $member->id === $warga->id)) {
+            return back()->with('error', 'Tidak dapat menghapus data akun utama.');
+        }
+
+        if ($member->photo && Storage::disk('public')->exists($member->photo)) {
+            Storage::disk('public')->delete($member->photo);
+        }
+
+        $member->delete();
+
+        return redirect()->route('portal-warga.profil')
+            ->with('success', 'Anggota keluarga berhasil dihapus.');
+    }
+
+    /**
+     * Kompresi dan simpan foto bukti transfer pembayaran warga (Max 1280px & 80% JPEG Quality)
+     */
+    protected function compressAndStoreProof($file): string
+    {
+        $filename = 'proof_' . time() . '_' . Str::random(10) . '.jpg';
+        $relativeDir = 'iuran-proofs';
+        $storageDir = storage_path('app/public/' . $relativeDir);
+
+        if (!file_exists($storageDir)) {
+            @mkdir($storageDir, 0755, true);
+        }
+
+        $fullPath = $storageDir . '/' . $filename;
+
+        // Coba kompresi dengan library PHP GD jika tersedia
+        if (extension_loaded('gd') && function_exists('imagecreatefromjpeg')) {
+            try {
+                $filePath = $file->getRealPath();
+                $imageInfo = @getimagesize($filePath);
+                $mime = $imageInfo['mime'] ?? '';
+
+                $sourceImage = match ($mime) {
+                    'image/jpeg', 'image/jpg' => @imagecreatefromjpeg($filePath),
+                    'image/png' => @imagecreatefrompng($filePath),
+                    'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($filePath) : null,
+                    default => null,
+                };
+
+                if ($sourceImage) {
+                    $origWidth = imagesx($sourceImage);
+                    $origHeight = imagesy($sourceImage);
+
+                    // Resize ke resolusi proporsional jika resolusi asli sangat besar (kamera HP 48MP/12MP)
+                    $maxDim = 1280;
+                    if ($origWidth > $maxDim || $origHeight > $maxDim) {
+                        if ($origWidth > $origHeight) {
+                            $newWidth = $maxDim;
+                            $newHeight = (int) round($origHeight * ($maxDim / $origWidth));
+                        } else {
+                            $newHeight = $maxDim;
+                            $newWidth = (int) round($origWidth * ($maxDim / $origHeight));
+                        }
+
+                        $resized = imagecreatetruecolor($newWidth, $newHeight);
+                        // Background putih jika gambar PNG transparan
+                        $white = imagecolorallocate($resized, 255, 255, 255);
+                        imagefilledrectangle($resized, 0, 0, $newWidth, $newHeight, $white);
+                        imagecopyresampled($resized, $sourceImage, 0, 0, 0, 0, $newWidth, $newHeight, $origWidth, $origHeight);
+                        imagejpeg($resized, $fullPath, 78);
+                        imagedestroy($resized);
+                    } else {
+                        // Jika sudah pas dimensinya, kompres kualitas ke 80% JPEG
+                        $target = imagecreatetruecolor($origWidth, $origHeight);
+                        $white = imagecolorallocate($target, 255, 255, 255);
+                        imagefilledrectangle($target, 0, 0, $origWidth, $origHeight, $white);
+                        imagecopy($target, $sourceImage, 0, 0, 0, 0, $origWidth, $origHeight);
+                        imagejpeg($target, $fullPath, 80);
+                        imagedestroy($target);
+                    }
+
+                    imagedestroy($sourceImage);
+                    return $relativeDir . '/' . $filename;
+                }
+            } catch (\Throwable $e) {
+                // Abaikan jika GD error, fallback ke standar store
+            }
+        }
+
+        // Fallback default Laravel storage
+        return $file->store($relativeDir, 'public');
+    }
+}

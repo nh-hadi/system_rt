@@ -1,0 +1,395 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AppNotification;
+use App\Models\Surat;
+use App\Models\User;
+use App\Models\Warga;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+
+class SuratController extends Controller
+{
+    /**
+     * Helper untuk mendapatkan Warga pengguna saat ini
+     */
+    protected function getActiveUserWarga()
+    {
+        $user = Auth::user();
+        if (!$user) return null;
+
+        $warga = null;
+        if ($user->warga_id) {
+            $warga = Warga::with(['kartuKeluarga.wargas'])->find($user->warga_id);
+        }
+        if (!$warga && !empty($user->nik)) {
+            $warga = Warga::with(['kartuKeluarga.wargas'])->get()->first(function ($w) use ($user) {
+                return $w->nik === $user->nik;
+            });
+            if ($warga) {
+                $user->update(['warga_id' => $warga->id]);
+            }
+        }
+        if (!$warga && !empty($user->name)) {
+            $warga = Warga::with(['kartuKeluarga.wargas'])->where('name', $user->name)->first();
+            if ($warga) {
+                $user->update(['warga_id' => $warga->id]);
+            }
+        }
+
+        return $warga;
+    }
+
+    /**
+     * Tampilkan daftar pengajuan surat pengantar RT
+     */
+    public function index(Request $request)
+    {
+        $user = Auth::user();
+        $isModeWarga = $user && ($user->isWarga() || session('active_portal_mode') === 'warga');
+
+        $status = $request->query('status');
+        $search = $request->query('search');
+
+        $currentMonth = date('m');
+        $currentYear = date('Y');
+
+        // Default: bulan sekarang (current month)
+        $selectedMonth = $request->has('month') ? $request->query('month') : $currentMonth;
+        $selectedYear = $request->query('year', $currentYear);
+        $selectedWargaId = $request->query('warga_id');
+
+        $query = Surat::with(['warga.kartuKeluarga']);
+
+        if ($isModeWarga && $user) {
+            $warga = $this->getActiveUserWarga();
+            $allowedWargaIds = [-1];
+            if ($warga) {
+                if ($warga->kartu_keluarga_id && $warga->kartuKeluarga && $warga->kartuKeluarga->wargas->count() > 0) {
+                    $allowedWargaIds = $warga->kartuKeluarga->wargas->pluck('id')->toArray();
+                } else {
+                    $allowedWargaIds = [$warga->id];
+                }
+            } elseif ($user->warga_id) {
+                $allowedWargaIds = [$user->warga_id];
+            }
+
+            $query->whereIn('warga_id', $allowedWargaIds);
+        }
+
+        // Filter per bulan dan tahun
+        if ($selectedMonth !== 'all' && !empty($selectedMonth)) {
+            $monthInt = (int)$selectedMonth;
+            $yearInt = (int)$selectedYear;
+            $query->where(function ($q) use ($monthInt, $yearInt) {
+                $q->where(function ($sq) use ($monthInt, $yearInt) {
+                    $sq->whereMonth('request_date', $monthInt)
+                        ->whereYear('request_date', $yearInt);
+                })->orWhere(function ($sq) use ($monthInt, $yearInt) {
+                    $sq->whereNull('request_date')
+                        ->whereMonth('created_at', $monthInt)
+                        ->whereYear('created_at', $yearInt);
+                });
+            });
+        }
+
+        // Filter berdasarkan Warga Pemohon spesifik
+        if (!empty($selectedWargaId) && $selectedWargaId !== 'all') {
+            $query->where('warga_id', $selectedWargaId);
+        }
+
+        $surats = $query
+            ->when($status, function ($query, $status) {
+                $query->where('status', $status);
+            })
+            ->when($search, function ($query, $search) {
+                $query->where(function ($q) use ($search) {
+                    $q->whereHas('warga', function ($qw) use ($search) {
+                        $qw->where('name', 'like', "%{$search}%")
+                            ->orWhere('nik', 'like', "%{$search}%");
+                    })->orWhere('letter_number', 'like', "%{$search}%")
+                        ->orWhere('type', 'like', "%{$search}%")
+                        ->orWhere('reason', 'like', "%{$search}%");
+                });
+            })
+            ->latest()
+            ->get();
+
+        $totalSurat = $surats->count();
+        $totalDisetujui = $surats->whereIn('status', ['Disetujui', 'Selesai'])->count();
+        $totalMenunggu = $surats->whereIn('status', ['Menunggu', 'Pending'])->count();
+
+        // Daftar Bulan Bahasa Indonesia
+        $monthsList = [
+            '01' => 'Januari',
+            '02' => 'Februari',
+            '03' => 'Maret',
+            '04' => 'April',
+            '05' => 'Mei',
+            '06' => 'Juni',
+            '07' => 'Juli',
+            '08' => 'Agustus',
+            '09' => 'September',
+            '10' => 'Oktober',
+            '11' => 'November',
+            '12' => 'Desember',
+        ];
+
+        // Daftar Tahun Tersedia
+        $earliestYear = (int) Surat::min('request_date') ? (int) date('Y', strtotime(Surat::min('request_date'))) : (int) date('Y') - 1;
+        $latestYear = (int) date('Y') + 1;
+        $yearsList = range(max($earliestYear, (int)date('Y') - 3), $latestYear);
+
+        // Daftar Warga yang pernah mengajukan surat
+        $availableWargas = Warga::whereIn('id', Surat::distinct('warga_id')->pluck('warga_id'))->orderBy('name')->get();
+
+        return view('surat.index', compact(
+            'surats',
+            'totalSurat',
+            'totalDisetujui',
+            'totalMenunggu',
+            'isModeWarga',
+            'selectedMonth',
+            'selectedYear',
+            'selectedWargaId',
+            'monthsList',
+            'yearsList',
+            'availableWargas'
+        ));
+    }
+
+    /**
+     * Form pengajuan surat baru
+     */
+    public function create()
+    {
+        $user = Auth::user();
+        $isModeWarga = $user && ($user->isWarga() || session('active_portal_mode') === 'warga');
+
+        $wargas = collect();
+        $selectedWargaId = null;
+
+        if ($isModeWarga && $user) {
+            $warga = $this->getActiveUserWarga();
+
+            if ($warga) {
+                $selectedWargaId = $warga->id;
+                if ($warga->kartu_keluarga_id && $warga->kartuKeluarga && $warga->kartuKeluarga->wargas->count() > 0) {
+                    $wargas = $warga->kartuKeluarga->wargas;
+                } else {
+                    $wargas = collect([$warga]);
+                }
+            } else {
+                // Fallback jika belum tersinkronisasi ke tabel wargas
+                $tempWarga = new Warga([
+                    'name' => $user->name,
+                    'nik' => $user->nik ?? '-',
+                    'relation' => 'Kepala Keluarga',
+                ]);
+                $tempWarga->id = $user->id;
+                $wargas = collect([$tempWarga]);
+                $selectedWargaId = $tempWarga->id;
+            }
+        } else {
+            // Mode Pengurus / Admin: bisa memilih seluruh warga di RT
+            $wargas = Warga::with('kartuKeluarga')->orderBy('name')->get();
+        }
+
+        return view('surat.create', compact('wargas', 'isModeWarga', 'selectedWargaId'));
+    }
+
+    /**
+     * Simpan permohonan surat baru
+     */
+    public function store(Request $request)
+    {
+        $request->validate([
+            'warga_id' => 'required',
+            'type' => 'required|string',
+            'custom_type' => 'nullable|string',
+            'date' => 'required|date',
+            'reason' => 'required|string',
+        ]);
+
+        $type = $request->type;
+        if ($type === 'Surat Keterangan Custom') {
+            $customVal = trim($request->custom_type ?? '');
+            if (!empty($customVal)) {
+                if (!str_starts_with(strtolower($customVal), 'surat keterangan')) {
+                    $type = 'Surat Keterangan ' . ucwords(strtolower($customVal));
+                } else {
+                    $type = ucwords(strtolower($customVal));
+                }
+            } else {
+                $type = 'Surat Keterangan Lainnya';
+            }
+        }
+
+        Surat::create([
+            'warga_id' => $request->warga_id,
+            'type' => $type,
+            'request_date' => $request->date,
+            'reason' => $request->reason,
+            'status' => 'Menunggu',
+        ]);
+
+        return redirect()->route('surat.index')->with('success', 'Permohonan surat pengantar berhasil diajukan.');
+    }
+
+    /**
+     * Setujui & terbitkan nomor surat oleh pengurus
+     */
+    public function approve(Request $request, $id)
+    {
+        $surat = Surat::with('warga.kartuKeluarga')->findOrFail($id);
+
+        $bulanSekarang = (int)date('m');
+        $tahunSekarang = (int)date('Y');
+
+        $bulanRomawi = [1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV', 5 => 'V', 6 => 'VI', 7 => 'VII', 8 => 'VIII', 9 => 'IX', 10 => 'X', 11 => 'XI', 12 => 'XII'];
+        $romawiBulan = $bulanRomawi[$bulanSekarang];
+
+        // Tentukan singkatan jenis surat
+        $typeLower = strtolower($surat->type ?? '');
+        if (str_contains($typeLower, 'domisili')) {
+            $typeCode = 'SKD';
+        } elseif (str_contains($typeLower, 'kematian') || str_contains($typeLower, 'meninggal')) {
+            $typeCode = 'SKK';
+        } elseif (str_contains($typeLower, 'tidak mampu') || str_contains($typeLower, 'sktm')) {
+            $typeCode = 'SKTM';
+        } elseif (str_contains($typeLower, 'pengantar')) {
+            $typeCode = 'SKP';
+        } elseif (str_contains($typeLower, 'usaha')) {
+            $typeCode = 'SKU';
+        } else {
+            // Singkatan dari huruf awal setiap kata untuk jenis custom
+            $words = preg_split('/\s+/', trim($surat->type ?? ''));
+            $acronym = '';
+            foreach ($words as $w) {
+                $clean = preg_replace('/[^a-zA-Z0-9]/', '', $w);
+                if (!empty($clean)) {
+                    $acronym .= strtoupper(substr($clean, 0, 1));
+                }
+            }
+            $typeCode = $acronym ?: 'SK';
+        }
+
+        $rtRwRaw = $surat->warga?->kartuKeluarga?->rt_rw ?? 'RT 01 / RW 09';
+        preg_match('/RT\s*(\d+)/i', $rtRwRaw, $rtMatch);
+        preg_match('/RW\s*(\d+)/i', $rtRwRaw, $rwMatch);
+        $rtNum = !empty($rtMatch[1]) ? sprintf('%02d', (int)$rtMatch[1]) : '01';
+        $rwNum = !empty($rwMatch[1]) ? sprintf('%02d', (int)$rwMatch[1]) : '09';
+
+        // Hitung jumlah surat per JENIS SURAT yang sudah disetujui / keluar pada bulan & tahun ini
+        $approvedCountThisMonth = Surat::whereIn('status', ['Disetujui', 'Selesai'])
+            ->where('type', $surat->type)
+            ->where(function ($q) use ($bulanSekarang, $tahunSekarang) {
+                $q->whereMonth('updated_at', $bulanSekarang)
+                    ->whereYear('updated_at', $tahunSekarang);
+            })
+            ->where('id', '!=', $surat->id)
+            ->count();
+
+        $nomorUrutBulanIni = sprintf('%03d', $approvedCountThisMonth + 1);
+        $bulanAngka = sprintf('%02d', $bulanSekarang);
+
+        // Format nomor surat: [Nomor Urut Bulan Ini]/[Singkatan_Jenis_Surat]_[nort].[norw]/[Bulan Angka]/[Tahun]
+        // Contoh: 004/SKTM_01.09/09/2026
+        $nomorSurat = sprintf('%s/%s_%s.%s/%s/%s', $nomorUrutBulanIni, $typeCode, $rtNum, $rwNum, $bulanAngka, $tahunSekarang);
+
+        $surat->update([
+            'letter_number' => $nomorSurat,
+            'status' => 'Disetujui',
+        ]);
+
+        // Kirim notifikasi ke warga jika memiliki akun
+        try {
+            $wargaUser = User::where('warga_id', $surat->warga_id)->first();
+            if ($wargaUser) {
+                AppNotification::create([
+                    'user_id' => $wargaUser->id,
+                    'title' => 'Surat Pengantar Disetujui',
+                    'message' => "Surat Pengantar {$surat->type} Anda telah disetujui Pengurus RT dengan Nomor: {$nomorSurat}.",
+                    'type' => 'surat',
+                    'action_url' => route('surat.index'),
+                    'is_read' => false,
+                ]);
+            }
+        } catch (\Throwable $e) {
+            // Ignore notification failure
+        }
+
+        return redirect()->route('surat.index')->with('success', "Surat Pengantar berhasil disetujui dengan Nomor: {$nomorSurat}");
+    }
+
+    /**
+     * Tolak permohonan surat
+     */
+    public function reject(Request $request, $id)
+    {
+        $surat = Surat::with('warga')->findOrFail($id);
+
+        $request->validate([
+            'rejection_reason' => 'nullable|string',
+        ]);
+
+        $alasan = $request->rejection_reason ?? 'Persyaratan belum lengkap';
+
+        $surat->update([
+            'status' => 'Ditolak',
+            'rejection_reason' => $alasan,
+        ]);
+
+        // Kirim notifikasi ke warga jika memiliki akun
+        try {
+            $wargaUser = User::where('warga_id', $surat->warga_id)->first();
+            if ($wargaUser) {
+                AppNotification::create([
+                    'user_id' => $wargaUser->id,
+                    'title' => 'Permohonan Surat Ditolak',
+                    'message' => "Permohonan {$surat->type} ditolak oleh Pengurus RT. Alasan: {$alasan}.",
+                    'type' => 'surat',
+                    'action_url' => route('surat.index'),
+                    'is_read' => false,
+                ]);
+            }
+        } catch (\Throwable $e) {
+            // Ignore notification failure
+        }
+
+        return redirect()->route('surat.index')->with('success', 'Permohonan surat telah ditolak.');
+    }
+
+    /**
+     * Cetak dokumen surat pengantar resmi
+     */
+    public function print($id)
+    {
+        $surat = Surat::with(['warga.kartuKeluarga'])->findOrFail($id);
+
+        $user = Auth::user();
+        $isModeWarga = $user && ($user->isWarga() || session('active_portal_mode') === 'warga');
+
+        if ($isModeWarga && $user) {
+            $warga = $this->getActiveUserWarga();
+            $allowedWargaIds = [-1];
+            if ($warga) {
+                if ($warga->kartu_keluarga_id && $warga->kartuKeluarga && $warga->kartuKeluarga->wargas->count() > 0) {
+                    $allowedWargaIds = $warga->kartuKeluarga->wargas->pluck('id')->toArray();
+                } else {
+                    $allowedWargaIds = [$warga->id];
+                }
+            } elseif ($user->warga_id) {
+                $allowedWargaIds = [$user->warga_id];
+            }
+
+            if (!in_array($surat->warga_id, $allowedWargaIds)) {
+                abort(403, 'Anda tidak memiliki hak akses untuk melihat atau mencetak dokumen ini.');
+            }
+        }
+
+        return view('surat.print', compact('surat'));
+    }
+}
