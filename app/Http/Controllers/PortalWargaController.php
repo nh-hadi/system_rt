@@ -130,6 +130,27 @@ class PortalWargaController extends Controller
             ? PembayaranIuran::with('iuran')->where('kartu_keluarga_id', $kk->id)->where('status', 'Lunas')->latest()->take(3)->get()
             : collect();
 
+        // Ambil data Ketua RT asli dari tabel Pengurus
+        $ketuaRt = \App\Models\Pengurus::with('warga.kartuKeluarga')
+            ->where('status', 'Aktif')
+            ->where(function($q) {
+                $q->where('position', 'like', '%ketua rt%')
+                  ->orWhere('position', 'like', '%ketua%');
+            })
+            ->where('position', 'not like', '%wakil%')
+            ->first();
+
+        // Cari juga seksi keamanan / satpam jika ada di pengurus
+        $kontakKeamanan = \App\Models\Pengurus::with('warga')
+            ->where('status', 'Aktif')
+            ->where(function($q) {
+                $q->where('position', 'like', '%keamanan%')
+                  ->orWhere('position', 'like', '%satpam%')
+                  ->orWhere('position', 'like', '%ronda%')
+                  ->orWhere('position', 'like', '%trantib%');
+            })
+            ->first();
+
         return view('portal-warga.index', compact(
             'user',
             'warga',
@@ -142,7 +163,9 @@ class PortalWargaController extends Controller
             'countBelumLunas',
             'pengumumans',
             'recentSurat',
-            'recentPayments'
+            'recentPayments',
+            'ketuaRt',
+            'kontakKeamanan'
         ));
     }
 
@@ -380,8 +403,37 @@ class PortalWargaController extends Controller
             'payment_date' => $request->payment_date,
             'payment_method' => $enumMethod,
             'proof_file' => $proofPath,
+            'note' => $note,
             'status' => 'Pending', // Menunggu verifikasi oleh Bendahara/Pengurus RT
         ]);
+
+        // Buat Chat Masuk Bukti Iuran ke Obrolan Pengurus (Audit Chat Thread)
+        try {
+            $payerName = $warga?->name ?? ($kk->kepalaKeluarga?->name ?? 'Warga');
+            Message::create([
+                'sender_id' => $user->id,
+                'recipient_role' => 'Semua Pengurus',
+                'category' => 'Iuran',
+                'subject' => "Setoran Iuran {$iuran->title} ({$request->period_month})",
+                'body' => $note ?: "Saya telah mengirimkan konfirmasi pembayaran {$iuran->title} ({$request->period_month}) sebesar Rp " . number_format($request->amount_paid, 0, ',', '.') . " via {$enumMethod}.",
+                'attachment' => $proofPath,
+                'message_type' => 'iuran_submission',
+                'pembayaran_iuran_id' => $pembayaran->id,
+                'meta_data' => [
+                    'amount' => $request->amount_paid,
+                    'period' => $request->period_month,
+                    'method' => $enumMethod,
+                    'iuran_title' => $iuran->title,
+                    'status' => 'Pending',
+                    'warga_name' => $payerName,
+                    'house_number' => $kk->house_number,
+                    'note' => $note,
+                ],
+                'is_read' => false,
+            ]);
+        } catch (\Throwable $e) {
+            // Ignore chat creation failure
+        }
 
         // Buat Notifikasi ke Pengurus RT
         try {
@@ -391,15 +443,20 @@ class PortalWargaController extends Controller
                 'message' => "Warga {$warga?->name} (KK: {$kk->house_number}) telah mengunggah bukti bayar {$iuran->title} ({$request->period_month}) sebesar Rp " . number_format($request->amount_paid, 0, ',', '.') . " via {$enumMethod}{$channelLabel}.",
                 'type' => 'iuran',
                 'target_role' => 'Pengurus',
-                'action_url' => route('iuran.show', $iuran->id),
+                'action_url' => route('notifikasi.index', ['user_id' => $user->id]),
                 'is_read' => false,
             ]);
         } catch (\Throwable $e) {
             // Ignore notification failure
         }
 
+        if ($request->input('redirect_to') === 'notifikasi') {
+            return redirect()->route('notifikasi.index')
+                ->with('success', 'Konfirmasi setoran iuran berhasil dikirim! Kartu pembayaran telah masuk ke ruang percakapan dan menunggu verifikasi Bendahara RT.');
+        }
+
         return redirect()->route('portal-warga.tagihan')
-            ->with('success', 'Konfirmasi pembayaran berhasil dikirim! Status saat ini Menunggu Verifikasi Bendahara RT.');
+            ->with('success', 'Konfirmasi pembayaran berhasil dikirim! Status saat ini Menunggu Verifikasi Bendahara RT. Anda juga dapat memantau percakapan di menu Notifikasi & Chat.');
     }
 
     /**

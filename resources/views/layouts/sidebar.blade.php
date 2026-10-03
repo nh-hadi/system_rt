@@ -134,25 +134,31 @@
             </li>
         @endif
 
-        {{-- 8. Pesan & Aspirasi --}}
-        @if($authUser->canAccessMenu('pesan'))
-            <li class="{{ Request::is('pesan*') ? 'active' : '' }}">
-                <a href="{{ route('pesan.index') }}">
-                    <i class="fas fa-comments menu-icon text-amber-300"></i>
-                    <span>Pesan & Aspirasi</span>
-                    @if(!empty($maintStatus['pesan']))
-                        <span class="ml-auto px-1.5 py-0.5 rounded text-[8px] font-black uppercase bg-amber-400 text-slate-900 shrink-0" title="Modul sedang dalam pemeliharaan">Maint</span>
-                    @endif
-                </a>
-            </li>
-        @endif
 
-        {{-- 9. Pusat Notifikasi (Khusus Mode Pengurus) --}}
-        @if(!$isModeWarga && $authUser->canAccessMenu('notifikasi'))
+        {{-- 9. Pusat Notifikasi & Chat Audit (Tampil untuk Pengurus & Warga) --}}
+        @if($authUser->canAccessMenu('notifikasi') || $isWargaRole)
+            @php
+                $sidebarNotifCount = 0;
+                if ($authUser->isPengurus()) {
+                    $sidebarNotifCount += \App\Models\PembayaranIuran::where('status', 'Pending')->count();
+                    $sidebarNotifCount += \App\Models\User::where('role', 'Warga')->where(function($q) { $q->where('status', 'Pending')->orWhereNull('status'); })->count();
+                    $sidebarNotifCount += \App\Models\Message::where(function($q) use ($authUser) {
+                        $q->where('recipient_id', $authUser->id)->orWhere('recipient_role', 'Semua Pengurus');
+                    })->where('is_read', false)->count();
+                } else {
+                    $sidebarNotifCount += \App\Models\Message::where('recipient_id', $authUser->id)->where('is_read', false)->count();
+                    $sidebarNotifCount += \App\Models\AppNotification::where('user_id', $authUser->id)->where('is_read', false)->count();
+                }
+            @endphp
             <li class="{{ Request::is('notifikasi*') ? 'active' : '' }}">
                 <a href="{{ route('notifikasi.index') }}">
-                    <i class="fas fa-bell menu-icon text-rose-300"></i>
-                    <span>Notifikasi</span>
+                    <i class="fas fa-comments-dollar menu-icon text-rose-300"></i>
+                    <span>Notifikasi & Chat</span>
+                    @if($sidebarNotifCount > 0)
+                        <span class="ml-auto px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase bg-rose-500 text-white shrink-0 animate-pulse">
+                            {{ $sidebarNotifCount > 99 ? '99+' : $sidebarNotifCount }}
+                        </span>
+                    @endif
                     @if(!empty($maintStatus['notifikasi']))
                         <span class="ml-auto px-1.5 py-0.5 rounded text-[8px] font-black uppercase bg-amber-400 text-slate-900 shrink-0" title="Modul sedang dalam pemeliharaan">Maint</span>
                     @endif

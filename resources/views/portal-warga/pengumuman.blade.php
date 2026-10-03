@@ -30,7 +30,7 @@
                 <div class="w-full pb-24 lg:pb-12">
                     
                     <!-- Header Banner Pengumuman Warga (Senada Tema Admin Navy #2a2185) -->
-                    <div class="bg-gradient-to-r from-[#2a2185] via-indigo-900 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-[#2a2185]/20 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden border border-indigo-900/40">
+                    <div class="bg-gradient-to-r from-[#2a2185] via-indigo-900 to-slate-900 rounded-xl p-5 sm:p-7 text-white shadow-xl shadow-[#2a2185]/20 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden border border-indigo-900/40">
                         <div class="relative z-10 space-y-2">
                             <div class="flex items-center gap-2">
                                 <span class="px-2.5 py-0.5 bg-indigo-400 text-slate-950 rounded-md text-[9px] font-black uppercase tracking-wider">
@@ -47,7 +47,7 @@
                         </div>
 
                         <div class="flex items-center gap-3 relative z-10">
-                            <a href="{{ route('pesan.create') }}" class="px-5 py-3 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-2xl font-bold text-xs text-white border border-white/20 transition-all flex items-center gap-2">
+                            <a href="{{ route('pesan.create') }}" class="px-5 py-3 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-xl font-bold text-xs text-white border border-white/20 transition-all flex items-center gap-2">
                                 <i class="fas fa-comment-dots text-amber-300 text-sm"></i> Ada Pertanyaan? Hubungi RT
                             </a>
                         </div>
@@ -132,7 +132,7 @@
                                 };
                             @endphp
 
-                            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden group hover:-translate-y-1">
+                            <div class="bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden group hover:-translate-y-1">
                                 
                                 <div>
                                     <!-- Top Accent Gradient -->
@@ -206,7 +206,7 @@
 
                             </div>
                         @empty
-                            <div class="col-span-3 text-center py-16 bg-white rounded-3xl border border-slate-200 shadow-sm space-y-2">
+                            <div class="col-span-3 text-center py-16 bg-white rounded-xl border border-slate-200 shadow-sm space-y-2">
                                 <div class="w-12 h-12 mx-auto rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-xl">
                                     <i class="fas fa-bullhorn"></i>
                                 </div>
@@ -236,7 +236,7 @@
 
     <!-- ================= MODAL DETAIL PENGUMUMAN LENGKAP ================= -->
     <div id="detail-modal" class="fixed inset-0 z-[9999] hidden flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
-        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-xl overflow-hidden my-8 animate-fadeIn">
+        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-xl overflow-hidden my-8 animate-fadeIn">
             
             <!-- Modal Header -->
             <div class="px-6 py-4 bg-gradient-to-r from-emerald-800 to-teal-800 text-white flex items-center justify-between">
@@ -341,7 +341,7 @@
                 confirmButtonColor: '#0f172a',
                 confirmButtonText: '<i class="fas fa-check-circle"></i> Selesai Membaca',
                 customClass: {
-                    popup: 'rounded-[2.5rem] shadow-2xl overflow-hidden border-0 font-sans'
+                    popup: 'rounded-xl shadow-2xl overflow-hidden border-0 font-sans'
                 },
                 html: `
                     <!-- OFFICIAL POSTER BANNER MODAL -->
@@ -379,7 +379,7 @@
                         </div>
 
                         <!-- Inner White Poster Content Box -->
-                        <div class="my-3 sm:my-4 relative z-10 bg-white rounded-3xl p-5 sm:p-6 shadow-2xl border border-slate-100 text-center space-y-3 sm:space-y-4">
+                        <div class="my-3 sm:my-4 relative z-10 bg-white rounded-xl p-5 sm:p-6 shadow-xl border border-slate-100 text-center space-y-3 sm:space-y-4">
                             <!-- Announcement Title -->
                             <h2 class="text-sm sm:text-lg font-black text-slate-900 uppercase tracking-tight leading-snug">
                                 ${title}
@@ -425,6 +425,39 @@
                 `
             });
         }
+
+        // SweetAlert2 Flash Notifications
+        @if(session('success') || session('error') || $errors->any())
+            document.addEventListener('DOMContentLoaded', function () {
+                @if(session('success'))
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil',
+                        text: @json(session('success')),
+                        confirmButtonText: 'Selesai',
+                        confirmButtonColor: '#2a2185',
+                        timer: 3500,
+                        timerProgressBar: true
+                    });
+                @elseif(session('error'))
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Perhatian',
+                        text: @json(session('error')),
+                        confirmButtonText: 'Tutup',
+                        confirmButtonColor: '#e11d48'
+                    });
+                @elseif($errors->any())
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Perhatian',
+                        text: @json($errors->first()),
+                        confirmButtonText: 'Tutup',
+                        confirmButtonColor: '#e11d48'
+                    });
+                @endif
+            });
+        @endif
     </script>
 
     <!-- Mobile Bottom Navigation Bar -->

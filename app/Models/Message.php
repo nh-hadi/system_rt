@@ -18,9 +18,13 @@ class Message extends Model
         'category',
         'subject',
         'body',
+        'attachment',
+        'message_type',
+        'meta_data',
         'is_read',
         'read_at',
         'parent_id',
+        'pembayaran_iuran_id',
     ];
 
     protected function casts(): array
@@ -28,6 +32,7 @@ class Message extends Model
         return [
             'is_read' => 'boolean',
             'read_at' => 'datetime',
+            'meta_data' => 'array',
         ];
     }
 
@@ -49,5 +54,10 @@ class Message extends Model
     public function replies()
     {
         return $this->hasMany(Message::class, 'parent_id')->latest();
+    }
+
+    public function pembayaranIuran()
+    {
+        return $this->belongsTo(PembayaranIuran::class, 'pembayaran_iuran_id');
     }
 }

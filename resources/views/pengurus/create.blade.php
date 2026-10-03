@@ -186,7 +186,7 @@
                                                         </span>
                                                     </div>
                                                     <p class="text-xs text-slate-600 mt-0.5 font-medium">
-                                                        NIK: <b id="selected-nik-label" class="font-mono text-slate-900">-</b> • No. KK: <b id="selected-nokk-label" class="font-mono text-slate-900">-</b>
+                                                        NIK: <b id="selected-nik-label" class="font-mono text-slate-900">-</b>
                                                     </p>
                                                     <p id="selected-address-label" class="text-[11px] text-slate-500 mt-0.5">
                                                         <i class="fas fa-location-dot text-rose-500 mr-1"></i> Alamat Rumah
@@ -417,10 +417,9 @@
             const filtered = wargasList.filter(w => {
                 const name = (w.name || '').toLowerCase();
                 const nik = (w.nik || '').toLowerCase();
-                const nokk = (w.kartu_keluarga?.no_kk || '').toLowerCase();
                 const addr = (w.kartu_keluarga?.address || '').toLowerCase();
                 const house = (w.kartu_keluarga?.house_number || '').toLowerCase();
-                return name.includes(q) || nik.includes(q) || nokk.includes(q) || addr.includes(q) || house.includes(q);
+                return name.includes(q) || nik.includes(q) || addr.includes(q) || house.includes(q);
             });
 
             if (filtered.length === 0) {
@@ -483,7 +482,6 @@
             document.getElementById('selected-warga-card').classList.remove('hidden');
             document.getElementById('selected-name-title').innerText = warga.name;
             document.getElementById('selected-nik-label').innerText = warga.nik || '-';
-            document.getElementById('selected-nokk-label').innerText = warga.kartu_keluarga?.no_kk || '-';
             document.getElementById('selected-relation-badge').innerText = warga.relation || 'Anggota Keluarga';
             document.getElementById('selected-address-label').innerHTML = `<i class="fas fa-location-dot text-rose-500 mr-1"></i> ${warga.kartu_keluarga?.address || '-'} ${warga.kartu_keluarga?.house_number ? 'No. ' + warga.kartu_keluarga.house_number : ''} (${warga.kartu_keluarga?.rt_rw || 'RT 02/RW 09'})`;
 

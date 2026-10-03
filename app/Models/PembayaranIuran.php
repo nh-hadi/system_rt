@@ -22,7 +22,11 @@ class PembayaranIuran extends Model
         'payment_date',
         'payment_method',
         'proof_file',
+        'note',
         'status',
+        'verified_by',
+        'verified_at',
+        'rejection_reason',
     ];
 
     protected function casts(): array
@@ -30,6 +34,7 @@ class PembayaranIuran extends Model
         return [
             'amount_paid' => 'decimal:2',
             'payment_date' => 'date',
+            'verified_at' => 'datetime',
         ];
     }
 
@@ -55,6 +60,22 @@ class PembayaranIuran extends Model
     public function warga(): BelongsTo
     {
         return $this->belongsTo(Warga::class, 'warga_id');
+    }
+
+    /**
+     * Relasi ke User pengurus yang memverifikasi
+     */
+    public function verifier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by');
+    }
+
+    /**
+     * Relasi ke pesan/chat audit terkait pembayaran ini
+     */
+    public function messages()
+    {
+        return $this->hasMany(Message::class, 'pembayaran_iuran_id');
     }
 
     /**

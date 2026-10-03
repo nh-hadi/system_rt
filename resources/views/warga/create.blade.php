@@ -131,38 +131,94 @@
                                         <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">1. Informasi Kartu Keluarga (KK)</h3>
                                     </div>
 
-                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                    <!-- Baris 1: RT, RW, Blok, Nomor Rumah Terpisah -->
+                                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-4">
                                         
-                                        <!-- Wilayah RT / RW -->
+                                        <!-- Dropdown RT -->
                                         <div class="space-y-1 group">
-                                            <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Wilayah RT / RW</label>
+                                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Wilayah RT <span class="text-rose-500">*</span></label>
                                             <div class="relative">
-                                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-600">
-                                                    <i class="fas fa-map-location-dot text-xs"></i>
+                                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-600">
+                                                    <i class="fas fa-map-pin text-xs"></i>
                                                 </div>
-                                                <select name="rt_rw" id="input-rt-rw" onchange="updatePreviewRt(this.value)" required class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-indigo-600 focus:bg-white font-bold text-xs text-slate-800">
+                                                <select name="rt" id="create_rt_select" onchange="onCreateRtChanged()" required class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-indigo-600 focus:bg-white font-bold text-xs text-slate-800">
+                                                    <option value="">Pilih RT</option>
                                                     @if(isset($masterRts) && $masterRts->count() > 0)
                                                         @foreach($masterRts as $mRt)
-                                                            @if(isset($masterRws) && $masterRws->count() > 0)
-                                                                @foreach($masterRws as $mRw)
-                                                                    @php $rtVal = $mRt->nama_rt . ' / ' . $mRw->nama_rw; @endphp
-                                                                    <option value="{{ $rtVal }}" {{ (old('rt_rw') == $rtVal || ($mRt->nama_rt == 'RT 02' && !old('rt_rw'))) ? 'selected' : '' }}>
-                                                                        {{ $rtVal }}
-                                                                    </option>
-                                                                @endforeach
-                                                            @else
-                                                                @php $rtVal = $mRt->nama_rt . ' / RW 09'; @endphp
-                                                                <option value="{{ $rtVal }}" {{ (old('rt_rw') == $rtVal || ($mRt->nama_rt == 'RT 02' && !old('rt_rw'))) ? 'selected' : '' }}>
-                                                                    {{ $rtVal }}
-                                                                </option>
-                                                            @endif
+                                                            @php $mDigits = preg_replace('/\D/', '', $mRt->nama_rt); @endphp
+                                                            <option value="{{ $mDigits }}" {{ (preg_replace('/\D/', '', old('rt', '02')) == $mDigits) ? 'selected' : '' }}>
+                                                                {{ $mRt->nama_rt }}
+                                                            </option>
                                                         @endforeach
                                                     @else
-                                                        <option value="RT 02 / RW 09" selected>RT 02 / RW 09</option>
+                                                        <option value="02" selected>RT 02</option>
+                                                        <option value="04">RT 04</option>
+                                                        <option value="05">RT 05</option>
                                                     @endif
                                                 </select>
                                             </div>
                                         </div>
+
+                                        <!-- Dropdown RW -->
+                                        <div class="space-y-1 group">
+                                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Wilayah RW <span class="text-rose-500">*</span></label>
+                                            <div class="relative">
+                                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-600">
+                                                    <i class="fas fa-map text-xs"></i>
+                                                </div>
+                                                <select name="rw" id="create_rw_select" onchange="onCreateRtChanged()" required class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-indigo-600 focus:bg-white font-bold text-xs text-slate-800">
+                                                    @if(isset($masterRws) && $masterRws->count() > 0)
+                                                        @foreach($masterRws as $mRw)
+                                                            @php $rwDigits = preg_replace('/\D/', '', $mRw->nama_rw); @endphp
+                                                            <option value="{{ $rwDigits }}" {{ (preg_replace('/\D/', '', old('rw', '09')) == $rwDigits) ? 'selected' : '' }}>
+                                                                {{ $mRw->nama_rw }}
+                                                            </option>
+                                                        @endforeach
+                                                    @else
+                                                        <option value="09" selected>RW 09</option>
+                                                    @endif
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <!-- Dropdown Blok (Otomatis Sesuai RT) -->
+                                        <div class="space-y-1 group">
+                                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Blok Rumah <span class="text-rose-500">*</span></label>
+                                            <div class="relative">
+                                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-600">
+                                                    <i class="fas fa-th-large text-xs"></i>
+                                                </div>
+                                                <select name="blok" id="create_blok_select" onchange="syncCreateHousePreview()" required class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-indigo-600 focus:bg-white font-bold text-xs text-slate-800">
+                                                    <option value="">Pilih Blok</option>
+                                                    @php
+                                                        $defRt = isset($masterRts) ? $masterRts->first(fn($r) => preg_replace('/\D/', '', $r->nama_rt) === preg_replace('/\D/', '', old('rt', '02'))) : null;
+                                                        $initBloks = $defRt?->bloks ?? collect();
+                                                    @endphp
+                                                    @foreach($initBloks as $b)
+                                                        @php $bClean = preg_replace('/^Blok\s+/i', '', trim($b->nama_blok)); @endphp
+                                                        <option value="{{ $bClean }}" {{ (old('blok') == $bClean) ? 'selected' : '' }}>
+                                                            {{ $bClean }} {{ $b->keterangan ? '('.$b->keterangan.')' : '' }}
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <!-- Input Nomor Rumah (Angka Murni) -->
+                                        <div class="space-y-1 group">
+                                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Nomor Rumah <span class="text-rose-500">*</span></label>
+                                            <div class="relative">
+                                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-600">
+                                                    <i class="fas fa-hashtag text-xs"></i>
+                                                </div>
+                                                <input type="text" name="nomor_rumah" id="create_no_rumah" value="{{ preg_replace('/^(?:no\.?|nomor)\s*/i', '', trim(old('nomor_rumah', ''))) }}" placeholder="Contoh: 10, 35, 01" required oninput="syncCreateHousePreview()" class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-indigo-600 focus:bg-white font-bold text-xs text-slate-800">
+                                            </div>
+                                        </div>
+
+                                    </div>
+
+                                    <!-- Baris 2: Status Tempat Tinggal & Kategori Ekonomi -->
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
                                         <!-- Status Kepemilikan Rumah -->
                                         <div class="space-y-1 group">
@@ -293,10 +349,10 @@
                                             </div>
                                         </div>
 
-                                        <!-- No. Rumah / Blok -->
+                                        <!-- No. Rumah / Blok (Otomatis Terisi) -->
                                         <div class="space-y-1 group">
-                                            <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">No. Rumah / Blok</label>
-                                            <input type="text" name="house_number" value="{{ old('house_number') }}" placeholder="Contoh: Blok A No. 01" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-indigo-600 focus:bg-white font-bold text-xs text-slate-800">
+                                            <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">No. Rumah / Blok (Gabungan Otomatis)</label>
+                                            <input type="text" name="house_number" id="create_preview_house_number" readonly value="{{ old('house_number') }}" class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg outline-none font-bold text-xs text-slate-600 cursor-not-allowed">
                                         </div>
 
                                     </div>
@@ -383,6 +439,9 @@
     </div>
 
     <script>
+        const masterRtsData = @json($masterRts ?? []);
+        let createSelectedBlok = @json(old('blok', ''));
+
         function previewAvatar(input) {
             if (input.files && input.files[0]) {
                 var reader = new FileReader();
@@ -407,10 +466,62 @@
             if (el) el.innerText = val ? `NIK: ${val}` : 'NIK: 3201xxxxxxxxxxxx';
         }
 
-        function updatePreviewRt(val) {
-            const el = document.getElementById('preview-rt-text');
-            if (el) el.innerText = val ? `DOMISILI: ${val}` : 'DOMISILI: RT 02 / RW 09';
+        function onCreateRtChanged() {
+            const rtSelect = document.getElementById('create_rt_select');
+            const rwSelect = document.getElementById('create_rw_select');
+            const blokSelect = document.getElementById('create_blok_select');
+            const rtText = document.getElementById('preview-rt-text');
+
+            if (rtSelect && rwSelect && rtText) {
+                const rt = (rtSelect.value || '02').replace(/\D/g, '').padStart(2, '0');
+                const rw = (rwSelect.value || '09').replace(/\D/g, '').padStart(2, '0');
+                rtText.innerText = `DOMISILI: RT ${rt} / RW ${rw}`;
+            }
+
+            if (!rtSelect || !blokSelect) return;
+
+            const selectedRt = (rtSelect.value || '').replace(/\D/g, '');
+            const rtObj = masterRtsData.find(item => item.nama_rt.replace(/\D/g, '') === selectedRt);
+
+            blokSelect.innerHTML = '<option value="">Pilih Blok</option>';
+
+            if (rtObj && rtObj.bloks && rtObj.bloks.length > 0) {
+                rtObj.bloks.forEach(b => {
+                    const cleanCode = b.nama_blok.replace(/^Blok\s+/i, '').trim();
+                    const opt = document.createElement('option');
+                    opt.value = cleanCode;
+                    opt.textContent = cleanCode + (b.keterangan ? ` (${b.keterangan})` : '');
+                    if (createSelectedBlok && cleanCode.toUpperCase() === createSelectedBlok.toUpperCase()) {
+                        opt.selected = true;
+                    }
+                    blokSelect.appendChild(opt);
+                });
+            }
+
+            syncCreateHousePreview();
         }
+
+        function syncCreateHousePreview() {
+            const blokEl = document.getElementById('create_blok_select');
+            const noEl = document.getElementById('create_no_rumah');
+            const previewHouseEl = document.getElementById('create_preview_house_number');
+            if (blokEl && blokEl.value) {
+                createSelectedBlok = blokEl.value;
+            }
+            if (previewHouseEl && blokEl && noEl) {
+                const b = blokEl.value ? blokEl.value.trim() : '';
+                const n = noEl.value ? noEl.value.trim().replace(/^(?:no\.?|nomor)\s*/i, '') : '';
+                previewHouseEl.value = (b && n) ? `${b} No. ${n}` : (b || (n ? `No. ${n}` : ''));
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const blokSelect = document.getElementById('create_blok_select');
+            if (blokSelect && blokSelect.options.length <= 1) {
+                onCreateRtChanged();
+            }
+            syncCreateHousePreview();
+        });
     </script>
     @include('layouts.auto-reload')
 </body>

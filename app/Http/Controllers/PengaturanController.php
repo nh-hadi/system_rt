@@ -89,7 +89,7 @@ class PengaturanController extends Controller
     /**
      * Auto-provisioning skema & data awal master RT dan RW
      */
-    protected function ensureMasterRtsAndRwsExist(): void
+    public function ensureMasterRtsAndRwsExist(): void
     {
         try {
             if (!Schema::hasTable('master_rts')) {
@@ -117,11 +117,27 @@ class PengaturanController extends Controller
                 });
             }
 
-            // Inisialisasi daftar RT standar jika masih kosong
-            if (MasterRt::count() === 0) {
-                foreach (['RT 01', 'RT 02', 'RT 03', 'RT 04', 'RT 05'] as $rt) {
-                    MasterRt::create(['nama_rt' => $rt]);
-                }
+            // Pastikan kolom blok, nomor_rumah, rt, rw tersedia di kartu_keluargas
+            if (Schema::hasTable('kartu_keluargas')) {
+                Schema::table('kartu_keluargas', function (Blueprint $table) {
+                    if (!Schema::hasColumn('kartu_keluargas', 'blok')) {
+                        $table->string('blok', 50)->nullable()->after('house_number')->comment('Nama Blok rumah, misal: E4, E10, E1a');
+                    }
+                    if (!Schema::hasColumn('kartu_keluargas', 'nomor_rumah')) {
+                        $table->string('nomor_rumah', 50)->nullable()->after('blok')->comment('Nomor fisik rumah, misal: 01, 02');
+                    }
+                    if (!Schema::hasColumn('kartu_keluargas', 'rt')) {
+                        $table->string('rt', 20)->nullable()->after('nomor_rumah')->comment('Wilayah RT, misal: RT 02');
+                    }
+                    if (!Schema::hasColumn('kartu_keluargas', 'rw')) {
+                        $table->string('rw', 20)->default('RW 09')->after('rt')->comment('Wilayah RW induk, misal: RW 09');
+                    }
+                });
+            }
+
+            // Inisialisasi daftar RT standar jika masih kosong atau belum lengkap
+            foreach (['RT 02', 'RT 04', 'RT 05'] as $rtName) {
+                MasterRt::firstOrCreate(['nama_rt' => $rtName]);
             }
 
             // Inisialisasi daftar RW standar jika masih kosong
@@ -129,18 +145,41 @@ class PengaturanController extends Controller
                 MasterRw::create(['nama_rw' => 'RW 09']);
             }
 
-            // Inisialisasi daftar Blok standar jika masih kosong
-            if (MasterBlok::count() === 0) {
-                $rt02 = MasterRt::where('nama_rt', 'like', '%02%')->first() ?? MasterRt::first();
-                if ($rt02) {
-                    foreach (['Blok Orchid E1', 'Blok Orchid E2', 'Blok Orchid E3', 'Blok Orchid E5'] as $blk) {
+            // Inisialisasi daftar Blok standar per RT (Sesuai Cluster Orchid E: E1 s/d E14 langsung tanpa kata Blok)
+            $defaultBloksPerRt = [
+                'RT 02' => ['E4', 'E5', 'E6', 'E7', 'E8', 'E9'],
+                'RT 04' => ['E10', 'E11', 'E12', 'E13'],
+                'RT 05' => ['E1a', 'E1b', 'E2a', 'E2b', 'E3b', 'E14'],
+            ];
+
+            // Bersihkan prefix 'Blok ' dari database agar murni (contoh: 'Blok E4' -> 'E4')
+            $existingBloks = MasterBlok::all();
+            foreach ($existingBloks as $eb) {
+                $clean = preg_replace('/^Blok\s+/i', '', trim($eb->nama_blok));
+                if ($clean !== $eb->nama_blok) {
+                    $dup = MasterBlok::where('master_rt_id', $eb->master_rt_id)->where('nama_blok', $clean)->first();
+                    if ($dup && $dup->id !== $eb->id) {
+                        $eb->delete();
+                    } else {
+                        $eb->update(['nama_blok' => $clean]);
+                    }
+                }
+            }
+
+            foreach ($defaultBloksPerRt as $rtName => $bloks) {
+                $rtModel = MasterRt::where('nama_rt', $rtName)->first();
+                if ($rtModel) {
+                    foreach ($bloks as $blk) {
                         MasterBlok::firstOrCreate([
-                            'master_rt_id' => $rt02->id,
+                            'master_rt_id' => $rtModel->id,
                             'nama_blok' => $blk,
                         ]);
                     }
                 }
             }
+
+            // Bersihkan data dummy blok lama yang tidak valid (Orchid E1 s/d E5 generic)
+            MasterBlok::whereIn('nama_blok', ['Orchid E1', 'Orchid E2', 'Orchid E3', 'Orchid E5', 'Blok Orchid E1', 'Blok Orchid E2', 'Blok Orchid E3', 'Blok Orchid E5'])->delete();
         } catch (\Throwable $e) {
             // Ignore error
         }
@@ -427,12 +466,9 @@ class PengaturanController extends Controller
         ]);
 
         $rt = MasterRt::findOrFail($request->master_rt_id);
-        $namaBlok = trim($request->nama_blok);
-
-        // Tambah prefix Blok jika belum ada
-        if (!str_starts_with(strtoupper($namaBlok), 'BLOK')) {
-            $namaBlok = 'Blok ' . $namaBlok;
-        }
+        
+        // Simpan langsung kode blok murni tanpa kata Blok (misal: E1, E13)
+        $namaBlok = preg_replace('/^Blok\s+/i', '', trim($request->nama_blok));
 
         MasterBlok::firstOrCreate([
             'master_rt_id' => $rt->id,

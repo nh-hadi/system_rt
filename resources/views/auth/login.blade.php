@@ -5,7 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Portal Masuk Aman - Sistem RT 02 / RW 09</title>
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://rt.nurhadi.cloud">
+    <title>Portal Mandiri Warga RT 02 / RW 09 - Cluster Orchid E Harvest City</title>
+    <meta name="description" content="Portal resmi layanan mandiri warga Cluster Orchid E, RT 02, RT 04, RT 05 / RW 09 Harvest City. Layanan pendataan kependudukan, transparansi kas iuran, dan surat pengantar online.">
+    <meta property="og:title" content="Portal Mandiri Warga RT 02 / RW 09 - Cluster Orchid E">
+    <meta property="og:description" content="Layanan mandiri warga RT 02, RT 04, RT 05 / RW 09 Cluster Orchid E Harvest City.">
+    <meta property="og:url" content="https://rt.nurhadi.cloud">
+    <meta property="og:type" content="website">
 
     <!-- Google Fonts & Font Awesome 6 -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -158,7 +165,7 @@
 
     <!-- ================= MAIN CENTERED CONTAINER ================= -->
     <main class="flex-1 flex items-center justify-center px-2.5 sm:px-6 py-2 sm:py-3 z-10 w-full min-h-0 my-auto">
-        <div class="w-full max-w-4xl lg:max-w-[960px] xl:max-w-5xl bg-white dark:bg-slate-900 rounded-2xl lg:rounded-3xl shadow-2xl shadow-slate-300/60 dark:shadow-black/70 border border-slate-200/90 dark:border-slate-800 grid grid-cols-1 lg:grid-cols-12 overflow-hidden transition-all duration-300">
+        <div class="w-full max-w-4xl lg:max-w-[960px] xl:max-w-5xl bg-white dark:bg-slate-900 rounded-xl shadow-2xl shadow-slate-300/60 dark:shadow-black/70 border border-slate-200/90 dark:border-slate-800 grid grid-cols-1 lg:grid-cols-12 overflow-hidden transition-all duration-300">
             
             <!-- Left Column: Android App-Style Hero Header -->
             <div class="lg:col-span-5 flex flex-col justify-center text-center lg:text-left p-4 xs:p-5 sm:p-6 lg:p-6 xl:p-7 bg-gradient-to-br from-[#2a2185] via-[#312e81] to-[#1e176b] text-white relative overflow-hidden space-y-3 lg:space-y-3.5">
@@ -292,7 +299,7 @@
                                 required 
                                 autofocus
                                 autocomplete="email"
-                                placeholder="nama@rt-smart.id"
+                                placeholder="nama@gmail.com"
                                 class="w-full pl-9 xs:pl-9.5 pr-3 py-1.5 xs:py-2.5 bg-slate-50 dark:bg-slate-800/90 border @error('email') border-rose-500 @else border-slate-300 dark:border-slate-700 @enderror rounded-xl text-slate-900 dark:text-white placeholder-slate-400 text-[11px] xs:text-[13px] focus:bg-white focus:outline-none input-glow transition-all font-medium"
                             >
                         </div>

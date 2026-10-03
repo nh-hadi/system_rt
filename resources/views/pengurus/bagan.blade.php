@@ -139,7 +139,7 @@
                     </div>
 
                     <!-- ================= PAPAN STRUKTUR ORGANISASI BESAR ================= -->
-                    <div class="board-outer-frame rounded-2xl sm:rounded-3xl p-4 sm:p-8 md:p-10 w-full relative overflow-x-auto min-w-[320px]">
+                    <div class="board-outer-frame rounded-xl p-4 sm:p-8 md:p-10 w-full relative overflow-x-auto min-w-[320px]">
                         
                         <!-- Corner Motif Borders (Khas Papan Struktur Kantor Desa/RT) -->
                         <div class="absolute top-0 left-0 w-12 sm:w-20 h-3 sm:h-5 board-corner-pattern rounded-br-lg pointer-events-none"></div>

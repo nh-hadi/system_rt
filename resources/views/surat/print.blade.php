@@ -122,18 +122,18 @@
             transition: all 0.2s;
         }
 
-        /* --- Header --- */
+        /* --- Header Kop Surat RT Resmi --- */
         .header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 10px;
-            gap: 12px;
+            margin-bottom: 4px;
+            gap: 15px;
         }
 
         .logo-img {
-            width: 80px;
-            height: 80px;
+            width: 58px;
+            height: 58px;
             object-fit: contain;
             flex-shrink: 0;
         }
@@ -141,41 +141,39 @@
         .header-text {
             text-align: center;
             flex-grow: 1;
-            padding: 0 10px;
         }
 
-        .header-text h2 {
+        .header-text h3 {
             margin: 0;
-            font-size: 17px;
-            font-weight: 900;
+            font-size: 18px;
+            font-weight: bold;
+            letter-spacing: 1px;
             text-transform: uppercase;
             color: #002266;
-            letter-spacing: 0.5px;
         }
 
         .header-text h1 {
-            margin: 3px 0;
-            font-size: 14px;
+            margin: 2px 0;
+            font-size: 14.5px;
             font-weight: 800;
-            text-transform: uppercase;
             color: #002266;
+            text-transform: uppercase;
         }
 
         .header-text p {
             margin: 0;
-            font-size: 14px;
+            font-size: 9.5px;
             color: #002266;
-            font-weight: 800;
-            text-transform: uppercase;
+            font-weight: 600;
         }
 
         .garis-header {
             border: none;
-            border-top: 3px solid #002266;
+            border-top: 2.5px solid #002266;
             border-bottom: 1px solid #002266;
             height: 4px;
-            margin-top: 6px;
-            margin-bottom: 22px;
+            margin-top: 5px;
+            margin-bottom: 18px;
         }
 
         /* --- Judul Surat --- */
@@ -499,15 +497,15 @@
     </div>
 
     <div class="kertas-dokumen">
-        <!-- HEADER -->
+        <!-- HEADER KOP SURAT RESMI -->
         <div class="header">
             <!-- Logo Kiri: Pemda Kab. Bekasi -->
             <img src="{{ asset('img/Logo_Kabupaten_Bekasi.jpg') }}" alt="Logo Pemda" class="logo-img">
 
             <div class="header-text">
-                <h2>RUKUN TETANGGA</h2>
-                <h1>RT {{ $rtNum }} RW {{ $rwNum }}</h1>
-                <p>CLUSTER ORCHID E</p>
+                <h3>RUKUN TETANGGA</h3>
+                <h1>RT 02, RT 04, dan RT 05 RW 09 CLUSTER ORCHID E</h1>
+                <p>HARVEST CITY, DESA CIKARAGEMAN, KEC. SETU, KAB. BEKASI - JAWA BARAT 17320</p>
             </div>
 
             <!-- Logo Kanan: Harvest City -->

@@ -18,6 +18,9 @@ class PengurusController extends Controller
      */
     public function index(Request $request)
     {
+        // Otomatis bersihkan dan sesuaikan akun mantan pengurus yang sudah tidak aktif/dihapus menjadi Warga
+        $this->cleanupOrphanPengurusRoles();
+
         $search = $request->query('search');
 
         $penguruses = Pengurus::with('warga.kartuKeluarga')
@@ -120,7 +123,6 @@ class PengurusController extends Controller
      */
     public function create()
     {
-        $this->ensureRtColumnExists();
         // Ambil warga yang terdaftar
         $wargas = Warga::with('kartuKeluarga')->orderBy('name')->get();
         // Ambil daftar jabatan kepengurusan RT (Kecualikan role Warga dan Super Admin)
@@ -142,7 +144,6 @@ class PengurusController extends Controller
      */
     public function store(Request $request)
     {
-        $this->ensureRtColumnExists();
         $request->validate([
             'warga_id' => 'required|exists:wargas,id',
             'position' => 'required|string|max:100',
@@ -162,16 +163,8 @@ class PengurusController extends Controller
             'status' => 'Aktif',
         ]);
 
-        // Sinkronisasi otomatis ke akun login pengguna jika sudah terdaftar
-        try {
-            $user = User::where('warga_id', $request->warga_id)->first();
-            if ($user && $user->role === 'Warga') {
-                $user->role = $request->position;
-                $user->save();
-            }
-        } catch (\Throwable $e) {
-            // Ignore error
-        }
+        // Sinkronisasi otomatis ke akun login pengguna
+        $this->syncUserRole($request->warga_id, $request->position);
 
         return redirect()->route('pengurus.index')->with('success', 'Pengurus RT baru berhasil ditambahkan.');
     }
@@ -181,7 +174,6 @@ class PengurusController extends Controller
      */
     public function edit($id)
     {
-        $this->ensureRtColumnExists();
         $pengurus = Pengurus::with('warga.kartuKeluarga')->findOrFail($id);
         // Ambil daftar jabatan kepengurusan RT (Kecualikan role Warga dan Super Admin)
         $roles = RolePermission::whereNotIn('role', ['Warga', 'Admin', 'Super Admin', 'Super Administrator'])->orderBy('id')->get();
@@ -202,7 +194,6 @@ class PengurusController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $this->ensureRtColumnExists();
         $pengurus = Pengurus::findOrFail($id);
 
         $request->validate([
@@ -214,8 +205,6 @@ class PengurusController extends Controller
             'status' => 'required|in:Aktif,Demisioner',
         ]);
 
-        $oldPosition = $pengurus->position;
-
         $pengurus->update([
             'position' => $request->position,
             'rt' => $request->rt ?? $pengurus->rt ?? 'RT 02',
@@ -225,19 +214,11 @@ class PengurusController extends Controller
             'status' => $request->status,
         ]);
 
-        // Sinkronisasi status role akun jika status pengurus berubah atau jabatan diperbarui
-        try {
-            $user = User::where('warga_id', $pengurus->warga_id)->first();
-            if ($user) {
-                if ($request->status === 'Demisioner' && $user->role === $oldPosition) {
-                    $user->role = 'Warga';
-                } elseif ($request->status === 'Aktif') {
-                    $user->role = $request->position;
-                }
-                $user->save();
-            }
-        } catch (\Throwable $e) {
-            // Ignore error
+        // Sinkronisasi status role akun pengguna
+        if ($request->status === 'Demisioner') {
+            $this->syncUserRole($pengurus->warga_id, 'Warga');
+        } else {
+            $this->syncUserRole($pengurus->warga_id, $request->position);
         }
 
         return redirect()->route('pengurus.index')->with('success', 'Data pengurus RT berhasil diperbarui.');
@@ -249,8 +230,101 @@ class PengurusController extends Controller
     public function destroy($id)
     {
         $pengurus = Pengurus::findOrFail($id);
+        $wargaId = $pengurus->warga_id;
+
         $pengurus->delete();
 
-        return redirect()->route('pengurus.index')->with('success', 'Pengurus RT berhasil dihapus.');
+        // Kembalikan role user menjadi Warga (atau jabatan aktif lainnya jika masih ada)
+        $this->syncUserRole($wargaId);
+
+        return redirect()->route('pengurus.index')->with('success', 'Pengurus RT berhasil dihapus dan akun pengguna telah dikembalikan menjadi role Warga.');
+    }
+
+    /**
+     * Sinkronisasi manual seluruh role akun pengurus RT
+     */
+    public function syncAllRoles()
+    {
+        $updatedCount = $this->cleanupOrphanPengurusRoles();
+
+        return redirect()->route('pengurus.index')
+            ->with('success', "Sinkronisasi berhasil! {$updatedCount} akun mantan pengurus telah disesuaikan kembali menjadi Warga biasa.");
+    }
+
+    /**
+     * Sinkronisasi otomatis role akun pengguna (users table) dengan status kepengurusan warga
+     */
+    protected function syncUserRole(int $wargaId, ?string $explicitRole = null): void
+    {
+        try {
+            $warga = Warga::find($wargaId);
+            if (!$warga) {
+                return;
+            }
+
+            // Cari semua akun pengguna yang terhubung ke warga ini (via warga_id atau NIK)
+            $users = User::where('warga_id', $wargaId);
+            if (!empty($warga->nik)) {
+                $users = $users->orWhere('nik', $warga->nik);
+            }
+            $userList = $users->get();
+
+            // Cek apakah masih memiliki jabatan pengurus lain yang Aktif
+            $activePengurus = Pengurus::where('warga_id', $wargaId)
+                ->where('status', 'Aktif')
+                ->latest()
+                ->first();
+
+            $targetRole = $explicitRole ?? ($activePengurus ? $activePengurus->position : 'Warga');
+
+            foreach ($userList as $user) {
+                // Pastikan warga_id terhubung
+                if (!$user->warga_id) {
+                    $user->warga_id = $wargaId;
+                }
+
+                // Jangan ubah akun Super Admin / Admin
+                if (!$user->isAdmin()) {
+                    $user->role = $targetRole;
+                    $user->save();
+                }
+            }
+        } catch (\Throwable $e) {
+            // Ignore error
+        }
+    }
+
+    /**
+     * Otomatis sesuaikan akun orphan (user dengan role pengurus yang sudah tidak aktif/dihapus di tabel penguruses)
+     */
+    protected function cleanupOrphanPengurusRoles(): int
+    {
+        $updatedCount = 0;
+        try {
+            $activeWargaIds = Pengurus::where('status', 'Aktif')->pluck('warga_id')->filter()->unique()->toArray();
+            $candidates = User::whereNotIn('role', ['Admin', 'Super Admin', 'Super Administrator', 'Warga'])->get();
+
+            foreach ($candidates as $user) {
+                $isActive = false;
+
+                if ($user->warga_id && in_array($user->warga_id, $activeWargaIds)) {
+                    $isActive = true;
+                } elseif (!empty($user->nik)) {
+                    $warga = Warga::where('nik', $user->nik)->first();
+                    if ($warga && in_array($warga->id, $activeWargaIds)) {
+                        $user->warga_id = $warga->id;
+                        $isActive = true;
+                    }
+                }
+
+                if (!$isActive) {
+                    $user->role = 'Warga';
+                    $user->save();
+                    $updatedCount++;
+                }
+            }
+        } catch (\Throwable $e) {}
+
+        return $updatedCount;
     }
 }

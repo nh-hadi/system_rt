@@ -54,5 +54,8 @@ class DatabaseSeeder extends Seeder
 
         // 4. Inisialisasi Matriks Hak Akses & Role Bawaan
         $this->call(RolePermissionSeeder::class);
+
+        // 5. Inisialisasi Master RT & Blok Cluster Orchid E
+        $this->call(MasterBlokSeeder::class);
     }
 }

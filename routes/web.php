@@ -34,6 +34,17 @@ Route::middleware('guest')->group(function () {
 // Rute Logout Aman (Wajib Login & CSRF Protected)
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
+// Rute Beranda Utama RT (Tamu/Googlebot langsung melihat Login tanpa redirect, Pengguna login melihat Dashboard)
+Route::get('/', function (\Illuminate\Http\Request $request) {
+    if (\Illuminate\Support\Facades\Auth::check()) {
+        $user = \Illuminate\Support\Facades\Auth::user();
+        return ($user && $user->isWarga())
+            ? redirect()->route('portal-warga.index')
+            : redirect()->route('dashboard');
+    }
+    return app(AuthController::class)->showLoginForm($request);
+})->name('home');
+
 // Seluruh Rute Internal Sistem RT (Diproteksi Ketat oleh Middleware Auth)
 Route::middleware(['auth'])->group(function () {
     
@@ -41,7 +52,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/switch-mode/{mode}', [DashboardController::class, 'switchMode'])->name('switch-mode');
 
     // Dashboard Utama RT (Diproteksi menu: dashboard)
-    Route::get('/', [DashboardController::class, 'index'])->name('home');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Portal Khusus Warga RT (Diproteksi menu masing-masing)
@@ -51,6 +61,7 @@ Route::middleware(['auth'])->group(function () {
         // Tagihan Iuran Warga (Diproteksi menu: tagihan_saya / iuran / portal_warga)
         Route::get('/tagihan', [PortalWargaController::class, 'tagihan'])->name('tagihan')->middleware('menu.permission:tagihan_saya,iuran,portal_warga');
         Route::post('/tagihan/bayar', [PortalWargaController::class, 'storePayment'])->name('tagihan.bayar')->middleware('menu.permission:tagihan_saya,iuran,portal_warga');
+        Route::post('/bayar', [PortalWargaController::class, 'storePayment'])->name('bayar')->middleware('menu.permission:tagihan_saya,iuran,portal_warga');
         Route::get('/kuitansi/{id}', [PortalWargaController::class, 'kuitansi'])->name('kuitansi')->middleware('menu.permission:tagihan_saya,iuran,portal_warga');
         
         // Pengumuman Portal Warga (Diproteksi menu: pengumuman)
@@ -105,6 +116,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/edit/{id}', [PengurusController::class, 'edit'])->name('edit');
         Route::put('/update/{id}', [PengurusController::class, 'update'])->name('update');
         Route::delete('/destroy/{id}', [PengurusController::class, 'destroy'])->name('destroy');
+        Route::post('/sync-roles', [PengurusController::class, 'syncAllRoles'])->name('sync-roles');
     });
 
     // Modul Keuangan & Iuran RT (Diproteksi menu: iuran)
@@ -154,22 +166,27 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/clear', [LogKeamananController::class, 'clear'])->name('clear');
     });
 
-    // Modul Pesan & Aspirasi (Diproteksi menu: pesan)
-    Route::prefix('pesan')->name('pesan.')->middleware('menu.permission:pesan')->group(function () {
-        Route::get('/', [PesanController::class, 'index'])->name('index');
-        Route::get('/create', [PesanController::class, 'create'])->name('create');
+    // Modul Pesan & Aspirasi (Diarahkan ke Pusat Notifikasi & Chat)
+    Route::prefix('pesan')->name('pesan.')->group(function () {
+        Route::get('/', function() { return redirect()->route('notifikasi.index'); })->name('index');
+        Route::get('/create', function() { return redirect()->route('notifikasi.index'); })->name('create');
         Route::post('/store', [PesanController::class, 'store'])->name('store');
-        Route::get('/show/{id}', [PesanController::class, 'show'])->name('show');
+        Route::get('/show/{id}', function() { return redirect()->route('notifikasi.index'); })->name('show');
         Route::post('/reply/{id}', [PesanController::class, 'reply'])->name('reply');
         Route::delete('/destroy/{id}', [PesanController::class, 'destroy'])->name('destroy');
     });
 
-    // Modul Pusat Notifikasi (Diproteksi menu: notifikasi)
-    Route::prefix('notifikasi')->name('notifikasi.')->middleware('menu.permission:notifikasi')->group(function () {
+    // Modul Pusat Notifikasi & Chat Audit RT
+    Route::prefix('notifikasi')->name('notifikasi.')->group(function () {
         Route::get('/', [NotifikasiController::class, 'index'])->name('index');
+        Route::post('/send-message', [NotifikasiController::class, 'sendMessage'])->name('send-message');
+        Route::get('/poll-messages/{userId?}', [NotifikasiController::class, 'pollMessages'])->name('poll-messages');
+        Route::post('/mark-read/{userId?}', [NotifikasiController::class, 'markThreadAsRead'])->name('mark-read');
         Route::get('/read/{id}', [NotifikasiController::class, 'markAsRead'])->name('read');
         Route::post('/mark-all', [NotifikasiController::class, 'markAllAsRead'])->name('mark-all');
         Route::delete('/destroy/{id}', [NotifikasiController::class, 'destroy'])->name('destroy');
+        Route::delete('/clear-chat/{userId?}', [NotifikasiController::class, 'clearChatHistory'])->name('clear-chat');
+        Route::match(['get', 'post'], '/start-chat', [NotifikasiController::class, 'startChat'])->name('start-chat');
         Route::get('/unread-json', [NotifikasiController::class, 'getUnreadJson'])->name('unread-json');
         
         // Aksi langsung dari Notifikasi

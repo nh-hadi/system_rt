@@ -27,9 +27,11 @@
 
         .action-bar {
             width: 210mm;
-            margin-bottom: 12px;
+            max-width: 95vw;
+            margin-bottom: 14px;
             display: flex;
-            justify-content: flex-end;
+            justify-content: space-between;
+            align-items: center;
             gap: 10px;
         }
 
@@ -47,10 +49,12 @@
             align-items: center;
             gap: 6px;
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: all 0.2s ease;
         }
 
         .btn:hover {
             background-color: #094eb0;
+            transform: translateY(-1px);
         }
 
         .btn-outline {
@@ -61,6 +65,32 @@
 
         .btn-outline:hover {
             background-color: #f1f5f9;
+            border-color: #94a3b8;
+        }
+
+        .floating-print-btn {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 9999;
+            background: linear-gradient(135deg, #0b63d6 0%, #1e40af 100%);
+            color: #ffffff;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: bold;
+            box-shadow: 0 4px 16px rgba(11, 99, 214, 0.4);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+        .floating-print-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(11, 99, 214, 0.5);
+            background: linear-gradient(135deg, #094eb0 0%, #172554 100%);
         }
 
         .neraca {
@@ -70,23 +100,39 @@
             background: #ffffff;
             box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
             margin-bottom: 25px;
+            box-sizing: border-box;
         }
 
         @media print {
-            body {
-                background-color: transparent;
-                padding: 0;
+            html, body {
+                background: #ffffff !important;
+                background-color: #ffffff !important;
+                display: block !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
             }
-            .action-bar {
+            .action-bar, .floating-print-btn {
                 display: none !important;
             }
             .neraca {
-                width: 100%;
-                min-height: auto;
-                padding: 0;
-                margin-bottom: 0;
-                box-shadow: none;
+                width: 100% !important;
+                max-width: 100% !important;
+                min-height: auto !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+                border: none !important;
             }
+        }
+
+        thead {
+            display: table-header-group !important;
+        }
+
+        tr {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
         }
 
         /* --- KOP SURAT RT --- */
@@ -204,8 +250,11 @@
 </head>
 <body>
     <div class="action-bar">
-        <button class="btn btn-outline" onclick="window.print()">
-            🖨️ Cetak / Print
+        <a href="{{ route('riwayat-kas.index') }}" class="btn btn-outline">
+            ← Kembali ke Buku Kas
+        </a>
+        <button class="btn" onclick="window.print()">
+            🖨️ Cetak / Print Dokumen (A4)
         </button>
     </div>
 

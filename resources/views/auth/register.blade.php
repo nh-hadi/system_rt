@@ -5,7 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Pendaftaran Akun Warga - Sistem RT 02 / RW 09</title>
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://rt.nurhadi.cloud/register">
+    <title>Pendaftaran Akun Warga RT 02, RT 04, RT 05 - Cluster Orchid E</title>
+    <meta name="description" content="Pendaftaran akun warga mandiri lingkungan RT 02, RT 04, RT 05 / RW 09 Cluster Orchid E Harvest City.">
 
     <!-- Google Fonts & Font Awesome 6 -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -149,7 +152,7 @@
 
     <!-- ================= MAIN CENTERED CONTAINER ================= -->
     <main class="flex-1 flex items-center justify-center px-2.5 sm:px-6 py-2 sm:py-3 z-10 w-full min-h-0 my-auto">
-        <div class="w-full max-w-4xl lg:max-w-[960px] xl:max-w-5xl bg-white dark:bg-slate-900 rounded-2xl lg:rounded-3xl shadow-2xl shadow-slate-300/60 dark:shadow-black/70 border border-slate-200/90 dark:border-slate-800 grid grid-cols-1 lg:grid-cols-12 overflow-hidden transition-all duration-300">
+        <div class="w-full max-w-4xl lg:max-w-[960px] xl:max-w-5xl bg-white dark:bg-slate-900 rounded-xl shadow-2xl shadow-slate-300/60 dark:shadow-black/70 border border-slate-200/90 dark:border-slate-800 grid grid-cols-1 lg:grid-cols-12 overflow-hidden transition-all duration-300">
             
             <!-- Left Side: Brand Panel (Sama persis seperti login) -->
             <div class="lg:col-span-5 flex flex-col justify-center text-center lg:text-left p-4 xs:p-5 sm:p-6 lg:p-6 xl:p-7 bg-gradient-to-br from-[#2a2185] via-[#312e81] to-[#1e176b] text-white relative overflow-hidden space-y-3 lg:space-y-3.5">
@@ -269,7 +272,7 @@
                                 value="{{ old('name') }}" 
                                 required 
                                 autofocus
-                                placeholder="Contoh: Budi Santoso"
+                                placeholder="Contoh: Apip Andrian"
                                 class="w-full pl-9 xs:pl-9.5 pr-3 py-1.5 xs:py-2.5 bg-slate-50 dark:bg-slate-800/90 border @error('name') border-rose-500 @else border-slate-300 dark:border-slate-700 @enderror rounded-lg text-slate-900 dark:text-white placeholder-slate-400 text-[11px] xs:text-[13px] focus:bg-white focus:outline-none input-glow transition-all font-medium"
                             >
                         </div>
@@ -292,7 +295,7 @@
                                     name="email" 
                                     value="{{ old('email') }}" 
                                     required 
-                                    placeholder="nama@email.com"
+                                    placeholder="nama@gmail.com"
                                     class="w-full pl-9 xs:pl-9.5 pr-3 py-1.5 xs:py-2.5 bg-slate-50 dark:bg-slate-800/90 border @error('email') border-rose-500 @else border-slate-300 dark:border-slate-700 @enderror rounded-lg text-slate-900 dark:text-white placeholder-slate-400 text-[11px] xs:text-[13px] focus:bg-white focus:outline-none input-glow transition-all font-medium"
                                 >
                             </div>

@@ -108,7 +108,7 @@
                     
 
                     <!-- ================= HERO PROFILE BANNER (CLEAN & ELEGANT) ================= -->
-                    <div class="rounded-2xl sm:rounded-3xl bg-[#2a2185] p-5 sm:p-7 text-white shadow-lg mb-6">
+                    <div class="rounded-xl bg-[#2a2185] p-5 sm:p-7 text-white shadow-lg mb-6">
                         <div class="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-4 sm:gap-5">
                             
                             <!-- Avatar -->
@@ -190,7 +190,7 @@
                             
                             <!-- Left Column: KARTU TANDA WARGA DIGITAL (KTW VIP EDITION) -->
                             <div class="lg:col-span-5 xl:col-span-5 space-y-4">
-                                <div id="ktw-section" class="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+                                <div id="ktw-section" class="bg-white rounded-xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
                                     <div class="flex items-center justify-between gap-3 mb-5 pb-3.5 border-b border-slate-100">
                                         <div>
                                             <div class="flex items-center gap-2 mb-1">
@@ -209,7 +209,7 @@
 
                                     <!-- Ultra-Luxury VIP Digital Card Container -->
                                     <div class="w-full">
-                                        <div id="digital-id-card" class="lux-card text-white rounded-3xl p-5 sm:p-6 shadow-2xl relative overflow-hidden select-none">
+                                        <div id="digital-id-card" class="lux-card text-white rounded-2xl p-5 sm:p-6 shadow-2xl relative overflow-hidden select-none">
                                             
                                             <!-- Guilloche Pattern & Holographic Sheen Layer -->
                                             <div class="absolute inset-0 guilloche-pattern opacity-80 pointer-events-none"></div>
@@ -328,7 +328,7 @@
 
                             <!-- Right Column: DETAIL BIODATA LENGKAP -->
                             <div class="lg:col-span-7 xl:col-span-7 space-y-4">
-                                <div class="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-7 border border-slate-200/80 shadow-sm h-full">
+                                <div class="bg-white rounded-xl p-5 sm:p-7 border border-slate-200/80 shadow-sm h-full">
                                     <div class="flex items-center justify-between mb-5 pb-3.5 border-b border-slate-100">
                                         <div>
                                             <h3 class="text-base sm:text-lg font-black text-slate-800 flex items-center gap-2">
@@ -437,7 +437,7 @@
 
                     <!-- ================= TAB 2: ANGGOTA KELUARGA ================= -->
                     <div id="tab-keluarga" class="tab-content space-y-6 hidden">
-                        <div class="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-7 border border-slate-200/80 shadow-sm w-full">
+                        <div class="bg-white rounded-xl p-5 sm:p-7 border border-slate-200/80 shadow-sm w-full">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
                                 <div>
                                     <h3 class="text-base sm:text-lg font-black text-slate-800 flex items-center gap-2">
@@ -520,7 +520,7 @@
 
                     <!-- ================= TAB 3: EDIT DATA PROFIL ================= -->
                     <div id="tab-edit" class="tab-content space-y-6 hidden">
-                        <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-7 lg:p-8 border border-slate-200/80 shadow-sm w-full">
+                        <div class="bg-white rounded-xl p-4 sm:p-7 lg:p-8 border border-slate-200/80 shadow-sm w-full">
                             
                             <!-- Header Form -->
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-slate-100">
@@ -699,7 +699,7 @@
                         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start w-full">
                             
                             <!-- Left: Password Form (7 cols on Desktop) -->
-                            <div class="lg:col-span-7 bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-7 border border-slate-200/80 shadow-sm">
+                            <div class="lg:col-span-7 bg-white rounded-xl p-5 sm:p-7 border border-slate-200/80 shadow-sm">
                                 <div class="mb-5 pb-3.5 border-b border-slate-100">
                                     <h3 class="text-base sm:text-lg font-black text-slate-800 flex items-center gap-2">
                                         <i class="fas fa-lock text-emerald-600"></i> Ganti Kata Sandi Akun
@@ -754,7 +754,7 @@
 
                             <!-- Right: Security Audit & Tips (5 cols on Desktop) -->
                             <div class="lg:col-span-5 space-y-4">
-                                <div class="bg-white rounded-2xl sm:rounded-3xl p-5 border border-slate-200/80 shadow-sm space-y-3">
+                                <div class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-sm space-y-3">
                                     <div class="flex items-center gap-2 text-indigo-700 font-black text-sm">
                                         <i class="fas fa-shield-halved text-base"></i> Status Keamanan Akun
                                     </div>
@@ -785,7 +785,7 @@
 
     <!-- ================= MODAL UPLOAD FOTO PROFIL ================= -->
     <div id="photo-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4 animate-scale-up">
+        <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4 animate-scale-up">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                 <h3 class="text-base font-black text-slate-800 flex items-center gap-2">
                     <i class="fas fa-camera text-amber-500"></i> Ubah Foto Profil
@@ -826,7 +826,7 @@
 
     <!-- ================= MODAL TAMBAH ANGGOTA KELUARGA ================= -->
     <div id="add-member-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-        <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-7 shadow-2xl border border-slate-100 space-y-4 my-8 animate-scale-up">
+        <div class="bg-white rounded-xl max-w-lg w-full p-5 sm:p-7 shadow-2xl border border-slate-100 space-y-4 my-8 animate-scale-up">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                 <h3 class="text-base sm:text-lg font-black text-slate-800 flex items-center gap-2">
                     <i class="fas fa-user-plus text-[#2a2185]"></i> Tambah Anggota Keluarga
@@ -935,7 +935,7 @@
 
     <!-- ================= AI CHAT ASSISTANT MODAL (MOBILE UI) ================= -->
     <div id="ai-chat-modal" class="fixed inset-0 z-[99998] hidden flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-md transition-all">
-        <div class="relative w-full max-w-[420px] bg-white rounded-[28px] sm:rounded-[32px] shadow-2xl border border-slate-200/80 overflow-hidden flex flex-col h-[580px] max-h-[90vh] animate-scale-up">
+        <div class="relative w-full max-w-[420px] bg-white rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden flex flex-col h-[580px] max-h-[90vh] animate-scale-up">
             
             <!-- Modal Header -->
             <div class="p-4 sm:p-4.5 bg-gradient-to-r from-[#1e1754] via-[#2a2185] to-indigo-900 text-white flex items-center justify-between shadow-md shrink-0">
@@ -1180,109 +1180,44 @@
                         img.src = e.target.result;
                         img.classList.remove('hidden');
                     }
-                    if (icon) {
-                        icon.classList.add('hidden');
-                    }
-                }
+                };
                 reader.readAsDataURL(input.files[0]);
             }
         }
     </script>
 
-    <!-- ================= NATIVE MOBILE POPUP NOTIFICATION ================= -->
+    <!-- SweetAlert2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     @if(session('success') || session('error') || $errors->any())
-        @php
-            $isSuccess = session('success') ? true : false;
-            $notifTitle = $isSuccess ? 'Berhasil Disimpan' : 'Perhatian';
-            $notifTag = $isSuccess ? 'Sukses' : 'Perhatian';
-            $notifMsg = $isSuccess ? session('success') : (session('error') ?? ($errors->first() ?? 'Terdapat kesalahan pada formulir.'));
-        @endphp
-
-        <div id="mobile-notif-overlay" class="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-md transition-all duration-300">
-            <div id="mobile-notif-card" class="relative w-full max-w-[320px] bg-white rounded-[32px] p-6 shadow-2xl border border-slate-200/80 overflow-hidden text-center transform transition-all duration-300 scale-100 opacity-100">
-                
-                <!-- iOS Sheet Drag Handle -->
-                <div class="w-9 h-1 bg-slate-200 rounded-full mx-auto mb-4"></div>
-
-                <!-- Animated Icon & Pulse Ring -->
-                <div class="relative w-16 h-16 mx-auto mb-3 flex items-center justify-center">
-                    <div class="absolute inset-0 rounded-3xl {{ $isSuccess ? 'bg-emerald-500/20' : 'bg-rose-500/20' }} animate-ping opacity-60"></div>
-                    <div class="relative z-10 w-14 h-14 rounded-2xl flex items-center justify-center text-xl text-white shadow-lg {{ $isSuccess ? 'bg-gradient-to-tr from-emerald-600 to-teal-400 shadow-emerald-500/30' : 'bg-gradient-to-tr from-rose-600 to-red-400 shadow-rose-500/30' }}">
-                        <i class="fas {{ $isSuccess ? 'fa-check' : 'fa-exclamation' }}"></i>
-                    </div>
-                </div>
-
-                <!-- Status Tag -->
-                <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase mb-1.5 {{ $isSuccess ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
-                    {{ $notifTag }}
-                </span>
-
-                <!-- Title & Body -->
-                <h3 class="text-base font-black text-slate-900 mb-1 tracking-tight">
-                    {{ $notifTitle }}
-                </h3>
-                <p class="text-xs text-slate-500 leading-relaxed font-medium mb-4 px-1">
-                    {{ $notifMsg }}
-                </p>
-
-                <!-- Action Button -->
-                <button type="button" onclick="closeMobileNotif()" class="w-full py-3 px-4 rounded-2xl text-xs font-black text-white bg-gradient-to-r from-[#2a2185] to-[#1e1754] shadow-lg shadow-[#2a2185]/30 hover:opacity-95 active:scale-95 transition-all">
-                    {{ $isSuccess ? 'Selesai' : 'Tutup' }}
-                </button>
-
-                <!-- Loading Progress Countdown Bar -->
-                <div class="absolute bottom-0 left-0 right-0 h-1 bg-slate-100 overflow-hidden">
-                    <div id="mobile-notif-progress" class="h-full {{ $isSuccess ? 'bg-gradient-to-r from-emerald-500 to-teal-400' : 'bg-gradient-to-r from-rose-500 to-red-400' }}" style="width: 100%;"></div>
-                </div>
-            </div>
-        </div>
-
         <script>
-            let notifTimer = null;
-            let progressInterval = null;
-
-            function closeMobileNotif() {
-                const overlay = document.getElementById('mobile-notif-overlay');
-                const card = document.getElementById('mobile-notif-card');
-                if (card) {
-                    card.classList.remove('scale-100', 'opacity-100');
-                    card.classList.add('scale-90', 'opacity-0');
-                }
-                if (overlay) {
-                    overlay.classList.add('opacity-0', 'pointer-events-none');
-                    setTimeout(() => overlay.remove(), 250);
-                }
-                if (notifTimer) clearTimeout(notifTimer);
-                if (progressInterval) clearInterval(progressInterval);
-            }
-
             document.addEventListener('DOMContentLoaded', function () {
-                const overlay = document.getElementById('mobile-notif-overlay');
-                if (overlay) {
-                    // Tutup jika klik di area luar (backdrop)
-                    overlay.addEventListener('click', function(e) {
-                        if (e.target === overlay) {
-                            closeMobileNotif();
-                        }
+                @if(session('success'))
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil',
+                        text: @json(session('success')),
+                        confirmButtonText: 'Selesai',
+                        confirmButtonColor: '#2a2185',
+                        timer: 3500,
+                        timerProgressBar: true
                     });
-
-                    // Countdown progress bar & auto close 3.2 detik
-                    const progressBar = document.getElementById('mobile-notif-progress');
-                    const duration = 3200;
-                    const startTime = Date.now();
-
-                    progressInterval = setInterval(() => {
-                        const elapsed = Date.now() - startTime;
-                        const remainingPercent = Math.max(0, 100 - (elapsed / duration * 100));
-                        if (progressBar) {
-                            progressBar.style.width = remainingPercent + '%';
-                        }
-                        if (elapsed >= duration) {
-                            clearInterval(progressInterval);
-                            closeMobileNotif();
-                        }
-                    }, 20);
-                }
+                @elseif(session('error'))
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Perhatian',
+                        text: @json(session('error')),
+                        confirmButtonText: 'Tutup',
+                        confirmButtonColor: '#e11d48'
+                    });
+                @elseif($errors->any())
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Perhatian',
+                        text: @json($errors->first()),
+                        confirmButtonText: 'Tutup',
+                        confirmButtonColor: '#e11d48'
+                    });
+                @endif
             });
         </script>
     @endif

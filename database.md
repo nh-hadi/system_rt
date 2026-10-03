@@ -51,16 +51,20 @@ Digunakan untuk login ke dalam sistem bagi Pengurus maupun Warga.
 ---
 
 ### 2. Tabel `kartu_keluarga` (Data KK & Domisili Rumah)
-Menampung grup Kartu Keluarga (KK) dan informasi tempat tinggal.
+Menampung grup Kartu Keluarga (KK) dan informasi tempat tinggal beserta pemetaan wilayah Blok dan RT.
 
 | Nama Kolom | Tipe Data | Keterangan / Constraint |
 |---|---|---|
 | `id` | `BIGINT UNSIGNED` | Primary Key, Auto Increment |
-| `no_kk` | `VARCHAR(16)` | Unique, 16 digit Nomor KK |
 | `residence_status` | `ENUM('Tetap', 'Kontrak')` | Status tempat tinggal (Rumah Sendiri / Kontrak) |
-| `house_number` | `VARCHAR(50)` | Nomor rumah / Blok (misal: `Blok A No. 01`) |
+| `status_ekonomi` | `ENUM('Mampu', 'Kurang Mampu')` | Kategori status ekonomi warga (Default: `'Mampu'`) |
+| `house_number` | `VARCHAR(50)` | Nomor rumah / Blok gabungan (misal: `Blok E4 No. 01`) |
+| `blok` | `VARCHAR(50)` | Nama Blok rumah (misal: `E4`, `E10`, `E1a`) |
+| `nomor_rumah` | `VARCHAR(50)` | Nomor fisik rumah (misal: `No. 01`, `No. 02`) |
+| `rt` | `VARCHAR(20)` | Wilayah RT domisili (misal: `RT 02`, `RT 04`, `RT 05`) |
+| `rw` | `VARCHAR(20)` | Wilayah RW induk (Default: `RW 09`) |
 | `address` | `TEXT` | Alamat jalan & keterangan domisili |
-| `rt_rw` | `VARCHAR(20)` | Default: `RT 01 / RW 05` |
+| `rt_rw` | `VARCHAR(20)` | Label gabungan RT/RW (misal: `RT 02 / RW 09`) |
 | `created_at` | `TIMESTAMP` | Waktu dibuat |
 | `updated_at` | `TIMESTAMP` | Waktu diperbarui |
 
@@ -80,6 +84,10 @@ Menampung seluruh data individu warga dan hubungannya dalam Kartu Keluarga.
 | `religion` | `VARCHAR(50)` | Islam, Kristen, Katolik, Hindu, Buddha, Khonghucu |
 | `job` | `VARCHAR(100)` | Pekerjaan utama |
 | `phone` | `VARCHAR(20)` | Nomor telepon / WhatsApp |
+| `blok` | `VARCHAR(50)` | Kode blok rumah warga (misal: `E4`, `E10`, `E1a`) |
+| `nomor_rumah` | `VARCHAR(50)` | Nomor fisik rumah warga (misal: `No. 01`, `No. 02`) |
+| `rt` | `VARCHAR(20)` | Wilayah RT warga (misal: `RT 02`, `RT 04`, `RT 05`) |
+| `rw` | `VARCHAR(20)` | Wilayah RW warga (Default: `RW 09`) |
 | `relation` | `ENUM('Kepala Keluarga', 'Istri', 'Anak', 'Orang Tua', 'Lainnya')` | Hubungan dalam keluarga |
 | `photo` | `VARCHAR(255)` | Path file foto formal |
 | `is_head_of_family`| `BOOLEAN` | `true` jika Kepala Keluarga |
@@ -195,3 +203,34 @@ Pengajuan permohonan surat pengantar dari warga ke Pengurus RT.
 | `pdf_path` | `VARCHAR(255)` | Path simpan file PDF terbit (Nullable) |
 | `created_at` | `TIMESTAMP` | Waktu dibuat |
 | `updated_at` | `TIMESTAMP` | Waktu diperbarui |
+
+---
+
+### 10. Tabel `master_rts` (Daftar Rukun Tetangga)
+Master data wilayah RT dalam lingkungan perumahan.
+
+| Nama Kolom | Tipe Data | Keterangan / Constraint |
+|---|---|---|
+| `id` | `BIGINT UNSIGNED` | Primary Key, Auto Increment |
+| `nama_rt` | `VARCHAR(50)` | Nama RT (Unique, misal: `RT 02`, `RT 04`, `RT 05`) |
+| `created_at` | `TIMESTAMP` | Waktu dibuat |
+| `updated_at` | `TIMESTAMP` | Waktu diperbarui |
+
+---
+
+### 11. Tabel `master_bloks` (Daftar Blok Rumah per RT)
+Master data blok perumahan yang dinaungi oleh masing-masing RT (sesuai Cluster Orchid E):
+
+| Nama Kolom | Tipe Data | Keterangan / Constraint |
+|---|---|---|
+| `id` | `BIGINT UNSIGNED` | Primary Key, Auto Increment |
+| `master_rt_id` | `BIGINT UNSIGNED` | Foreign Key ke `master_rts.id` |
+| `nama_blok` | `VARCHAR(50)` | Kode blok rumah murni (misal: `E4`, `E10`, `E1a`) |
+| `created_at` | `TIMESTAMP` | Waktu dibuat |
+| `updated_at` | `TIMESTAMP` | Waktu diperbarui |
+
+#### 🗺️ Data Pemetaan Blok per RT (Cluster Orchid E):
+- **RT 02**: `E4`, `E5`, `E6`, `E7`, `E8`, `E9`
+- **RT 04**: `E10`, `E11`, `E12`, `E13`
+- **RT 05**: `E1a`, `E1b`, `E2a`, `E2b`, `E3b`, `E14`
+

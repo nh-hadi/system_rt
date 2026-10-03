@@ -404,7 +404,7 @@
                 confirmButtonColor: '#0f172a',
                 confirmButtonText: '<i class="fas fa-check-circle"></i> Selesai Membaca',
                 customClass: {
-                    popup: 'rounded-[2.5rem] shadow-2xl overflow-hidden border-0 font-sans'
+                    popup: 'rounded-xl shadow-2xl overflow-hidden border-0 font-sans'
                 },
                 html: `
                     <!-- OFFICIAL POSTER BANNER MODAL -->
@@ -442,7 +442,7 @@
                         </div>
 
                         <!-- Inner White Poster Content Box -->
-                        <div class="my-4 relative z-10 bg-white rounded-3xl p-6 shadow-2xl border border-slate-100 text-center space-y-4">
+                        <div class="my-4 relative z-10 bg-white rounded-xl p-5 sm:p-6 shadow-xl border border-slate-100 text-center space-y-4">
                             <!-- Announcement Title -->
                             <h2 class="text-base sm:text-lg font-black text-slate-900 uppercase tracking-tight leading-snug">
                                 ${title}
@@ -548,6 +548,39 @@
                 }
             });
         }
+
+        // SweetAlert2 Flash Notifications
+        @if(session('success') || session('error') || $errors->any())
+            document.addEventListener('DOMContentLoaded', function () {
+                @if(session('success'))
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil',
+                        text: @json(session('success')),
+                        confirmButtonText: 'Selesai',
+                        confirmButtonColor: '#2a2185',
+                        timer: 3500,
+                        timerProgressBar: true
+                    });
+                @elseif(session('error'))
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Perhatian',
+                        text: @json(session('error')),
+                        confirmButtonText: 'Tutup',
+                        confirmButtonColor: '#e11d48'
+                    });
+                @elseif($errors->any())
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Perhatian',
+                        text: @json($errors->first()),
+                        confirmButtonText: 'Tutup',
+                        confirmButtonColor: '#e11d48'
+                    });
+                @endif
+            });
+        @endif
     </script>
     @include('layouts.auto-reload')
 </body>

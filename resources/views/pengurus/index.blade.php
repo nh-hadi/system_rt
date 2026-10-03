@@ -45,6 +45,12 @@
                         </div>
 
                         <div class="flex items-center gap-2.5 relative z-10 flex-wrap">
+                            <form action="{{ route('pengurus.sync-roles') }}" method="POST" class="inline">
+                                @csrf
+                                <button type="submit" class="px-4 py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl font-bold text-xs uppercase tracking-wider backdrop-blur-md transition-all border border-white/20 shadow-sm active:scale-95 flex items-center gap-1.5" title="Sinkronkan role akun user dengan status pengurus aktif saat ini">
+                                    <i class="fas fa-sync-alt"></i> Sinkronkan Akun
+                                </button>
+                            </form>
                             <a href="{{ route('bagan-pengurus') }}" class="px-4 py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl font-bold text-xs uppercase tracking-wider backdrop-blur-md transition-all border border-white/20 shadow-sm active:scale-95">
                                 Lihat Bagan Struktur
                             </a>
@@ -163,10 +169,10 @@
                                         <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between">
                                             <div class="flex items-center gap-2 text-slate-700 font-semibold truncate">
                                                 <i class="fab fa-whatsapp text-emerald-600 text-sm"></i>
-                                                <span>{{ $pengurus->warga?->phone ?? 'Belum Diisi' }}</span>
+                                                <span>{{ $pengurus->warga?->formatted_phone ?: ($pengurus->warga?->phone ?? 'Belum Diisi') }}</span>
                                             </div>
                                             @if($pengurus->warga?->phone)
-                                                <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $pengurus->warga->phone) }}" target="_blank" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[9px] font-black uppercase transition-colors shadow-sm">
+                                                <a href="https://wa.me/{{ $pengurus->warga->wa_number }}" target="_blank" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[9px] font-black uppercase transition-colors shadow-sm">
                                                     CHAT WA
                                                 </a>
                                             @endif
@@ -249,6 +255,39 @@
                 }
             });
         }
+
+        // SweetAlert2 Flash Notifications
+        @if(session('success') || session('error') || $errors->any())
+            document.addEventListener('DOMContentLoaded', function () {
+                @if(session('success'))
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil',
+                        text: @json(session('success')),
+                        confirmButtonText: 'Selesai',
+                        confirmButtonColor: '#2a2185',
+                        timer: 3500,
+                        timerProgressBar: true
+                    });
+                @elseif(session('error'))
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Perhatian',
+                        text: @json(session('error')),
+                        confirmButtonText: 'Tutup',
+                        confirmButtonColor: '#e11d48'
+                    });
+                @elseif($errors->any())
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Perhatian',
+                        text: @json($errors->first()),
+                        confirmButtonText: 'Tutup',
+                        confirmButtonColor: '#e11d48'
+                    });
+                @endif
+            });
+        @endif
     </script>
     @include('layouts.auto-reload')
 </body>

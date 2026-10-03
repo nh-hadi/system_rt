@@ -242,6 +242,39 @@
                 }
             });
         }
+
+        // SweetAlert2 Flash Notifications
+        @if(session('success') || session('error') || $errors->any())
+            document.addEventListener('DOMContentLoaded', function () {
+                @if(session('success'))
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil',
+                        text: @json(session('success')),
+                        confirmButtonText: 'Selesai',
+                        confirmButtonColor: '#2a2185',
+                        timer: 3500,
+                        timerProgressBar: true
+                    });
+                @elseif(session('error'))
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Perhatian',
+                        text: @json(session('error')),
+                        confirmButtonText: 'Tutup',
+                        confirmButtonColor: '#e11d48'
+                    });
+                @elseif($errors->any())
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Perhatian',
+                        text: @json($errors->first()),
+                        confirmButtonText: 'Tutup',
+                        confirmButtonColor: '#e11d48'
+                    });
+                @endif
+            });
+        @endif
     </script>
     @include('layouts.auto-reload')
 </body>

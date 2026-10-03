@@ -5,7 +5,7 @@
 @endphp
 
 <div class="fixed bottom-3.5 left-3 right-3 sm:left-6 sm:right-6 max-w-lg mx-auto z-50 lg:hidden pointer-events-auto transition-all">
-    <div class="bg-gradient-to-r from-[#2a2185]/95 via-indigo-900/95 to-[#1e1766]/95 backdrop-blur-2xl border border-indigo-300/30 shadow-[0_12px_40px_rgba(42,33,133,0.45)] rounded-2xl sm:rounded-3xl px-2 py-1.5 flex items-center justify-between text-white">
+    <div class="bg-gradient-to-r from-[#2a2185]/95 via-indigo-900/95 to-[#1e1766]/95 backdrop-blur-2xl border border-indigo-300/30 shadow-[0_12px_40px_rgba(42,33,133,0.45)] rounded-xl px-2 py-1.5 flex items-center justify-between text-white">
         
         @if($isDockModeWarga)
             {{-- ================= TAB MODE WARGA ================= --}}
@@ -117,15 +117,15 @@
                 <span class="text-[9px] tracking-tight mt-0.5 {{ $isKeuangan ? 'text-amber-300 font-black' : '' }}">Keuangan</span>
             </a>
 
-            {{-- Tab 5: Pesan & Aspirasi / Profil --}}
+            {{-- Tab 5: Notifikasi & Chat --}}
             @php
-                $isPesan = Request::is('pesan*') || Request::is('notifikasi*');
+                $isNotif = Request::is('notifikasi*');
             @endphp
-            <a href="{{ route('pesan.index') }}" class="flex-1 flex flex-col items-center justify-center py-1 px-1 rounded-xl transition-all duration-200 active:scale-90 {{ $isPesan ? 'text-amber-300 font-black' : 'text-indigo-200/80 hover:text-white font-semibold' }}">
-                <div class="relative flex items-center justify-center w-8 h-8 rounded-xl transition-all {{ $isPesan ? 'bg-amber-400/25 text-amber-300 border border-amber-400/40 shadow-inner' : '' }}">
-                    <i class="fas fa-comments text-[13px] {{ $isPesan ? 'scale-110' : '' }}"></i>
+            <a href="{{ route('notifikasi.index') }}" class="flex-1 flex flex-col items-center justify-center py-1 px-1 rounded-xl transition-all duration-200 active:scale-90 {{ $isNotif ? 'text-amber-300 font-black' : 'text-indigo-200/80 hover:text-white font-semibold' }}">
+                <div class="relative flex items-center justify-center w-8 h-8 rounded-xl transition-all {{ $isNotif ? 'bg-amber-400/25 text-amber-300 border border-amber-400/40 shadow-inner' : '' }}">
+                    <i class="fas fa-bell text-[13px] {{ $isNotif ? 'scale-110' : '' }}"></i>
                 </div>
-                <span class="text-[9px] tracking-tight mt-0.5 {{ $isPesan ? 'text-amber-300 font-black' : '' }}">Aspirasi</span>
+                <span class="text-[9px] tracking-tight mt-0.5 {{ $isNotif ? 'text-amber-300 font-black' : '' }}">Notifikasi</span>
             </a>
 
         @endif

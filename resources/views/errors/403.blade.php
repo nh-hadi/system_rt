@@ -20,10 +20,10 @@
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex items-center justify-center p-4">
 
-    <div class="max-w-md w-full bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 text-center space-y-5">
+    <div class="max-w-md w-full bg-white dark:bg-slate-900 rounded-xl p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 text-center space-y-5">
         
         <!-- Icon Shield Alert -->
-        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-rose-50 dark:bg-rose-950/50 text-rose-500 dark:text-rose-400 flex items-center justify-center text-3xl sm:text-4xl mx-auto border border-rose-200 dark:border-rose-800/60 shadow-lg shadow-rose-500/10 animate-pulse">
+        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-500 dark:text-rose-400 flex items-center justify-center text-3xl sm:text-4xl mx-auto border border-rose-200 dark:border-rose-800/60 shadow-lg shadow-rose-500/10 animate-pulse">
             <i class="fas fa-shield-halved"></i>
         </div>
 

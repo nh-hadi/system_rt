@@ -225,7 +225,7 @@
                         </div>
 
                         <!-- User Assignment Table -->
-                        <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                        <div class="bg-white dark:bg-slate-900 rounded-xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
                             <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100 dark:border-slate-800">
                                 <div>
                                     <h3 class="text-base font-black text-slate-800 dark:text-white flex items-center gap-2">
@@ -321,7 +321,7 @@
 
     <!-- ================= MODAL TAMBAH ROLE BARU ================= -->
     <div id="add-role-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-md">
-        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 animate-scale-up">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 animate-scale-up">
             <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100 dark:border-slate-800">
                 <h3 class="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
                     <i class="fas fa-plus-circle text-[#2a2185]"></i> Tambah Role Baru
@@ -437,7 +437,7 @@
                             showConfirmButton: false,
                             timerProgressBar: true,
                             customClass: {
-                                popup: 'rounded-3xl shadow-2xl border border-amber-200 dark:border-amber-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-white',
+                                popup: 'rounded-xl shadow-2xl border border-amber-200 dark:border-amber-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-white',
                                 title: 'text-sm font-black text-amber-600 dark:text-amber-400',
                                 htmlContainer: 'text-xs text-slate-600 dark:text-slate-300'
                             }
@@ -455,7 +455,7 @@
                             showConfirmButton: false,
                             timerProgressBar: true,
                             customClass: {
-                                popup: 'rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-white',
+                                popup: 'rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-white',
                                 title: 'text-sm font-black text-slate-900 dark:text-white',
                                 htmlContainer: 'text-xs text-slate-600 dark:text-slate-300'
                             }
@@ -506,7 +506,7 @@
                 focusCancel: true,
                 backdrop: `rgba(15, 23, 42, 0.65)`,
                 customClass: {
-                    popup: 'rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-white',
+                    popup: 'rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-white',
                     title: 'text-lg font-black text-slate-900 dark:text-white',
                     htmlContainer: 'text-xs text-slate-600 dark:text-slate-300',
                     confirmButton: 'rounded-xl px-4 py-2.5 font-black text-xs shadow-md',
@@ -598,7 +598,7 @@
                 confirmButtonColor: '#2a2185',
                 backdrop: `rgba(15, 23, 42, 0.45)`,
                 customClass: {
-                    popup: 'rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6',
+                    popup: 'rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6',
                     confirmButton: 'rounded-xl px-5 py-2.5 text-xs font-black shadow-md'
                 }
             });
@@ -612,7 +612,7 @@
                 confirmButtonColor: '#2a2185',
                 confirmButtonText: 'Mengerti',
                 customClass: {
-                    popup: 'rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-white',
+                    popup: 'rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-white',
                     confirmButton: 'rounded-xl px-4 py-2 text-xs font-black'
                 }
             });

@@ -89,37 +89,52 @@
             <span id="clock-time">00:00:00</span>
         </div>
 
-        <!-- Quick Message Button -->
-        <a href="{{ route('pesan.index') }}" title="Pesan & Aspirasi" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-xs transition-all border border-slate-200 dark:border-slate-700">
-            <i class="fas fa-comment-dots text-amber-500 text-xs"></i>
-        </a>
-
         @php
             $topbarUser = Auth::user();
-            $topbarCount = 0;
+            $topbarNotifCount = 0;
+            $topbarMessageCount = 0;
             if ($topbarUser) {
-                $topbarCount = \App\Models\AppNotification::where(function ($q) use ($topbarUser) {
-                    $q->where('user_id', $topbarUser->id)
-                      ->orWhere('target_role', 'Semua');
-                    if ($topbarUser->isPengurus()) $q->orWhere('target_role', 'Pengurus');
-                    if ($topbarUser->isWarga()) $q->orWhere('target_role', 'Warga');
-                })->where('is_read', false)->count();
-
                 if ($topbarUser->isPengurus()) {
-                    $topbarCount += \App\Models\User::where('role', 'Warga')->where(function ($q) {
-                        $q->where('status', 'Pending')->orWhereNull('status');
-                    })->count();
-                    $topbarCount += \App\Models\PembayaranIuran::where('status', 'Pending')->count();
+                    $topbarNotifCount = \App\Models\AppNotification::where(function ($q) use ($topbarUser) {
+                        $q->where('user_id', $topbarUser->id)
+                          ->orWhere('target_role', 'Semua')
+                          ->orWhere('target_role', 'Pengurus');
+                    })->where('type', '!=', 'pesan')->where('is_read', false)->count();
+
+                    $topbarMessageCount = \App\Models\Message::where(function($q) use ($topbarUser) {
+                        $q->where('recipient_id', $topbarUser->id)
+                          ->orWhere('recipient_role', 'Semua Pengurus');
+                    })->where('is_read', false)->count();
+                } else {
+                    $topbarNotifCount = \App\Models\AppNotification::where(function ($q) use ($topbarUser) {
+                        $q->where('user_id', $topbarUser->id)
+                          ->orWhere('target_role', 'Semua')
+                          ->orWhere('target_role', 'Warga');
+                    })->where('type', '!=', 'pesan')->where('is_read', false)->count();
+
+                    $topbarMessageCount = \App\Models\Message::where(function($q) use ($topbarUser) {
+                        $q->where('recipient_id', $topbarUser->id)
+                          ->orWhere('recipient_role', 'Semua Warga');
+                    })->where('is_read', false)->count();
                 }
             }
+            $topbarTotalCount = $topbarNotifCount + $topbarMessageCount;
         @endphp
 
-        <!-- Notification Bell Dropdown -->
+        <!-- Quick Message Button (Khusus Chat & Pesan Belum Dibaca) -->
+        <a href="{{ route('notifikasi.index') }}" title="Pesan & Obrolan Warga" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-xs transition-all border border-slate-200 dark:border-slate-700 relative">
+            <i class="fas fa-comment-dots text-amber-500 text-xs"></i>
+            <span id="topbar-message-badge" class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-amber-500 text-slate-950 text-[10px] font-black rounded-full flex items-center justify-center shadow-sm border-2 border-white dark:border-slate-900 leading-none {{ $topbarMessageCount > 0 ? '' : 'hidden' }}">
+                {{ $topbarMessageCount > 99 ? '99+' : $topbarMessageCount }}
+            </span>
+        </a>
+
+        <!-- Notification Bell Dropdown (Pusat Notifikasi: Agenda, Sistem, Tagihan & Pesan) -->
         <div class="relative" id="notif-dropdown-wrapper">
             <button type="button" onclick="toggleNotifDropdown()" title="Pusat Notifikasi" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-xs transition-all border border-slate-200 dark:border-slate-700 relative">
                 <i class="fas fa-bell text-indigo-500 text-xs"></i>
-                <span id="topbar-notif-badge" class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-rose-500 text-white text-[10px] font-black rounded-full flex items-center justify-center shadow-sm border-2 border-white dark:border-slate-900 leading-none {{ $topbarCount > 0 ? '' : 'hidden' }}">
-                    {{ $topbarCount > 99 ? '99+' : $topbarCount }}
+                <span id="topbar-notif-badge" class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-rose-500 text-white text-[10px] font-black rounded-full flex items-center justify-center shadow-sm border-2 border-white dark:border-slate-900 leading-none {{ $topbarTotalCount > 0 ? '' : 'hidden' }}">
+                    {{ $topbarTotalCount > 99 ? '99+' : $topbarTotalCount }}
                 </span>
             </button>
 
@@ -262,12 +277,23 @@
                 .then(res => res.json())
                 .then(data => {
                     const badge = document.getElementById('topbar-notif-badge');
-                    if (badge && typeof data.count !== 'undefined') {
-                        if (data.count > 0) {
-                            badge.innerText = data.count > 99 ? '99+' : data.count;
+                    const totalCount = typeof data.total_unread !== 'undefined' ? data.total_unread : (typeof data.count !== 'undefined' ? data.count : 0);
+                    if (badge) {
+                        if (totalCount > 0) {
+                            badge.innerText = totalCount > 99 ? '99+' : totalCount;
                             badge.classList.remove('hidden');
                         } else {
                             badge.classList.add('hidden');
+                        }
+                    }
+
+                    const msgBadge = document.getElementById('topbar-message-badge');
+                    if (msgBadge && typeof data.message_count !== 'undefined') {
+                        if (data.message_count > 0) {
+                            msgBadge.innerText = data.message_count > 99 ? '99+' : data.message_count;
+                            msgBadge.classList.remove('hidden');
+                        } else {
+                            msgBadge.classList.add('hidden');
                         }
                     }
 
@@ -293,6 +319,37 @@
                 .catch(() => {});
         }
     }
+
+    // Auto-update badge notifikasi & pesan di topbar secara berkala (tanpa perlu reload)
+    function autoCheckTopbarNotif() {
+        fetch('{{ route('notifikasi.unread-json') }}', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(res => res.json())
+            .then(data => {
+                const badge = document.getElementById('topbar-notif-badge');
+                const totalCount = typeof data.total_unread !== 'undefined' ? data.total_unread : (typeof data.count !== 'undefined' ? data.count : 0);
+                if (badge) {
+                    if (totalCount > 0) {
+                        badge.innerText = totalCount > 99 ? '99+' : totalCount;
+                        badge.classList.remove('hidden');
+                    } else {
+                        badge.classList.add('hidden');
+                    }
+                }
+
+                const msgBadge = document.getElementById('topbar-message-badge');
+                if (msgBadge && typeof data.message_count !== 'undefined') {
+                    if (data.message_count > 0) {
+                        msgBadge.innerText = data.message_count > 99 ? '99+' : data.message_count;
+                        msgBadge.classList.remove('hidden');
+                    } else {
+                        msgBadge.classList.add('hidden');
+                    }
+                }
+            })
+            .catch(() => {});
+    }
+    // Periksa notifikasi & pesan setiap 5 detik di background di seluruh halaman
+    setInterval(autoCheckTopbarNotif, 5000);
 
     document.addEventListener('click', function(e) {
         const wrapper = document.getElementById('notif-dropdown-wrapper');
@@ -434,7 +491,7 @@
 <!-- ================= WELCOME POPUP MODAL UPON LOGIN (POPUP TENGAH) ================= -->
 @if (session('welcome_user'))
 <div id="welcome-modal-overlay" class="fixed inset-0 z-[999999] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm transition-opacity duration-300 opacity-100" onclick="if(event.target === this) closeWelcomeModal()">
-    <div id="welcome-modal-card" class="w-full max-w-sm sm:max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl shadow-black/40 border border-slate-200/90 dark:border-slate-800 overflow-hidden transform transition-all duration-300 scale-100 opacity-100 text-center relative animate-in fade-in zoom-in-95 duration-200">
+    <div id="welcome-modal-card" class="w-full max-w-sm sm:max-w-md bg-white dark:bg-slate-900 rounded-xl shadow-2xl shadow-black/40 border border-slate-200/90 dark:border-slate-800 overflow-hidden transform transition-all duration-300 scale-100 opacity-100 text-center relative animate-in fade-in zoom-in-95 duration-200">
         
         <!-- Close Button -->
         <button 
@@ -538,5 +595,54 @@
             setTimeout(() => overlay.remove(), 300);
         }
     }
+</script>
+@endif
+
+<!-- SweetAlert2 Global Listener di Topbar jika belum dimuat halaman -->
+@if(session('success') || session('error') || $errors->any())
+<script>
+    (function() {
+        function triggerGlobalSwal() {
+            if (typeof Swal !== 'undefined') {
+                @if(session('success'))
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil',
+                        text: @json(session('success')),
+                        confirmButtonText: 'Selesai',
+                        confirmButtonColor: '#2a2185',
+                        timer: 3500,
+                        timerProgressBar: true
+                    });
+                @elseif(session('error'))
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Perhatian',
+                        text: @json(session('error')),
+                        confirmButtonText: 'Tutup',
+                        confirmButtonColor: '#e11d48'
+                    });
+                @elseif($errors->any())
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Perhatian',
+                        text: @json($errors->first()),
+                        confirmButtonText: 'Tutup',
+                        confirmButtonColor: '#e11d48'
+                    });
+                @endif
+            } else {
+                const script = document.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/sweetalert2@11';
+                script.onload = triggerGlobalSwal;
+                document.head.appendChild(script);
+            }
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', triggerGlobalSwal);
+        } else {
+            triggerGlobalSwal();
+        }
+    })();
 </script>
 @endif

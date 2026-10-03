@@ -83,6 +83,8 @@ class AuthController extends Controller
         $rtList = [];
         $rwList = [];
         try {
+            app(\App\Http\Controllers\PengaturanController::class)->ensureMasterRtsAndRwsExist();
+
             if (Schema::hasTable('master_rts')) {
                 $rts = \App\Models\MasterRt::with(['bloks' => function($q) {
                     $q->select('id', 'master_rt_id', 'nama_blok')->orderBy('nama_blok', 'asc');
@@ -128,12 +130,22 @@ class AuthController extends Controller
         }
 
         // Gabungkan pilihan RT, Blok, dan Nomor Rumah jika diinput terpisah
-        $rtVal = $request->input('rt');
-        $blokVal = $request->input('block');
-        $noRumahVal = $request->input('house_no');
+        $rtInput = $request->input('rt');
+        $rwInput = $request->input('rw') ?: '09';
+        $blokInput = $request->input('block');
+        $noRumahInput = $request->input('house_no');
+
+        // Normalisasi angka murni untuk RT, RW, Nomor Rumah dan kode murni untuk Blok
+        $rtVal = !empty($rtInput) ? str_pad(preg_replace('/\D/', '', $rtInput), 2, '0', STR_PAD_LEFT) : null;
+        $rwVal = !empty($rwInput) ? str_pad(preg_replace('/\D/', '', $rwInput), 2, '0', STR_PAD_LEFT) : '09';
+        $blokVal = !empty($blokInput) ? preg_replace('/^Blok\s+/i', '', trim($blokInput)) : null;
+        if ($blokVal && (strtolower($blokVal) === 'no' || strtolower($blokVal) === 'nomor')) {
+            $blokVal = null;
+        }
+        $noRumahVal = !empty($noRumahInput) ? preg_replace('/^(?:no\.?|nomor)\s*/i', '', trim($noRumahInput)) : null;
 
         if ($blokVal || $noRumahVal) {
-            $comb = trim(($blokVal ? $blokVal . ' ' : '') . ($noRumahVal ? 'No. ' . ltrim(trim($noRumahVal), 'No. no. ') : ''));
+            $comb = trim(($blokVal ? $blokVal . ' ' : '') . ($noRumahVal ? 'No. ' . $noRumahVal : ''));
             $request->merge(['house_number' => $comb ?: $request->input('house_number')]);
         }
 
@@ -165,7 +177,7 @@ class AuthController extends Controller
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
         ]);
 
-        // Pastikan kolom phone, nik & house_number ada di tabel users
+        // Pastikan kolom phone, nik, house_number, blok & nomor_rumah ada di tabel users
         if (Schema::hasTable('users')) {
             try {
                 if (!Schema::hasColumn('users', 'phone')) {
@@ -183,9 +195,19 @@ class AuthController extends Controller
                         $table->string('house_number', 50)->nullable()->after('nik');
                     });
                 }
+                if (!Schema::hasColumn('users', 'blok')) {
+                    Schema::table('users', function (Blueprint $table) {
+                        $table->string('blok', 50)->nullable()->after('house_number');
+                    });
+                }
+                if (!Schema::hasColumn('users', 'nomor_rumah')) {
+                    Schema::table('users', function (Blueprint $table) {
+                        $table->string('nomor_rumah', 50)->nullable()->after('blok');
+                    });
+                }
                 if (!Schema::hasColumn('users', 'rt')) {
                     Schema::table('users', function (Blueprint $table) {
-                        $table->string('rt', 50)->nullable()->after('house_number');
+                        $table->string('rt', 50)->nullable()->after('nomor_rumah');
                     });
                 }
                 if (!Schema::hasColumn('users', 'rw')) {
@@ -214,24 +236,21 @@ class AuthController extends Controller
         }
 
         // Simpan Data Pendaftaran di Tabel Isolasi Akun (Status: PENDING)
-        // Data TIDAK AKAN dimasukkan ke Data Warga (wargas/kartu_keluargas) sebelum dikonfirmasi resmi oleh Pengurus RT
         $userData = [
             'name' => $validated['name'],
             'email' => $validated['email'],
             'phone' => $validated['phone'] ?? null,
             'nik' => $validated['nik'],
             'house_number' => $validated['house_number'] ?? null,
+            'blok' => $blokVal,
+            'nomor_rumah' => $noRumahVal,
+            'rt' => $rtVal,
+            'rw' => $rwVal,
             'password' => Hash::make($validated['password']),
             'role' => 'Warga',
             'warga_id' => $wargaId,
             'status' => 'Pending', // Menunggu persetujuan pengurus RT
         ];
-        if (!empty($validated['rt'])) {
-            $userData['rt'] = $validated['rt'];
-        }
-        if (!empty($validated['rw'])) {
-            $userData['rw'] = $validated['rw'];
-        }
 
         $user = User::create($userData);
 
@@ -554,7 +573,6 @@ class AuthController extends Controller
                 $kk = \App\Models\KartuKeluarga::first();
                 if (!$kk) {
                     $kk = \App\Models\KartuKeluarga::create([
-                        'no_kk' => '3273012345670001',
                         'residence_status' => 'Tetap',
                         'house_number' => 'Blok B2 No. 08',
                         'address' => 'Jl. Mawar Melati Indah No. 8',

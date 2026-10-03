@@ -27,11 +27,11 @@
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex items-center justify-center p-4">
 
-    <div class="max-w-md w-full bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 text-center space-y-5">
+    <div class="max-w-md w-full bg-white dark:bg-slate-900 rounded-xl p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 text-center space-y-5">
         
         <!-- Icon Wrench / Gear Animation -->
         <div class="relative w-20 h-20 mx-auto flex items-center justify-center">
-            <div class="w-20 h-20 rounded-3xl bg-amber-50 dark:bg-amber-950/50 text-amber-500 dark:text-amber-400 flex items-center justify-center text-3xl border border-amber-200 dark:border-amber-800/60 shadow-lg shadow-amber-500/10">
+            <div class="w-20 h-20 rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-500 dark:text-amber-400 flex items-center justify-center text-3xl border border-amber-200 dark:border-amber-800/60 shadow-lg shadow-amber-500/10">
                 <i class="fas fa-wrench"></i>
             </div>
             <div class="absolute -bottom-1 -right-1 w-8 h-8 rounded-xl bg-[#2a2185] text-amber-300 flex items-center justify-center text-xs shadow-md border-2 border-white dark:border-slate-900 gear-spin">

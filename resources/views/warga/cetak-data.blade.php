@@ -916,10 +916,10 @@
             <div class="filter-group">
                 <label for="filter-rt">Wilayah RT:</label>
                 <select id="filter-rt" class="filter-control" onchange="onRtChange()">
-                    <option value="all">Semua RT (02, 04, 05)</option>
-                    <option value="02">RT 02 (Blok C & D)</option>
-                    <option value="04">RT 04 (Blok A, B, E2)</option>
-                    <option value="05">RT 05 (Blok E1)</option>
+                    <option value="all">Semua Wilayah RT (RT 02, 04, 05)</option>
+                    <option value="02">RT 02 (E4 s/d E9)</option>
+                    <option value="04">RT 04 (E10 s/d E13)</option>
+                    <option value="05">RT 05 (E1a, E1b, E2a, E2b, E3b, E14)</option>
                 </select>
             </div>
 
@@ -948,13 +948,13 @@
             <div style="display: flex; gap: 30px;">
                 <div class="ttd-box">
                     Mengetahui,<br>
-                    <strong>Ketua RT Blok OE</strong>
+                    <strong>Ketua RT / Pengurus</strong>
                     <div class="ttd-space"></div>
                     <strong>( {{ $rtProfile->ketua_name ?? 'Purwanto' }} )</strong>
                 </div>
                 <div class="ttd-box">
                     Bekasi, {{ now()->translatedFormat('d F Y') }}<br>
-                    <strong>Bendahara RT Blok OE</strong>
+                    <strong>Bendahara RT</strong>
                     <div class="ttd-space"></div>
                     <strong>( {{ $rtProfile->bendahara_name ?? 'Kamdono' }} )</strong>
                 </div>
@@ -964,31 +964,39 @@
 
     @php
         $jsData = $kartuKeluargas->map(function($kk, $idx) {
-            $house = $kk->house_number ?? '';
-            $blok = 'OE';
-            $noRumah = $house;
-            if ($house) {
-                $parts = preg_split('/[\s\/\-]+/', $house);
-                if (count($parts) >= 2) {
-                    $blok = $parts[0];
-                    $noRumah = $parts[1];
+            $blok = $kk->blok ?: '';
+            $noRumah = $kk->nomor_rumah ?: '';
+            $house = trim($kk->house_number ?? '');
+
+            if (!$blok || !$noRumah) {
+                if ($house && preg_match('/(?:Blok\s+)?([A-Za-z0-9]+)\s*(?:No\.?|Nomor)?\s*([0-9A-Za-z\.\/\-]+)?/i', $house, $parts)) {
+                    if (!$blok) $blok = $parts[1] ?? 'OE';
+                    if (!$noRumah) $noRumah = isset($parts[2]) ? 'No. ' . ltrim(trim($parts[2]), 'No. no. ') : $house;
                 }
             }
-            
-            $rt = '04';
-            if ($kk->rt_rw) {
-                if (preg_match('/(?:RT\.?\s*0*(\d+))/i', $kk->rt_rw, $m)) {
+
+            // Normalisasi nama blok (buang prefix Blok jika ada untuk tampilan ringkas di tabel)
+            $cleanBlok = preg_replace('/^Blok\s+/i', '', $blok ?: 'OE');
+
+            // Ekstrak nomor RT
+            $rt = '02';
+            if ($kk->rt) {
+                if (preg_match('/(?:RT\.?\s*0*(\d+))/i', $kk->rt, $m)) {
                     $rt = str_pad($m[1], 2, '0', STR_PAD_LEFT);
                 }
+            } elseif ($kk->rt_rw && preg_match('/(?:RT\.?\s*0*(\d+))/i', $kk->rt_rw, $m)) {
+                $rt = str_pad($m[1], 2, '0', STR_PAD_LEFT);
             } else {
-                // Infer RT from Blok if possible
-                $bUpper = strtoupper($blok);
-                if (str_starts_with($bUpper, 'C') || str_starts_with($bUpper, 'D')) {
+                // Infer RT dari Blok (Sesuai Cluster Orchid E)
+                $bUpper = strtoupper($cleanBlok);
+                if (in_array($bUpper, ['E4', 'E5', 'E6', 'E7', 'E8', 'E9'])) {
                     $rt = '02';
-                } elseif (str_starts_with($bUpper, 'E1')) {
+                } elseif (in_array($bUpper, ['E10', 'E11', 'E12', 'E13'])) {
+                    $rt = '04';
+                } elseif (in_array($bUpper, ['E1A', 'E1B', 'E2A', 'E2B', 'E3B', 'E14'])) {
                     $rt = '05';
                 } else {
-                    $rt = '04';
+                    $rt = '02';
                 }
             }
 
@@ -1013,7 +1021,7 @@
             return [
                 'no' => $idx + 1,
                 'rt' => $rt,
-                'blok' => $blok,
+                'blok' => $cleanBlok,
                 'no_rumah' => $noRumah,
                 'anggota' => $anggota,
             ];
@@ -1024,11 +1032,11 @@
         // MASTER DATA WARGA REAL DATABASE
         const allData = @json($jsData);
 
-        // Metadata Wilayah RT
+        // Metadata Wilayah RT Sesuai Cluster Orchid E
         const rtDefinitions = [
-            { rt: '02', title: 'WILAYAH RT 02 / RW 09', labelBlok: 'C & D', bloks: ['C1', 'C2', 'C3', 'D1', 'D2'] },
-            { rt: '04', title: 'WILAYAH RT 04 / RW 09', labelBlok: 'A, B & E2', bloks: ['A1', 'A2', 'B1', 'B2', 'B3', 'E2'] },
-            { rt: '05', title: 'WILAYAH RT 05 / RW 09', labelBlok: 'E1', bloks: ['E1'] }
+            { rt: '02', title: 'WILAYAH RT 02 / RW 09', labelBlok: 'E4 s/d E9', bloks: ['E4', 'E5', 'E6', 'E7', 'E8', 'E9'] },
+            { rt: '04', title: 'WILAYAH RT 04 / RW 09', labelBlok: 'E10 s/d E13', bloks: ['E10', 'E11', 'E12', 'E13'] },
+            { rt: '05', title: 'WILAYAH RT 05 / RW 09', labelBlok: 'E1a, E1b, E2a, E2b, E3b, E14', bloks: ['E1a', 'E1b', 'E2a', 'E2b', 'E3b', 'E14'] }
         ];
 
         let currentMode = 'all'; // 'all' (Semua Anggota) atau 'kk' (Hanya KK)
@@ -1094,9 +1102,9 @@
         function getBadgeJk(jk) {
             const val = (jk || 'L').toUpperCase();
             if (val === 'L' || val === 'LAKI-LAKI') {
-                return '<span class="badge badge-l">L</span>';
+                return '<span style="font-weight: bold; color: #0b63d6;">L</span>';
             } else {
-                return '<span class="badge badge-p">P</span>';
+                return '<span style="font-weight: bold; color: #db2777;">P</span>';
             }
         }
 
@@ -1193,7 +1201,6 @@
                         <th style="width: 45px;">JK</th>
                     </tr>
                 `;
-            } else {
                 theadHtml = `
                     <tr>
                         <th style="width: 32px;">NO</th>
@@ -1201,7 +1208,6 @@
                         <th style="width: 60px;">BLOK</th>
                         <th style="width: 50px;">N.R</th>
                         <th class="rata-kiri">NAMA LENGKAP WARGA</th>
-                        <th style="width: 140px;">HUBUNGAN KELUARGA</th>
                         <th style="width: 45px;">JK</th>
                     </tr>
                 `;
@@ -1261,7 +1267,6 @@
                                         <td${rowspanAttr} class="text-center" style="font-weight: bold; color: #0b63d6; vertical-align: middle;">${item.blok}</td>
                                         <td${rowspanAttr} class="text-center" style="vertical-align: middle;">${cleanRumah}</td>
                                         <td class="rata-kiri" style="font-weight: bold; color: #000000;">${namaDisplay}</td>
-                                        <td class="text-center">${getBadgeHubungan(person.hubungan)}</td>
                                         <td class="text-center">${getBadgeJk(person.jk)}</td>
                                     </tr>
                                 `;
@@ -1269,7 +1274,6 @@
                                 rowsHtml += `
                                     <tr class="${rowClass}">
                                         <td class="rata-kiri" style="color: #334155;">${namaDisplay}</td>
-                                        <td class="text-center">${getBadgeHubungan(person.hubungan)}</td>
                                         <td class="text-center">${getBadgeJk(person.jk)}</td>
                                     </tr>
                                 `;

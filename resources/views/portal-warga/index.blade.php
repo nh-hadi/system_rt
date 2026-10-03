@@ -29,31 +29,10 @@
             <main class="content-area p-5 w-full">
                 <div class="w-full pb-24 lg:pb-12">
                     
-                    <!-- Flash Messages -->
-                    @if(session('success'))
-                        <div class="mb-5 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between text-xs font-bold shadow-sm">
-                            <span class="flex items-center gap-2">
-                                <i class="fas fa-check-circle text-emerald-600 text-sm"></i> {{ session('success') }}
-                            </span>
-                            <button type="button" onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-700">
-                                <i class="fas fa-times"></i>
-                            </button>
-                        </div>
-                    @endif
 
-                    @if(session('error'))
-                        <div class="mb-5 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-center justify-between text-xs font-bold shadow-sm">
-                            <span class="flex items-center gap-2">
-                                <i class="fas fa-exclamation-circle text-rose-600 text-sm"></i> {{ session('error') }}
-                            </span>
-                            <button type="button" onclick="this.parentElement.remove()" class="text-rose-500 hover:text-rose-700">
-                                <i class="fas fa-times"></i>
-                            </button>
-                        </div>
-                    @endif
 
                     <!-- Executive Resident Hero Banner (Senada Tema Admin Navy #2a2185 & Indigo-Slate) -->
-                    <div class="bg-gradient-to-r from-[#2a2185] via-indigo-900 to-slate-900 rounded-2xl sm:rounded-3xl p-4 sm:p-7 text-white shadow-xl shadow-[#2a2185]/20 mb-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6 relative overflow-hidden border border-indigo-900/40">
+                    <div class="bg-gradient-to-r from-[#2a2185] via-indigo-900 to-slate-900 rounded-xl p-4 sm:p-7 text-white shadow-xl shadow-[#2a2185]/20 mb-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6 relative overflow-hidden border border-indigo-900/40">
                         @php
                             $hour = \Carbon\Carbon::now('Asia/Jakarta')->hour;
                             $greeting = match(true) {
@@ -394,7 +373,7 @@
                         <div class="lg:col-span-4 space-y-6">
                             
                             <!-- Card 1: Data Kartu Keluarga Terdaftar (Modern Mobile App Style) -->
-                            <div class="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden group hover:border-emerald-300 transition-all">
+                            <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm overflow-hidden group hover:border-emerald-300 transition-all">
                                 
                                 <!-- Card Header with Gradient Strip -->
                                 <div class="p-4 sm:p-5 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white relative overflow-hidden">
@@ -539,24 +518,43 @@
                                 </h3>
 
                                 <div class="space-y-2.5 text-xs">
+                                    @php
+                                        $ketuaName = $ketuaRt?->warga?->name ?? 'Belum ditentukan';
+                                        $ketuaPhone = $ketuaRt?->warga?->phone ?? '-';
+                                        $satpamName = $kontakKeamanan?->warga?->name ?? 'Siaga 24 Jam';
+                                        $satpamPhone = $kontakKeamanan?->warga?->phone ?? '-';
+                                    @endphp
+
                                     <div class="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl">
                                         <div>
-                                            <p class="font-extrabold text-slate-800">Ketua RT 02</p>
-                                            <p class="text-[10px] text-slate-400">Bapak Hendra Wijaya</p>
+                                            <p class="font-extrabold text-slate-800">{{ $ketuaRt->position ?? 'Ketua RT 02' }}</p>
+                                            <p class="text-[10px] text-slate-400">{{ $ketuaName }}</p>
                                         </div>
-                                        <span class="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg text-[10px] font-mono font-bold">
-                                            0812-8899-001
-                                        </span>
+                                        @if($ketuaPhone && $ketuaPhone !== '-')
+                                            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', (str_starts_with($ketuaPhone, '0') ? '62' . substr($ketuaPhone, 1) : $ketuaPhone)) }}" target="_blank" class="px-2.5 py-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 rounded-lg text-[10px] font-mono font-bold transition-colors flex items-center gap-1">
+                                                <i class="fab fa-whatsapp text-xs"></i> {{ $ketuaPhone }}
+                                            </a>
+                                        @else
+                                            <span class="px-2.5 py-1 bg-slate-100 text-slate-500 rounded-lg text-[10px] font-mono font-bold">
+                                                {{ $ketuaPhone }}
+                                            </span>
+                                        @endif
                                     </div>
 
                                     <div class="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl">
                                         <div>
-                                            <p class="font-extrabold text-slate-800">Pos Satpam Ronda</p>
-                                            <p class="text-[10px] text-slate-400">Siaga 24 Jam</p>
+                                            <p class="font-extrabold text-slate-800">{{ $kontakKeamanan ? ($kontakKeamanan->position ?? 'Pos Keamanan') : 'Pos Satpam Ronda' }}</p>
+                                            <p class="text-[10px] text-slate-400">{{ $satpamName }}</p>
                                         </div>
-                                        <span class="px-2.5 py-1 bg-blue-100 text-blue-800 rounded-lg text-[10px] font-mono font-bold">
-                                            0813-7766-554
-                                        </span>
+                                        @if($satpamPhone && $satpamPhone !== '-')
+                                            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', (str_starts_with($satpamPhone, '0') ? '62' . substr($satpamPhone, 1) : $satpamPhone)) }}" target="_blank" class="px-2.5 py-1 bg-blue-100 hover:bg-blue-200 text-blue-800 rounded-lg text-[10px] font-mono font-bold transition-colors flex items-center gap-1">
+                                                <i class="fab fa-whatsapp text-xs"></i> {{ $satpamPhone }}
+                                            </a>
+                                        @else
+                                            <span class="px-2.5 py-1 bg-slate-100 text-slate-500 rounded-lg text-[10px] font-mono font-bold">
+                                                {{ $satpamPhone }}
+                                            </span>
+                                        @endif
                                     </div>
                                 </div>
                             </div>
@@ -606,7 +604,7 @@
                 confirmButtonColor: '#0f172a',
                 confirmButtonText: '<i class="fas fa-check-circle"></i> Selesai Membaca',
                 customClass: {
-                    popup: 'rounded-[2.5rem] shadow-2xl overflow-hidden border-0 font-sans'
+                    popup: 'rounded-xl shadow-2xl overflow-hidden border-0 font-sans'
                 },
                 html: `
                     <!-- OFFICIAL POSTER BANNER MODAL -->
@@ -644,7 +642,7 @@
                         </div>
 
                         <!-- Inner White Poster Content Box -->
-                        <div class="my-3 sm:my-4 relative z-10 bg-white rounded-3xl p-5 sm:p-6 shadow-2xl border border-slate-100 text-center space-y-3 sm:space-y-4">
+                        <div class="my-3 sm:my-4 relative z-10 bg-white rounded-xl p-5 sm:p-6 shadow-xl border border-slate-100 text-center space-y-3 sm:space-y-4">
                             <!-- Announcement Title -->
                             <h2 class="text-sm sm:text-lg font-black text-slate-900 uppercase tracking-tight leading-snug">
                                 ${title}
@@ -682,6 +680,39 @@
                 `
             });
         }
+
+        // SweetAlert2 Flash Notifications
+        @if(session('success') || session('error') || $errors->any())
+            document.addEventListener('DOMContentLoaded', function () {
+                @if(session('success'))
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil',
+                        text: @json(session('success')),
+                        confirmButtonText: 'Selesai',
+                        confirmButtonColor: '#2a2185',
+                        timer: 3500,
+                        timerProgressBar: true
+                    });
+                @elseif(session('error'))
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Perhatian',
+                        text: @json(session('error')),
+                        confirmButtonText: 'Tutup',
+                        confirmButtonColor: '#e11d48'
+                    });
+                @elseif($errors->any())
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Perhatian',
+                        text: @json($errors->first()),
+                        confirmButtonText: 'Tutup',
+                        confirmButtonColor: '#e11d48'
+                    });
+                @endif
+            });
+        @endif
     </script>
 </body>
 </html>

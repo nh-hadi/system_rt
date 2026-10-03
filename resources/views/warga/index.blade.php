@@ -187,7 +187,66 @@
                                 $isTetap = strtolower($kk->residence_status ?? 'tetap') === 'tetap';
                                 $isMampu = strtolower($kk->status_ekonomi ?? 'mampu') !== 'kurang mampu';
                                 $membersCount = $kk->wargas ? $kk->wargas->count() : 0;
-                                $searchString = strtolower(($kepala?->name ?? '') . ' ' . ($kepala?->nik ?? '') . ' ' . ($kk->address ?? '') . ' ' . ($kk->rt_rw ?? '') . ' ' . ($kk->status_ekonomi ?? '') . ' ' . ($kk->residence_status ?? ''));
+                                
+                                // Pisahkan RT & RW
+                                $rtRaw = $kk->rt ?: ($kk->kepalaKeluarga?->rt ?: null);
+                                if (!empty($rtRaw)) {
+                                    $rtVal = 'RT ' . str_pad(preg_replace('/\D/', '', $rtRaw), 2, '0', STR_PAD_LEFT);
+                                } elseif (!empty($kk->rt_rw)) {
+                                    $parts = explode('/', $kk->rt_rw);
+                                    $rtDigits = preg_replace('/\D/', '', $parts[0] ?? '');
+                                    $rtVal = !empty($rtDigits) ? 'RT ' . str_pad($rtDigits, 2, '0', STR_PAD_LEFT) : 'RT 02';
+                                } else {
+                                    $rtVal = 'RT 02';
+                                }
+
+                                $rwRaw = $kk->rw ?: ($kk->kepalaKeluarga?->rw ?: null);
+                                if (!empty($rwRaw)) {
+                                    $rwVal = 'RW ' . str_pad(preg_replace('/\D/', '', $rwRaw), 2, '0', STR_PAD_LEFT);
+                                } elseif (!empty($kk->rt_rw)) {
+                                    $parts = explode('/', $kk->rt_rw);
+                                    $rwDigits = preg_replace('/\D/', '', $parts[1] ?? '');
+                                    $rwVal = !empty($rwDigits) ? 'RW ' . str_pad($rwDigits, 2, '0', STR_PAD_LEFT) : 'RW 09';
+                                } else {
+                                    $rwVal = 'RW 09';
+                                }
+                                
+                                // Blok & No. Rumah
+                                $blokVal = $kk->blok ?: ($kk->kepalaKeluarga?->blok ?: '');
+                                if ($blokVal) {
+                                    $blokVal = preg_replace('/^Blok\s+/i', '', trim($blokVal));
+                                    if (strtolower($blokVal) === 'no' || strtolower($blokVal) === 'nomor') {
+                                        $blokVal = '';
+                                    } elseif (preg_match('/^([A-Za-z0-9\-]+)(?:\s+(?:No\.?|Nomor)?\s*([0-9A-Za-z\-]+))?$/i', $blokVal, $mBlok)) {
+                                        $blokVal = $mBlok[1];
+                                    }
+                                }
+
+                                $nomorVal = $kk->nomor_rumah ?: ($kk->kepalaKeluarga?->nomor_rumah ?: '');
+                                if ($nomorVal) {
+                                    $cleanNo = preg_replace('/^(?:no\.?|nomor)\s*/i', '', trim($nomorVal));
+                                    $nomorVal = !empty($cleanNo) ? 'No. ' . $cleanNo : '';
+                                }
+
+                                // Fallback jika kolom blok/nomor_rumah belum terisi
+                                if (empty($blokVal) && empty($nomorVal) && !empty($kk->house_number)) {
+                                    $rawHn = trim($kk->house_number);
+                                    if (str_contains($rawHn, '/')) {
+                                        $partsHn = explode('/', $rawHn, 2);
+                                        $blokVal = preg_replace('/^Blok\s+/i', '', trim($partsHn[0]));
+                                        $n = preg_replace('/^(?:no\.?|nomor)\s*/i', '', trim($partsHn[1]));
+                                        $nomorVal = !empty($n) ? 'No. ' . $n : '';
+                                    } elseif (preg_match('/^(?:Blok\s*)?([A-Za-z0-9\-]+)\s*(?:No\.?|Nomor|\s)?\s*([0-9A-Za-z\-]+)?$/i', $rawHn, $matches)) {
+                                        $blokVal = trim($matches[1]);
+                                        if (!empty($matches[2])) {
+                                            $nomorVal = 'No. ' . trim($matches[2]);
+                                        }
+                                    } else {
+                                        $blokVal = $rawHn;
+                                    }
+                                }
+                                
+                                $searchString = strtolower(($kepala?->name ?? '') . ' ' . ($kepala?->nik ?? '') . ' ' . ($kk->address ?? '') . ' ' . $blokVal . ' ' . $nomorVal . ' ' . ($kk->rt_rw ?? '') . ' ' . ($kk->house_number ?? '') . ' ' . ($kk->status_ekonomi ?? '') . ' ' . ($kk->residence_status ?? ''));
                             @endphp
 
                             <div class="kk-card bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden group hover:-translate-y-1"
@@ -196,15 +255,25 @@
                                  data-search="{{ $searchString }}">
                                 
                                 <div>
-                                    <!-- Card Header Bar -->
-                                    <div class="px-3.5 sm:px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 dark:from-indigo-900 dark:to-slate-900 text-white flex items-center justify-between">
-                                        <div class="flex items-center gap-2 min-w-0">
-                                            <span class="w-6 h-6 rounded-md bg-white/15 backdrop-blur-md flex items-center justify-center text-amber-300 text-xs shrink-0">
-                                                <i class="fas fa-house-chimney"></i>
+                                    <!-- Card Header Bar: RT, RW, Blok, No. Rumah Dipisah-pisah -->
+                                    <div class="px-3.5 sm:px-4 py-2 bg-gradient-to-r from-indigo-700 via-indigo-600 to-violet-600 dark:from-indigo-900 dark:to-slate-900 text-white flex items-center justify-between gap-2">
+                                        <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                                            <span class="px-2 py-0.5 rounded-md bg-white/20 text-white text-[10px] font-black uppercase tracking-wider">
+                                                {{ $rtVal }}
                                             </span>
-                                            <span class="text-[10px] sm:text-xs font-black tracking-widest uppercase truncate">
-                                                {{ $kk->rt_rw ?? 'RT 02 / RW 09' }}
+                                            <span class="px-2 py-0.5 rounded-md bg-white/20 text-white text-[10px] font-black uppercase tracking-wider">
+                                                {{ $rwVal }}
                                             </span>
+                                            @if($blokVal)
+                                                <span class="px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider shadow-xs">
+                                                    {{ $blokVal }}
+                                                </span>
+                                            @endif
+                                            @if($nomorVal)
+                                                <span class="px-2 py-0.5 rounded-md bg-emerald-400 text-slate-950 text-[10px] font-black uppercase tracking-wider shadow-xs">
+                                                    {{ $nomorVal }}
+                                                </span>
+                                            @endif
                                         </div>
                                         <div class="flex items-center gap-1.5 shrink-0">
                                             <span class="px-2 py-0.5 rounded-md bg-black/25 backdrop-blur-md text-white text-[9px] font-mono font-bold tracking-wider">
@@ -272,9 +341,9 @@
                                                 
                                                 @if($kepala?->phone)
                                                     <div class="mt-1.5">
-                                                        <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $kepala->phone) }}" target="_blank" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 transition-colors">
+                                                        <a href="https://wa.me/{{ $kepala->wa_number }}" target="_blank" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 transition-colors" title="Buka WhatsApp">
                                                             <i class="fab fa-whatsapp text-emerald-500"></i>
-                                                            <span>{{ $kepala->phone }}</span>
+                                                            <span>{{ $kepala->formatted_phone ?: $kepala->phone }}</span>
                                                         </a>
                                                     </div>
                                                 @endif
@@ -525,9 +594,41 @@
                     noResults.classList.remove('hidden');
                 } else {
                     noResults.classList.add('hidden');
-                }
             }
         }
+
+        // SweetAlert2 Flash Notifications
+        @if(session('success') || session('error') || $errors->any())
+            document.addEventListener('DOMContentLoaded', function () {
+                @if(session('success'))
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil',
+                        text: @json(session('success')),
+                        confirmButtonText: 'Selesai',
+                        confirmButtonColor: '#2a2185',
+                        timer: 3500,
+                        timerProgressBar: true
+                    });
+                @elseif(session('error'))
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Perhatian',
+                        text: @json(session('error')),
+                        confirmButtonText: 'Tutup',
+                        confirmButtonColor: '#e11d48'
+                    });
+                @elseif($errors->any())
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Perhatian',
+                        text: @json($errors->first()),
+                        confirmButtonText: 'Tutup',
+                        confirmButtonColor: '#e11d48'
+                    });
+                @endif
+            });
+        @endif
     </script>
     @include('layouts.auto-reload')
 </body>

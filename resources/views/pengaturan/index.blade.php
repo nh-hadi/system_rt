@@ -73,34 +73,10 @@
             <main class="content-area p-3 xs:p-4 sm:p-6 w-full">
                 <div class="w-full pb-16 space-y-4 sm:space-y-6">
                     
-                    <!-- Flash Messages -->
-                    @if(session('success'))
-                        <div class="p-3.5 sm:p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-800 dark:text-emerald-300 flex items-center justify-between text-xs font-bold shadow-sm animate-in fade-in duration-300">
-                            <span class="flex items-center gap-2">
-                                <i class="fas fa-check-circle text-emerald-600 dark:text-emerald-400 text-sm shrink-0"></i> 
-                                <span>{{ session('success') }}</span>
-                            </span>
-                            <button type="button" onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-300 p-1">
-                                <i class="fas fa-times"></i>
-                            </button>
-                        </div>
-                    @endif
 
-                    @if($errors->any())
-                        <div class="p-3.5 sm:p-4 rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-800 dark:text-rose-300 text-xs font-bold shadow-sm space-y-1.5 animate-in fade-in duration-300">
-                            <div class="flex items-center gap-2 font-black uppercase text-[11px] tracking-wide">
-                                <i class="fas fa-triangle-exclamation text-rose-600 dark:text-rose-400 shrink-0"></i> Terjadi Kesalahan Input:
-                            </div>
-                            <ul class="list-disc pl-5 font-medium space-y-0.5">
-                                @foreach($errors->all() as $err)
-                                    <li>{{ $err }}</li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    @endif
 
                     <!-- ================= HEADER HERO BANNER ================= -->
-                    <div class="bg-gradient-to-br from-[#2a2185] via-indigo-900 to-[#1e176b] rounded-2xl sm:rounded-3xl p-5 xs:p-6 sm:p-8 text-white shadow-xl shadow-indigo-950/25 relative overflow-hidden border border-indigo-700/50">
+                    <div class="bg-gradient-to-br from-[#2a2185] via-indigo-900 to-[#1e176b] rounded-xl p-5 xs:p-6 sm:p-8 text-white shadow-xl shadow-indigo-950/25 relative overflow-hidden border border-indigo-700/50">
                         <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
                             <div class="space-y-2">
                                 <div class="flex items-center gap-2.5 flex-wrap">
@@ -552,7 +528,7 @@
                                                 <input 
                                                     type="text" 
                                                     name="nama_blok" 
-                                                    placeholder="Tambah blok di {{ $rt->nama_rt }} (misal: Blok A / Orchid E1)..." 
+                                                    placeholder="Tambah blok di {{ $rt->nama_rt }} (misal: E1 / E13)..." 
                                                     required 
                                                     class="flex-1 px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-500 focus:outline-none input-glow font-medium"
                                                 >
@@ -735,7 +711,7 @@
 
     <!-- ================= MODAL TAMBAH METODE PEMBAYARAN ================= -->
     <div id="modal-create-method" class="fixed inset-0 z-[9999] hidden flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4 overflow-y-auto" onclick="if(event.target === this) closeCreateMethodModal()">
-        <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200/90 dark:border-slate-800 w-full max-w-lg overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200">
+        <div class="bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200/90 dark:border-slate-800 w-full max-w-lg overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200">
             
             <div class="px-6 py-4.5 bg-gradient-to-r from-[#2a2185] via-indigo-900 to-[#1e176b] text-white flex items-center justify-between">
                 <div class="flex items-center gap-3">
@@ -821,7 +797,7 @@
 
     <!-- ================= MODAL EDIT METODE PEMBAYARAN ================= -->
     <div id="modal-edit-method" class="fixed inset-0 z-[9999] hidden flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4 overflow-y-auto" onclick="if(event.target === this) closeEditMethodModal()">
-        <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200/90 dark:border-slate-800 w-full max-w-lg overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200">
+        <div class="bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200/90 dark:border-slate-800 w-full max-w-lg overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200">
             
             <div class="px-6 py-4.5 bg-gradient-to-r from-[#2a2185] via-indigo-900 to-[#1e176b] text-white flex items-center justify-between">
                 <div class="flex items-center gap-3">
@@ -908,13 +884,13 @@
 
     <!-- ================= MODAL PREVIEW QRIS (SEAMLESS IN-PAGE PREVIEW) ================= -->
     <div id="modal-preview-qr" class="fixed inset-0 z-[99999] hidden flex items-center justify-center bg-slate-950/70 backdrop-blur-md p-4 overflow-y-auto" onclick="if(event.target === this) closeQrModal()">
-        <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-sm w-full p-6 text-center my-auto animate-in fade-in zoom-in-95 duration-200 relative">
+        <div class="bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-sm w-full p-6 text-center my-auto animate-in fade-in zoom-in-95 duration-200 relative">
             <button type="button" onclick="closeQrModal()" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs flex items-center justify-center transition-colors cursor-pointer">
                 <i class="fas fa-times"></i>
             </button>
             <h4 class="text-base sm:text-lg font-black text-slate-900 dark:text-white font-heading" id="modal-qr-title">Barcode QRIS RT</h4>
             <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 font-medium">Pindai dengan aplikasi Mobile Banking atau e-Wallet</p>
-            <div class="mt-4 p-3.5 bg-white rounded-2xl border-2 border-slate-200 shadow-inner flex items-center justify-center">
+            <div class="mt-4 p-3.5 bg-white rounded-xl border-2 border-slate-200 shadow-inner flex items-center justify-center">
                 <img id="modal-qr-img" src="" alt="Barcode QRIS" class="max-h-64 object-contain rounded-lg">
             </div>
             <a id="modal-qr-download" href="" target="_blank" download class="mt-4 w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer">
@@ -1118,6 +1094,39 @@
 
     <!-- SweetAlert2 CDN -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    @if(session('success') || session('error') || $errors->any())
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                @if(session('success'))
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil',
+                        text: @json(session('success')),
+                        confirmButtonText: 'Selesai',
+                        confirmButtonColor: '#2a2185',
+                        timer: 3500,
+                        timerProgressBar: true
+                    });
+                @elseif(session('error'))
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Perhatian',
+                        text: @json(session('error')),
+                        confirmButtonText: 'Tutup',
+                        confirmButtonColor: '#e11d48'
+                    });
+                @elseif($errors->any())
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Perhatian',
+                        text: @json($errors->first()),
+                        confirmButtonText: 'Tutup',
+                        confirmButtonColor: '#e11d48'
+                    });
+                @endif
+            });
+        </script>
+    @endif
     @include('layouts.auto-reload')
 </body>
 </html>

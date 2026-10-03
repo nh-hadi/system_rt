@@ -51,7 +51,7 @@ class WargaController extends Controller
      */
     public function create()
     {
-        $masterRts = MasterRt::orderBy('id', 'asc')->get();
+        $masterRts = MasterRt::with('bloks')->orderBy('id', 'asc')->get();
         $masterRws = MasterRw::orderBy('id', 'asc')->get();
         return view('warga.create', compact('masterRts', 'masterRws'));
     }
@@ -65,7 +65,12 @@ class WargaController extends Controller
             'kk' => 'nullable',
             'residence_status' => 'required|in:Tetap,Kontrak',
             'status_ekonomi' => 'nullable|in:Mampu,Kurang Mampu',
+            'rt' => 'nullable|string|max:20',
+            'rw' => 'nullable|string|max:20',
+            'blok' => 'nullable|string|max:50',
+            'nomor_rumah' => 'nullable|string|max:50',
             'rt_rw' => 'nullable|string|max:50',
+            'house_number' => 'nullable|string|max:50',
             'name' => 'required|string|max:255',
             'nik' => 'required|numeric|digits:16',
             'gender' => 'required|in:L,P',
@@ -75,7 +80,6 @@ class WargaController extends Controller
             'phone' => 'nullable|string',
             'email' => 'required|email|max:255|unique:users,email',
             'password' => 'nullable|string|min:8',
-            'house_number' => 'nullable|string',
             'address' => 'nullable|string',
             'photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
         ], [
@@ -85,14 +89,44 @@ class WargaController extends Controller
             'password.min' => 'Kata sandi minimal 8 karakter.',
         ]);
 
-        // 1. Buat Kartu Keluarga / Record Keluarga berbasis NIK
+        // Ekstrak data wilayah RT, RW, Blok, Nomor Rumah (angka murni untuk RT, RW, No Rumah)
+        $rtVal = !empty($request->rt) ? str_pad(preg_replace('/\D/', '', $request->rt), 2, '0', STR_PAD_LEFT) : null;
+        $rwVal = !empty($request->rw) ? str_pad(preg_replace('/\D/', '', $request->rw), 2, '0', STR_PAD_LEFT) : '09';
+        $blokVal = !empty($request->blok) ? preg_replace('/^Blok\s+/i', '', trim($request->blok)) : null;
+        if ($blokVal && (strtolower($blokVal) === 'no' || strtolower($blokVal) === 'nomor')) {
+            $blokVal = null;
+        }
+        $noRumahVal = !empty($request->nomor_rumah) ? preg_replace('/^(?:no\.?|nomor)\s*/i', '', trim($request->nomor_rumah)) : null;
+
+        // Fallback jika input lama dipakai
+        if (!$blokVal && $request->filled('house_number')) {
+            if (preg_match('/^(?:no\.?|nomor)\s*([0-9A-Za-z\.\/\-]+)$/i', $request->house_number, $m)) {
+                $blokVal = null;
+                $noRumahVal = trim($m[1]);
+            } elseif (preg_match('/(?:Blok\s+)?([A-Za-z0-9\/\-]+)\s*(?:No\.?|Nomor)?\s*([0-9A-Za-z\.\/\-]+)?/i', $request->house_number, $m)) {
+                $b = preg_replace('/^Blok\s+/i', '', trim($m[1] ?? ''));
+                $blokVal = (strtolower($b) === 'no' || strtolower($b) === 'nomor') ? null : $b;
+                if (!empty($m[2])) $noRumahVal = preg_replace('/^(?:no\.?|nomor)\s*/i', '', trim($m[2]));
+            }
+        }
+        if (!$rtVal && $request->filled('rt_rw')) {
+            if (preg_match('/(?:RT\.?\s*0*(\d+))/i', $request->rt_rw, $mRt)) {
+                $rtVal = str_pad($mRt[1], 2, '0', STR_PAD_LEFT);
+            }
+            if (preg_match('/(?:RW\.?\s*0*(\d+))/i', $request->rt_rw, $mRw)) {
+                $rwVal = str_pad($mRw[1], 2, '0', STR_PAD_LEFT);
+            }
+        }
+
+        // 1. Buat Record Keluarga berbasis NIK
         $kk = KartuKeluarga::create([
-            'no_kk' => $request->kk ?: $request->nik,
             'residence_status' => $request->residence_status,
             'status_ekonomi' => $request->status_ekonomi ?? 'Mampu',
-            'house_number' => $request->house_number,
+            'blok' => $blokVal,
+            'nomor_rumah' => $noRumahVal,
+            'rt' => $rtVal,
+            'rw' => $rwVal,
             'address' => $request->address,
-            'rt_rw' => $request->rt_rw ?: 'RT 02 / RW 09',
         ]);
 
         // 2. Upload Pasfoto (Jika ada) dengan kompresi HD otomatis
@@ -110,7 +144,11 @@ class WargaController extends Controller
             'birthdate' => $request->birthdate,
             'religion' => $request->religion ?? 'Islam',
             'job' => $request->job,
-            'phone' => $request->phone,
+            'phone' => Warga::formatIndonesianPhone($request->phone),
+            'blok' => $blokVal,
+            'nomor_rumah' => $noRumahVal,
+            'rt' => $rtVal,
+            'rw' => $rwVal,
             'relation' => 'Kepala Keluarga',
             'photo' => $photoPath,
             'is_head_of_family' => true,
@@ -136,6 +174,10 @@ class WargaController extends Controller
             'phone' => $warga->phone,
             'nik' => $request->nik,
             'house_number' => $request->house_number,
+            'blok' => $blokVal,
+            'nomor_rumah' => $noRumahVal,
+            'rt' => $rtVal,
+            'rw' => $rwVal,
             'password' => Hash::make($rawPass),
             'role' => 'Warga',
             'status' => 'Aktif',
@@ -230,10 +272,14 @@ class WargaController extends Controller
             'birthdate' => $request->birthdate,
             'religion' => $request->religion ?? 'Islam',
             'job' => $request->job,
-            'phone' => $request->phone,
+            'phone' => Warga::formatIndonesianPhone($request->phone),
             'relation' => $request->relation,
             'photo' => $photoPath,
             'is_head_of_family' => false,
+            'blok' => $kk->blok,
+            'nomor_rumah' => $kk->nomor_rumah,
+            'rt' => $kk->rt,
+            'rw' => $kk->rw,
         ]);
 
         // Buat akun login jika email diisi
@@ -255,6 +301,10 @@ class WargaController extends Controller
                 'phone' => $member->phone,
                 'nik' => $request->nik,
                 'house_number' => $kk->house_number,
+                'blok' => $kk->blok,
+                'nomor_rumah' => $kk->nomor_rumah,
+                'rt' => $kk->rt,
+                'rw' => $kk->rw,
                 'password' => Hash::make($rawPass),
                 'role' => 'Warga',
                 'status' => 'Aktif',
@@ -271,7 +321,7 @@ class WargaController extends Controller
     public function edit($id)
     {
         $warga = Warga::with(['kartuKeluarga', 'user'])->findOrFail($id);
-        $masterRts = MasterRt::orderBy('id', 'asc')->get();
+        $masterRts = MasterRt::with('bloks')->orderBy('id', 'asc')->get();
         $masterRws = MasterRw::orderBy('id', 'asc')->get();
         return view('warga.edit', compact('warga', 'masterRts', 'masterRws'));
     }
@@ -297,6 +347,10 @@ class WargaController extends Controller
             'photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
             'residence_status' => 'nullable|in:Tetap,Kontrak',
             'status_ekonomi' => 'nullable|in:Mampu,Kurang Mampu',
+            'rt' => 'nullable|string|max:20',
+            'rw' => 'nullable|string|max:20',
+            'blok' => 'nullable|string|max:50',
+            'nomor_rumah' => 'nullable|string|max:50',
             'rt_rw' => 'nullable|string|max:50',
             'house_number' => 'nullable|string|max:50',
             'address' => 'nullable|string',
@@ -314,14 +368,50 @@ class WargaController extends Controller
             $warga->photo = $this->compressAndStoreImage($request->file('photo'), 'warga-photos', 1000, 85);
         }
 
-        $warga->update([
+        // Ekstrak data wilayah RT, RW, Blok, Nomor Rumah (angka murni untuk RT, RW, No Rumah)
+        $rtVal = !empty($request->rt) ? str_pad(preg_replace('/\D/', '', $request->rt), 2, '0', STR_PAD_LEFT) : null;
+        $rwVal = !empty($request->rw) ? str_pad(preg_replace('/\D/', '', $request->rw), 2, '0', STR_PAD_LEFT) : '09';
+        $blokVal = !empty($request->blok) ? preg_replace('/^Blok\s+/i', '', trim($request->blok)) : null;
+        if ($blokVal && (strtolower($blokVal) === 'no' || strtolower($blokVal) === 'nomor')) {
+            $blokVal = null;
+        }
+        $noRumahVal = !empty($request->nomor_rumah) ? preg_replace('/^(?:no\.?|nomor)\s*/i', '', trim($request->nomor_rumah)) : null;
+
+        // Fallback jika input lama dipakai
+        if (!$blokVal && $request->filled('house_number')) {
+            if (preg_match('/^(?:no\.?|nomor)\s*([0-9A-Za-z\.\/\-]+)$/i', $request->house_number, $m)) {
+                $blokVal = null;
+                $noRumahVal = trim($m[1]);
+            } elseif (preg_match('/(?:Blok\s+)?([A-Za-z0-9\/\-]+)\s*(?:No\.?|Nomor)?\s*([0-9A-Za-z\.\/\-]+)?/i', $request->house_number, $m)) {
+                $b = preg_replace('/^Blok\s+/i', '', trim($m[1] ?? ''));
+                $blokVal = (strtolower($b) === 'no' || strtolower($b) === 'nomor') ? null : $b;
+                if (!empty($m[2])) $noRumahVal = preg_replace('/^(?:no\.?|nomor)\s*/i', '', trim($m[2]));
+            }
+        }
+        if (!$rtVal && $request->filled('rt_rw')) {
+            if (preg_match('/(?:RT\.?\s*0*(\d+))/i', $request->rt_rw, $mRt)) {
+                $rtVal = str_pad($mRt[1], 2, '0', STR_PAD_LEFT);
+            }
+            if (preg_match('/(?:RW\.?\s*0*(\d+))/i', $request->rt_rw, $mRw)) {
+                $rwVal = str_pad($mRw[1], 2, '0', STR_PAD_LEFT);
+            }
+        }
+
+        $wargaUpdate = [
             'name' => $request->name,
             'gender' => $request->gender,
             'birthdate' => $request->birthdate,
             'religion' => $request->religion,
             'job' => $request->job,
-            'phone' => $request->phone,
-        ]);
+            'phone' => Warga::formatIndonesianPhone($request->phone),
+        ];
+
+        if ($blokVal !== null) $wargaUpdate['blok'] = $blokVal;
+        if ($noRumahVal !== null) $wargaUpdate['nomor_rumah'] = $noRumahVal;
+        if ($rtVal !== null) $wargaUpdate['rt'] = $rtVal;
+        if ($rwVal !== null) $wargaUpdate['rw'] = $rwVal;
+
+        $warga->update($wargaUpdate);
 
         if ($warga->kartuKeluarga) {
             $kkData = [];
@@ -331,15 +421,14 @@ class WargaController extends Controller
             if ($request->filled('status_ekonomi')) {
                 $kkData['status_ekonomi'] = $request->status_ekonomi;
             }
-            if ($request->has('rt_rw') && !empty($request->rt_rw)) {
-                $kkData['rt_rw'] = $request->rt_rw;
-            }
-            if ($request->has('house_number')) {
-                $kkData['house_number'] = $request->house_number;
-            }
             if ($request->has('address')) {
-                $kkData['address'] = $request->address;
+                $kkData['address'] = preg_replace('/^Blok\/Rumah\s+/i', '', trim($request->address));
             }
+            if ($blokVal !== null) $kkData['blok'] = $blokVal;
+            if ($noRumahVal !== null) $kkData['nomor_rumah'] = $noRumahVal;
+            if ($rtVal !== null) $kkData['rt'] = $rtVal;
+            if ($rwVal !== null) $kkData['rw'] = $rwVal;
+
             if (!empty($kkData)) {
                 $warga->kartuKeluarga->update($kkData);
             }
@@ -356,6 +445,11 @@ class WargaController extends Controller
                     'nik' => $warga->nik,
                     'house_number' => $request->house_number ?? $warga->kartuKeluarga?->house_number,
                 ];
+                if ($blokVal !== null) $userData['blok'] = $blokVal;
+                if ($noRumahVal !== null) $userData['nomor_rumah'] = $noRumahVal;
+                if ($rtVal !== null) $userData['rt'] = $rtVal;
+                if ($rwVal !== null) $userData['rw'] = $rwVal;
+
                 if ($request->filled('password')) {
                     $userData['password'] = Hash::make($request->password);
                 }

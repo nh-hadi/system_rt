@@ -115,7 +115,7 @@ class IuranController extends Controller
     }
 
     /**
-     * Simpan transaksi pembayaran iuran
+     * Simpan transaksi pembayaran iuran (Mendukung Multi-Bulan Sekaligus / Bayar Tunggakan)
      */
     public function storePayment(Request $request, $id)
     {
@@ -124,7 +124,6 @@ class IuranController extends Controller
         $request->validate([
             'kartu_keluarga_id' => 'required|exists:kartu_keluargas,id',
             'amount_paid' => 'required|numeric|min:0',
-            'period_month' => 'required|string',
             'payment_date' => 'required|date',
             'payment_method' => 'required|in:Cash,Transfer,QRIS',
             'proof_file' => 'nullable|image|max:2048',
@@ -137,33 +136,66 @@ class IuranController extends Controller
 
         $kk = KartuKeluarga::with('kepalaKeluarga')->findOrFail($request->kartu_keluarga_id);
 
-        DB::transaction(function () use ($iuran, $kk, $request, $proofPath) {
-            $pembayaran = PembayaranIuran::create([
-                'iuran_id' => $iuran->id,
-                'kartu_keluarga_id' => $kk->id,
-                'warga_id' => $kk->kepalaKeluarga?->id,
-                'amount_paid' => $request->amount_paid,
-                'period_month' => $request->period_month,
-                'payment_date' => $request->payment_date,
-                'payment_method' => $request->payment_method,
-                'proof_file' => $proofPath,
-                'status' => 'Lunas',
-            ]);
+        // Ambil daftar bulan (bisa array period_months[] atau string tunggal period_month atau dipisah koma)
+        $periods = [];
+        if ($request->has('period_months') && is_array($request->period_months)) {
+            $periods = array_filter($request->period_months);
+        } elseif ($request->filled('period_month')) {
+            $raw = (string)$request->period_month;
+            if (str_contains($raw, ',')) {
+                $periods = array_map('trim', explode(',', $raw));
+            } else {
+                $periods = [$raw];
+            }
+        }
 
-            // Otomatis catat ke Riwayat Kas (Pemasukan)
+        if (empty($periods)) {
+            $periods = [date('F Y')];
+        }
+
+        $totalPeriods = count($periods);
+        // Nominal per bulan: jika amount_paid adalah total kumulatif, bagi rata ke tiap bulan
+        $nominalPerBulan = $totalPeriods > 0 ? round($request->amount_paid / $totalPeriods, 2) : $iuran->amount;
+
+        DB::transaction(function () use ($iuran, $kk, $request, $proofPath, $periods, $nominalPerBulan, $totalPeriods) {
+            $kkName = $kk->kepalaKeluarga?->name ?? 'Warga';
+            $pembayaranIds = [];
+
+            foreach ($periods as $month) {
+                $pembayaran = PembayaranIuran::create([
+                    'iuran_id' => $iuran->id,
+                    'kartu_keluarga_id' => $kk->id,
+                    'warga_id' => $kk->kepalaKeluarga?->id,
+                    'amount_paid' => $nominalPerBulan,
+                    'period_month' => $month,
+                    'payment_date' => $request->payment_date,
+                    'payment_method' => $request->payment_method,
+                    'proof_file' => $proofPath,
+                    'status' => 'Lunas',
+                ]);
+                $pembayaranIds[] = $pembayaran->id;
+            }
+
+            // Catat ke Riwayat Kas (1 record total mutasi kas dengan keterangan seluruh bulan yang dibayar)
+            $firstPaymentId = $pembayaranIds[0] ?? null;
+            $monthListStr = implode(', ', $periods);
             RiwayatKas::create([
                 'type' => 'Pemasukan',
                 'category' => 'Iuran Warga',
                 'amount' => $request->amount_paid,
                 'transaction_date' => $request->payment_date,
-                'description' => "Pembayaran {$iuran->title} ({$request->period_month}) - KK " . ($kk->kepalaKeluarga?->name ?? 'Warga'),
-                'iuran_payment_id' => $pembayaran->id,
+                'description' => "Pembayaran {$iuran->title} ({$monthListStr}) [{$totalPeriods} Bulan] - KK {$kkName}",
+                'iuran_payment_id' => $firstPaymentId,
                 'proof_file' => $proofPath,
                 'created_by' => Auth::id(),
             ]);
         });
 
-        return redirect()->route('iuran.show', $iuran->id)->with('success', 'Pembayaran iuran berhasil dicatat dan masuk ke kas RT.');
+        $msg = count($periods) > 1 
+            ? "Pembayaran {$totalPeriods} bulan (" . implode(', ', $periods) . ") berhasil dicatat lunas ke kas RT."
+            : "Pembayaran iuran berhasil dicatat dan masuk ke kas RT.";
+
+        return redirect()->route('iuran.show', $iuran->id)->with('success', $msg);
     }
 
     /**
@@ -172,10 +204,13 @@ class IuranController extends Controller
     public function verifyPayment($id)
     {
         $pembayaran = PembayaranIuran::with(['iuran', 'kartuKeluarga.kepalaKeluarga'])->findOrFail($id);
+        $user = Auth::user();
 
-        DB::transaction(function () use ($pembayaran) {
+        DB::transaction(function () use ($pembayaran, $user) {
             $pembayaran->update([
                 'status' => 'Lunas',
+                'verified_by' => $user?->id,
+                'verified_at' => now(),
             ]);
 
             // Catat ke Riwayat Kas jika belum tercatat
@@ -191,21 +226,66 @@ class IuranController extends Controller
                     'description' => "Pembayaran {$iuranTitle} ({$pembayaran->period_month}) - KK {$kkName}",
                     'iuran_payment_id' => $pembayaran->id,
                     'proof_file' => $pembayaran->proof_file,
-                    'created_by' => Auth::id(),
+                    'created_by' => $user?->id ?? 1,
                 ]);
             }
         });
 
-        // Kirim notifikasi ke Warga jika ada akun user terkait
-        try {
+        // Cari akun warga untuk notifikasi dan audit chat
+        $wargaUser = null;
+        if ($pembayaran->warga_id) {
             $wargaUser = User::where('warga_id', $pembayaran->warga_id)->first();
+        }
+        if (!$wargaUser && $pembayaran->kartu_keluarga_id) {
+            $wargaUser = User::whereHas('warga', function ($q) use ($pembayaran) {
+                $q->where('kartu_keluarga_id', $pembayaran->kartu_keluarga_id);
+            })->first();
+        }
+
+        $iuranTitle = $pembayaran->iuran?->title ?? 'Iuran RT';
+
+        // Buat pesan konfirmasi audit di percakapan jika belum ada
+        try {
+            $existingMsg = \App\Models\Message::where('pembayaran_iuran_id', $pembayaran->id)
+                ->where('message_type', 'iuran_verification')
+                ->first();
+
+            if (!$existingMsg) {
+                \App\Models\Message::create([
+                    'sender_id' => $user?->id ?? 1,
+                    'recipient_id' => $wargaUser?->id,
+                    'recipient_role' => 'Individu',
+                    'category' => 'Iuran',
+                    'subject' => "Konfirmasi Lunas: {$iuranTitle}",
+                    'body' => "Pembayaran {$iuranTitle} ({$pembayaran->period_month}) sebesar Rp " . number_format($pembayaran->amount_paid, 0, ',', '.') . " telah diverifikasi & disetujui LUNAS oleh Bendahara/Pengurus RT via Manajemen Iuran. Kuitansi digital telah aktif.",
+                    'message_type' => 'iuran_verification',
+                    'pembayaran_iuran_id' => $pembayaran->id,
+                    'meta_data' => [
+                        'amount' => $pembayaran->amount_paid,
+                        'period' => $pembayaran->period_month,
+                        'iuran_title' => $iuranTitle,
+                        'status' => 'Lunas',
+                        'receipt_no' => 'KWT-RT02-' . str_pad($pembayaran->id, 5, '0', STR_PAD_LEFT),
+                        'verified_by_name' => $user?->name ?? 'Pengurus RT',
+                        'verified_at' => now()->toDateTimeString(),
+                    ],
+                    'is_read' => false,
+                ]);
+            }
+        } catch (\Throwable $e) {
+            // Abaikan kesalahan pencatatan chat
+        }
+
+        // Kirim notifikasi sistem ke Warga
+        try {
             if ($wargaUser) {
                 AppNotification::create([
                     'user_id' => $wargaUser->id,
                     'title' => 'Pembayaran Terverifikasi',
-                    'message' => "Pembayaran {$pembayaran->iuran?->title} ({$pembayaran->period_month}) sebesar Rp " . number_format($pembayaran->amount_paid, 0, ',', '.') . " telah diverifikasi oleh Bendahara/Pengurus RT.",
+                    'message' => "Pembayaran {$iuranTitle} ({$pembayaran->period_month}) sebesar Rp " . number_format($pembayaran->amount_paid, 0, ',', '.') . " telah diverifikasi oleh Bendahara/Pengurus RT.",
                     'type' => 'iuran',
-                    'action_url' => route('portal-warga.tagihan'),
+                    'icon' => 'fas fa-circle-check',
+                    'action_url' => route('notifikasi.index'),
                     'is_read' => false,
                 ]);
             }
@@ -213,7 +293,7 @@ class IuranController extends Controller
             // Abaikan kesalahan notifikasi
         }
 
-        return redirect()->back()->with('success', 'Pembayaran warga berhasil diverifikasi dan dicatat ke kas RT.');
+        return redirect()->back()->with('success', 'Pembayaran warga berhasil diverifikasi, dicatat ke kas RT, dan disinkronkan ke audit chat.');
     }
 
     /**

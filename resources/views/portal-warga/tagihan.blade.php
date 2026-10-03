@@ -29,45 +29,10 @@
             <main class="content-area p-5 w-full">
                 <div class="w-full pb-24 lg:pb-12">
                     
-                    <!-- Flash Messages -->
-                    @if(session('success'))
-                        <div class="mb-5 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between text-xs font-bold shadow-sm">
-                            <span class="flex items-center gap-2">
-                                <i class="fas fa-check-circle text-emerald-600 text-sm"></i> {{ session('success') }}
-                            </span>
-                            <button type="button" onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-700">
-                                <i class="fas fa-times"></i>
-                            </button>
-                        </div>
-                    @endif
 
-                    @if(session('error'))
-                        <div class="mb-5 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-center justify-between text-xs font-bold shadow-sm">
-                            <span class="flex items-center gap-2">
-                                <i class="fas fa-exclamation-circle text-rose-600 text-sm"></i> {{ session('error') }}
-                            </span>
-                            <button type="button" onclick="this.parentElement.remove()" class="text-rose-500 hover:text-rose-700">
-                                <i class="fas fa-times"></i>
-                            </button>
-                        </div>
-                    @endif
-
-                    @if($errors->any())
-                        <div class="mb-5 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold shadow-sm space-y-1">
-                            <div class="flex items-center gap-2 mb-1">
-                                <i class="fas fa-exclamation-triangle text-rose-600 text-sm"></i>
-                                <span>Terdapat kesalahan saat pengiriman form:</span>
-                            </div>
-                            <ul class="list-disc list-inside font-medium text-[11px] text-rose-700 pl-2">
-                                @foreach($errors->all() as $err)
-                                    <li>{{ $err }}</li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    @endif
 
                     <!-- Header Banner Tagihan (Senada Tema Admin Navy #2a2185) -->
-                    <div class="bg-gradient-to-r from-[#2a2185] via-indigo-900 to-slate-900 rounded-2xl sm:rounded-3xl p-4 sm:p-7 text-white shadow-xl shadow-[#2a2185]/20 mb-4 sm:mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6 relative overflow-hidden border border-indigo-900/40">
+                    <div class="bg-gradient-to-r from-[#2a2185] via-indigo-900 to-slate-900 rounded-xl p-4 sm:p-7 text-white shadow-xl shadow-[#2a2185]/20 mb-4 sm:mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6 relative overflow-hidden border border-indigo-900/40">
                         <div class="relative z-10 space-y-1.5 sm:space-y-2">
                             <div class="flex items-center gap-2 flex-wrap">
                                 <span class="px-2.5 py-0.5 bg-indigo-400 text-slate-950 rounded-md text-[9px] font-black uppercase tracking-wider">
@@ -477,7 +442,7 @@
 
     <!-- ================= MODAL KONFIRMASI PEMBAYARAN IURAN ================= -->
     <div id="payment-modal" class="fixed inset-0 z-[9999] hidden flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
-        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden my-8 animate-fadeIn">
+        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden my-8 animate-fadeIn">
             
             <!-- Modal Header -->
             <div class="px-6 py-4 bg-gradient-to-r from-emerald-800 to-teal-800 text-white flex items-center justify-between">
@@ -534,7 +499,9 @@
                             <div class="p-3 text-center rounded-xl border-2 border-slate-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 transition-all">
                                 <i class="fas fa-money-bill-transfer text-base text-emerald-600 mb-1"></i>
                                 <p class="text-[11px] font-black text-slate-800">Transfer</p>
-                                <span class="text-[9px] text-slate-400">BCA/Mandiri/BRI</span>
+                                <span class="text-[9px] text-slate-400 truncate block max-w-full">
+                                    {{ $paymentMethods->where('category', 'Bank')->pluck('code')->filter()->implode('/') ?: ($paymentMethods->where('category', 'Bank')->pluck('name')->implode('/') ?: 'Bank Transfer') }}
+                                </span>
                             </div>
                         </label>
 
@@ -675,7 +642,7 @@
 
     <!-- ================= MODAL KUITANSI RESMI DIGITAL RT 02 ================= -->
     <div id="receipt-modal" class="fixed inset-0 z-[9999] hidden flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
-        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden my-8 animate-fadeIn printable-area">
+        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden my-8 animate-fadeIn printable-area">
             
             <!-- Top Controls (Hidden on print) -->
             <div class="px-6 py-3 bg-slate-800 text-white flex items-center justify-between no-print">
@@ -699,8 +666,8 @@
                     <img src="{{ asset('img/Logo_Kabupaten_Bekasi.jpg') }}" alt="Logo Pemda" class="w-14 h-14 object-contain">
                     <div class="text-center flex-1">
                         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">RUKUN TETANGGA</h3>
-                        <h2 class="text-sm font-black uppercase text-slate-950">RT 02 RW 09 CLUSTER ORCHID E</h2>
-                        <p class="text-[9.5px] text-slate-600 font-medium leading-tight">HARVEST CITY, DESA CIKARAGEMAN, KEC. SETU, BEKASI - 17320</p>
+                        <h2 class="text-sm font-black uppercase text-slate-950">RT 02, RT 04, dan RT 05 RW 09 CLUSTER ORCHID E</h2>
+                        <p class="text-[9.5px] text-slate-600 font-medium leading-tight">HARVEST CITY, DESA CIKARAGEMAN, KEC. SETU, KAB. BEKASI - JAWA BARAT 17320</p>
                     </div>
                     <img src="{{ asset('img/harvest_city.jpg') }}" alt="Logo Harvest City" class="w-14 h-14 object-contain">
                 </div>
@@ -1004,5 +971,41 @@
 
     <!-- Mobile Bottom Navigation Bar -->
     @include('layouts.bottom-nav')
+
+    <!-- SweetAlert2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    @if(session('success') || session('error') || $errors->any())
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                @if(session('success'))
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil',
+                        text: @json(session('success')),
+                        confirmButtonText: 'Selesai',
+                        confirmButtonColor: '#2a2185',
+                        timer: 3500,
+                        timerProgressBar: true
+                    });
+                @elseif(session('error'))
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Perhatian',
+                        text: @json(session('error')),
+                        confirmButtonText: 'Tutup',
+                        confirmButtonColor: '#e11d48'
+                    });
+                @elseif($errors->any())
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Perhatian',
+                        text: @json($errors->first()),
+                        confirmButtonText: 'Tutup',
+                        confirmButtonColor: '#e11d48'
+                    });
+                @endif
+            });
+        </script>
+    @endif
 </body>
 </html>

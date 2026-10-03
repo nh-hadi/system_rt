@@ -33,7 +33,7 @@
                 <div class="w-full pb-24 md:pb-12 space-y-4 sm:space-y-6">
                     
                     <!-- Modern Executive Welcome Hero Banner -->
-                    <div class="bg-gradient-to-br from-slate-950 via-indigo-950 to-blue-950 rounded-2xl sm:rounded-3xl p-5 sm:p-7 text-white shadow-xl shadow-indigo-950/20 relative overflow-hidden border border-indigo-900/50">
+                    <div class="bg-gradient-to-br from-slate-950 via-indigo-950 to-blue-950 rounded-xl p-5 sm:p-7 text-white shadow-xl shadow-indigo-950/20 relative overflow-hidden border border-indigo-900/50">
                         <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
                             <div>
                                 <div class="flex items-center gap-2 mb-2 flex-wrap">
@@ -72,7 +72,7 @@
                                             <i class="fas fa-shield-halved text-emerald-300"></i> Log
                                         </a>
                                     @endif
-                                @else
+                                 @else
                                     @if(Auth::user()->canAccessMenu('surat'))
                                         <a href="{{ url('/surat') }}" class="flex-1 md:flex-none px-4 py-2.5 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 rounded-xl font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-500/25 transition-all flex items-center justify-center gap-1.5 active:scale-95">
                                             <i class="fas fa-file-signature"></i> Surat
@@ -96,13 +96,13 @@
                     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                         
                         <!-- Metric 1: Total Warga -->
-                        <div class="p-4 sm:p-5 bg-gradient-to-br from-white to-slate-50/80 border border-slate-200/80 hover:border-indigo-300 shadow-sm hover:shadow-md rounded-2xl sm:rounded-3xl flex flex-col justify-between group transition-all duration-300">
+                        <div class="p-4 sm:p-5 bg-gradient-to-br from-white to-slate-50/80 border border-slate-200/80 hover:border-indigo-300 shadow-sm hover:shadow-md rounded-xl flex flex-col justify-between group transition-all duration-300">
                             <div class="flex items-start justify-between gap-2">
                                 <div>
                                     <p class="text-[9px] sm:text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Kependudukan</p>
                                     <h2 class="text-base sm:text-2xl font-black text-slate-800 mt-1">{{ $totalWarga }} <span class="text-xs font-bold text-slate-400">Jiwa</span></h2>
                                 </div>
-                                <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-indigo-50 border border-indigo-100/80 text-indigo-600 flex items-center justify-center text-sm sm:text-base shrink-0 group-hover:scale-110 group-hover:bg-indigo-600 group-hover:text-white transition-all shadow-xs">
+                                <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-50 border border-indigo-100/80 text-indigo-600 flex items-center justify-center text-sm sm:text-base shrink-0 group-hover:scale-110 group-hover:bg-indigo-600 group-hover:text-white transition-all shadow-xs">
                                     <i class="fas fa-users"></i>
                                 </div>
                             </div>
@@ -114,13 +114,13 @@
                         </div>
 
                         <!-- Metric 2: Pengurus RT -->
-                        <div class="p-4 sm:p-5 bg-gradient-to-br from-white to-slate-50/80 border border-slate-200/80 hover:border-blue-300 shadow-sm hover:shadow-md rounded-2xl sm:rounded-3xl flex flex-col justify-between group transition-all duration-300">
+                        <div class="p-4 sm:p-5 bg-gradient-to-br from-white to-slate-50/80 border border-slate-200/80 hover:border-blue-300 shadow-sm hover:shadow-md rounded-xl flex flex-col justify-between group transition-all duration-300">
                             <div class="flex items-start justify-between gap-2">
                                 <div>
                                     <p class="text-[9px] sm:text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Pengurus Aktif</p>
                                     <h2 class="text-base sm:text-2xl font-black text-slate-800 mt-1">{{ $totalPengurus }} <span class="text-xs font-bold text-slate-400">Personil</span></h2>
                                 </div>
-                                <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-blue-50 border border-blue-100/80 text-blue-600 flex items-center justify-center text-sm sm:text-base shrink-0 group-hover:scale-110 group-hover:bg-blue-600 group-hover:text-white transition-all shadow-xs">
+                                <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-blue-50 border border-blue-100/80 text-blue-600 flex items-center justify-center text-sm sm:text-base shrink-0 group-hover:scale-110 group-hover:bg-blue-600 group-hover:text-white transition-all shadow-xs">
                                     <i class="fas fa-user-shield"></i>
                                 </div>
                             </div>
@@ -132,13 +132,13 @@
                         </div>
 
                         <!-- Metric 3: Saldo Kas RT -->
-                        <div class="p-4 sm:p-5 bg-gradient-to-br from-white to-slate-50/80 border border-slate-200/80 hover:border-emerald-300 shadow-sm hover:shadow-md rounded-2xl sm:rounded-3xl flex flex-col justify-between group transition-all duration-300">
+                        <div class="p-4 sm:p-5 bg-gradient-to-br from-white to-slate-50/80 border border-slate-200/80 hover:border-emerald-300 shadow-sm hover:shadow-md rounded-xl flex flex-col justify-between group transition-all duration-300">
                             <div class="flex items-start justify-between gap-2">
                                 <div class="min-w-0">
                                     <p class="text-[9px] sm:text-[10px] font-extrabold text-slate-400 uppercase tracking-wider truncate">Saldo Kas RT</p>
                                     <h2 class="text-sm sm:text-xl font-black text-emerald-600 mt-1 font-mono truncate">Rp {{ number_format($saldoKas ?? 0, 0, ',', '.') }}</h2>
                                 </div>
-                                <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-emerald-50 border border-emerald-100/80 text-emerald-600 flex items-center justify-center text-sm sm:text-base shrink-0 group-hover:scale-110 group-hover:bg-emerald-600 group-hover:text-white transition-all shadow-xs">
+                                <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-emerald-50 border border-emerald-100/80 text-emerald-600 flex items-center justify-center text-sm sm:text-base shrink-0 group-hover:scale-110 group-hover:bg-emerald-600 group-hover:text-white transition-all shadow-xs">
                                     <i class="fas fa-wallet"></i>
                                 </div>
                             </div>
@@ -150,13 +150,13 @@
                         </div>
 
                         <!-- Metric 4: Pelunasan Iuran -->
-                        <div class="p-4 sm:p-5 bg-gradient-to-br from-white to-slate-50/80 border border-slate-200/80 hover:border-violet-300 shadow-sm hover:shadow-md rounded-2xl sm:rounded-3xl flex flex-col justify-between group transition-all duration-300">
+                        <div class="p-4 sm:p-5 bg-gradient-to-br from-white to-slate-50/80 border border-slate-200/80 hover:border-violet-300 shadow-sm hover:shadow-md rounded-xl flex flex-col justify-between group transition-all duration-300">
                             <div class="flex items-start justify-between gap-2">
                                 <div>
                                     <p class="text-[9px] sm:text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Kepatuhan Iuran</p>
                                     <h2 class="text-base sm:text-2xl font-black text-indigo-600 mt-1">{{ $totalKk > 0 ? round(($totalLunasKk / $totalKk) * 100) : 0 }}%</h2>
                                 </div>
-                                <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-violet-50 border border-violet-100/80 text-violet-600 flex items-center justify-center text-sm sm:text-base shrink-0 group-hover:scale-110 group-hover:bg-violet-600 group-hover:text-white transition-all shadow-xs">
+                                <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-violet-50 border border-violet-100/80 text-violet-600 flex items-center justify-center text-sm sm:text-base shrink-0 group-hover:scale-110 group-hover:bg-violet-600 group-hover:text-white transition-all shadow-xs">
                                     <i class="fas fa-chart-pie"></i>
                                 </div>
                             </div>
@@ -172,7 +172,7 @@
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
                         
                         <!-- Graph 1: Trend Kas RT (Line & Bar Chart - 8 Cols) -->
-                        <div class="lg:col-span-8 bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                        <div class="lg:col-span-8 bg-white p-4 sm:p-6 rounded-xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
                             <div>
                                 <div class="flex items-center justify-between pb-3.5 mb-3 border-b border-slate-100 gap-2">
                                     <div>
@@ -181,7 +181,7 @@
                                         </h3>
                                         <p class="text-[9.5px] sm:text-[10px] text-slate-400 font-medium">Perbandingan Pemasukan Iuran vs Pengeluaran Lingkungan</p>
                                     </div>
-                                    <span class="px-2.5 sm:px-3 py-1 {{ ($saldoKas ?? 0) >= 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200' }} border rounded-xl text-[9px] sm:text-[10px] font-black uppercase whitespace-nowrap shadow-2xs">
+                                    <span class="px-2.5 sm:px-3 py-1 {{ ($saldoKas ?? 0) >= 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200' }} border rounded-lg text-[9px] sm:text-[10px] font-black uppercase whitespace-nowrap shadow-2xs">
                                         SURPLUS: Rp {{ number_format($saldoKas ?? 0, 0, ',', '.') }}
                                     </span>
                                 </div>
@@ -193,15 +193,15 @@
 
                             <!-- Bottom Summary Strip to Fill Entire Panel -->
                             <div class="mt-3 sm:mt-4 pt-3 border-t border-slate-100 grid grid-cols-3 gap-2 text-center">
-                                <div class="p-2 sm:p-2.5 bg-emerald-50/70 rounded-2xl border border-emerald-100/80">
+                                <div class="p-2 sm:p-2.5 bg-emerald-50/70 rounded-xl border border-emerald-100/80">
                                     <p class="text-[8px] sm:text-[8.5px] font-extrabold text-emerald-600 uppercase tracking-wider truncate">Rata-rata Masuk</p>
                                     <p class="text-[10.5px] sm:text-xs font-black text-emerald-700 font-mono mt-0.5 truncate">Rp {{ number_format($avgPemasukan ?? 0, 0, ',', '.') }}</p>
                                 </div>
-                                <div class="p-2 sm:p-2.5 bg-rose-50/70 rounded-2xl border border-rose-100/80">
+                                <div class="p-2 sm:p-2.5 bg-rose-50/70 rounded-xl border border-rose-100/80">
                                     <p class="text-[8px] sm:text-[8.5px] font-extrabold text-rose-600 uppercase tracking-wider truncate">Rata-rata Keluar</p>
                                     <p class="text-[10.5px] sm:text-xs font-black text-rose-700 font-mono mt-0.5 truncate">Rp {{ number_format($avgPengeluaran ?? 0, 0, ',', '.') }}</p>
                                 </div>
-                                <div class="p-2 sm:p-2.5 bg-indigo-50/70 rounded-2xl border border-indigo-100/80">
+                                <div class="p-2 sm:p-2.5 bg-indigo-50/70 rounded-xl border border-indigo-100/80">
                                     <p class="text-[8px] sm:text-[8.5px] font-extrabold text-indigo-600 uppercase tracking-wider truncate">Total Kas {{ date('Y') }}</p>
                                     <p class="text-[10.5px] sm:text-xs font-black text-indigo-700 font-mono mt-0.5 truncate">{{ ($saldoKas ?? 0) >= 0 ? '+' : '' }} Rp {{ number_format($saldoKas ?? 0, 0, ',', '.') }}</p>
                                 </div>
@@ -213,7 +213,7 @@
                         <div class="lg:col-span-4 space-y-4 sm:space-y-6">
                             
                             <!-- Donut Chart: Status Iuran Warga -->
-                            <div class="bg-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-sm">
+                            <div class="bg-white p-4 sm:p-5 rounded-xl border border-slate-200/80 shadow-sm">
                                 <div class="pb-2.5 mb-2.5 border-b border-slate-100 flex items-center justify-between">
                                     <h3 class="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
                                         <i class="fas fa-chart-pie text-indigo-600"></i> Status Iuran KK
@@ -226,7 +226,7 @@
                             </div>
 
                             <!-- Panel Demografi Kepemilikan Tempat Tinggal -->
-                            <div class="bg-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-sm">
+                            <div class="bg-white p-4 sm:p-5 rounded-xl border border-slate-200/80 shadow-sm">
                                 <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-slate-100">
                                     <h3 class="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
                                         <i class="fas fa-home text-indigo-600"></i> Status Hunian
@@ -238,7 +238,7 @@
 
                                 <div class="space-y-3">
                                     <!-- Rumah Tetap -->
-                                    <div class="p-3 bg-indigo-50/50 rounded-2xl border border-indigo-100/60 space-y-2">
+                                    <div class="p-3 bg-indigo-50/50 rounded-xl border border-indigo-100/60 space-y-2">
                                         <div class="flex items-center justify-between">
                                             <div class="flex items-center gap-2">
                                                 <div class="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-[10px]">
@@ -256,7 +256,7 @@
                                     </div>
 
                                     <!-- Kontrak / Sewa -->
-                                    <div class="p-3 bg-amber-50/50 rounded-2xl border border-amber-100/60 space-y-2">
+                                    <div class="p-3 bg-amber-50/50 rounded-xl border border-amber-100/60 space-y-2">
                                         <div class="flex items-center justify-between">
                                             <div class="flex items-center gap-2">
                                                 <div class="w-6 h-6 rounded-lg bg-amber-500 text-white flex items-center justify-center text-[10px]">
@@ -282,7 +282,7 @@
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
                         
                         <!-- Recent Kas Transactions (7 Cols) -->
-                        <div class="lg:col-span-7 bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                        <div class="lg:col-span-7 bg-white rounded-xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
                             <div class="flex items-center justify-between pb-3 mb-3 sm:mb-4 border-b border-slate-100">
                                 <h3 class="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
                                     <i class="fas fa-history text-indigo-600"></i> Mutasi Kas Terkini
@@ -327,7 +327,7 @@
                         </div>
 
                         <!-- Pending Struk Verification List (5 Cols) -->
-                        <div class="lg:col-span-5 bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                        <div class="lg:col-span-5 bg-white rounded-xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
                             <div class="flex items-center justify-between pb-3 mb-3 sm:mb-4 border-b border-slate-100">
                                 <h3 class="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
                                     <i class="fas fa-receipt text-blue-600"></i> Verifikasi Pembayaran
@@ -337,9 +337,9 @@
 
                             <div class="space-y-2.5 sm:space-y-3">
                                 @forelse($pendingPayments as $p)
-                                    <div class="p-3 bg-slate-50/80 hover:bg-blue-50/50 rounded-2xl border border-slate-100 hover:border-blue-200 flex items-center justify-between gap-2 transition-colors">
+                                    <div class="p-3 bg-slate-50/80 hover:bg-blue-50/50 rounded-xl border border-slate-100 hover:border-blue-200 flex items-center justify-between gap-2 transition-colors">
                                         <div class="flex items-center gap-2.5 min-w-0">
-                                            <div class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+                                            <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
                                                 <i class="fas fa-receipt"></i>
                                             </div>
                                             <div class="min-w-0">
@@ -347,12 +347,12 @@
                                                 <p class="text-[9px] text-slate-500 font-semibold truncate">{{ $p->iuran?->title ?? 'Iuran RT' }} • Rp {{ number_format($p->amount_paid, 0, ',', '.') }}</p>
                                             </div>
                                         </div>
-                                        <a href="{{ route('iuran.show', $p->iuran_id) }}" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-[10px] font-black shadow-xs whitespace-nowrap active:scale-95 transition-all">
+                                        <a href="{{ route('iuran.show', $p->iuran_id) }}" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[10px] font-black shadow-xs whitespace-nowrap active:scale-95 transition-all">
                                             Cek Struk
                                         </a>
                                     </div>
                                 @empty
-                                    <div class="p-5 text-center text-slate-400 font-bold text-xs bg-slate-50 rounded-2xl border border-slate-100">
+                                    <div class="p-5 text-center text-slate-400 font-bold text-xs bg-slate-50 rounded-xl border border-slate-100">
                                         <i class="fas fa-check-circle text-emerald-500 text-xl mb-1.5 block"></i>
                                         Semua struk pembayaran telah diverifikasi
                                     </div>

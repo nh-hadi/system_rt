@@ -2,9 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>data ipl warga</title>
-    <!-- Library untuk Download PDF Langsung Bernama "data ipl warga.pdf" -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <title>REKAPITULASI IURAN IPL WARGA BLOK OE - TAHUN {{ date('Y') }}</title>
     <style>
         @page {
             size: A4 landscape;
@@ -28,19 +26,16 @@
         }
 
         .kertas-a4 {
-            height: 21cm;
+            min-height: 21cm;
             width: 29.7cm;
             margin: 0 auto 20px auto;
-            padding-left: 1cm;
-            padding-right: 1cm;
-            padding-top: 1.2cm;
-            padding-bottom: 1.2cm;
+            padding: 0.8cm 1cm;
             box-sizing: border-box;
             border: 1px solid black;
             background-color: #ffffff;
             page-break-after: always;
             break-after: page;
-            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
         }
 
         .kertas-a4:last-of-type {
@@ -304,17 +299,27 @@
                 size: A4 landscape;
                 margin: 0;
             }
-            body {
+            html, body {
                 padding: 0 !important;
                 margin: 0 !important;
-                background-color: transparent !important;
+                background: #ffffff !important;
+                background-color: #ffffff !important;
+                display: block !important;
+                width: 100% !important;
             }
             .no-print-toolbar, .floating-print-btn {
                 display: none !important;
             }
             .kertas-a4 {
+                width: 100% !important;
+                max-width: 100% !important;
+                min-height: 20cm !important;
+                height: auto !important;
                 margin: 0 !important;
+                padding: 6mm 10mm !important;
                 border: none !important;
+                box-shadow: none !important;
+                overflow: visible !important;
             }
         }
     </style>
@@ -327,8 +332,11 @@
             📊 Rekapitulasi Iuran (IPL) Warga Blok Orchid E {{ date('Y') }}
         </div>
         <div class="toolbar-actions">
+            <a href="{{ route('riwayat-kas.index') }}" class="btn btn-outline">
+                ← Kembali ke Buku Kas
+            </a>
             <a href="{{ route('warga.cetak-data') }}" class="btn btn-outline">
-                ← Kembali ke Data Warga
+                Data Warga
             </a>
             <button type="button" class="btn btn-primary" onclick="window.print()">
                 🖨️ Cetak / Print Laporan (A4 Landscape)
@@ -336,10 +344,6 @@
         </div>
     </div>
 
-    <!-- TOMBOL PRINT MELAYANG (AKSES CEPAT SAAT SCROLL) -->
-    <button type="button" class="floating-print-btn no-print-toolbar" onclick="window.print()" title="Cetak Laporan IPL (A4 Landscape)">
-        🖨️ Cetak / Print
-    </button>
 
     @php
         $currYear = date('Y');
@@ -371,8 +375,20 @@
 
         $colorClasses = ['bg-kuning', 'bg-cyan', 'bg-sky', 'bg-amber', 'bg-orange', 'bg-lavender', 'bg-pink'];
 
-        // Chunk data 21-22 KK per lembar kertas A4 Landscape
-        $chunkedKk = $allKkList->chunk(21);
+        // Smart chunking: Halaman 1 memuat 16 KK (karena ada Kop Surat & Judul), halaman 2+ memuat 22 KK
+        $firstPageCount = 16;
+        $otherPageCount = 22;
+
+        $chunkedKk = collect();
+        if ($allKkList->count() <= $firstPageCount) {
+            $chunkedKk->push($allKkList);
+        } else {
+            $chunkedKk->push($allKkList->slice(0, $firstPageCount));
+            $remaining = $allKkList->slice($firstPageCount);
+            foreach ($remaining->chunk($otherPageCount) as $chunk) {
+                $chunkedKk->push($chunk);
+            }
+        }
         $globalNo = 1;
     @endphp
 

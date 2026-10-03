@@ -47,12 +47,12 @@
             ];
         }
 
-        if ($dockUser->canAccessMenu('pesan')) {
+        if ($dockUser->canAccessMenu('notifikasi') || $dockUser->isWarga()) {
             $dockItems[] = [
-                'label'  => 'Aspirasi',
-                'url'    => route('pesan.index'),
-                'icon'   => 'fas fa-comments',
-                'active' => Request::is('pesan*'),
+                'label'  => 'Notifikasi',
+                'url'    => route('notifikasi.index'),
+                'icon'   => 'fas fa-bell',
+                'active' => Request::is('notifikasi*'),
             ];
         }
 
@@ -147,14 +147,6 @@
             ];
         }
 
-        if ($dockUser->canAccessMenu('pesan')) {
-            $dockItems[] = [
-                'label'  => 'Aspirasi',
-                'url'    => route('pesan.index'),
-                'icon'   => 'fas fa-comments',
-                'active' => Request::is('pesan*'),
-            ];
-        }
 
         if ($dockUser->canAccessMenu('notifikasi')) {
             $dockItems[] = [
@@ -216,14 +208,17 @@
 
 @if($itemCount > 0)
 <style>
-    @media (min-width: 768px) {
-        .mobile-bottom-dock-wrapper {
-            display: none !important;
+    @media (max-width: 768px) {
+        html {
+            font-size: 15.5px !important;
         }
-    }
-    @media (max-width: 767.98px) {
         .mobile-bottom-dock-wrapper {
             display: block !important;
+        }
+    }
+    @media (min-width: 768.02px) {
+        .mobile-bottom-dock-wrapper {
+            display: none !important;
         }
     }
     .no-scrollbar::-webkit-scrollbar {
@@ -235,18 +230,18 @@
     }
 </style>
 
-<div class="mobile-bottom-dock-wrapper fixed bottom-3 left-2.5 right-2.5 max-w-lg mx-auto z-50 md:hidden pointer-events-auto transition-all">
-    <div class="bg-gradient-to-r from-[#2a2185]/95 via-indigo-900/95 to-[#1e1766]/95 backdrop-blur-2xl border border-indigo-300/30 shadow-[0_12px_40px_rgba(42,33,133,0.5)] rounded-2xl sm:rounded-3xl p-1.5 text-white">
-        <div id="mobile-dock-scroll-container" class="flex items-center {{ $itemCount <= 5 ? 'justify-between w-full' : 'justify-start overflow-x-auto no-scrollbar scroll-smooth w-full gap-1.5 px-1' }}">
+<div class="mobile-bottom-dock-wrapper fixed bottom-3 left-3 right-3 sm:left-6 sm:right-6 max-w-lg mx-auto z-50 md:hidden pointer-events-auto transition-all">
+    <div class="bg-gradient-to-r from-[#2a2185]/95 via-indigo-900/95 to-[#1e1766]/95 backdrop-blur-2xl border border-indigo-300/30 shadow-[0_12px_40px_rgba(42,33,133,0.5)] rounded-xl px-2 py-1.5 text-white">
+        <div id="mobile-dock-scroll-container" class="flex items-center {{ $itemCount <= 6 ? 'justify-between w-full' : 'justify-start overflow-x-auto no-scrollbar scroll-smooth w-full gap-1 px-1' }}">
             @foreach($dockItems as $item)
                 <a href="{{ $item['url'] }}" 
-                   class="{{ $itemCount <= 5 ? 'flex-1' : 'shrink-0 min-w-[56px] px-2' }} flex flex-col items-center justify-center py-1 rounded-xl transition-all duration-200 active:scale-90 {{ $item['active'] ? 'dock-item-active text-amber-300 font-black' : 'text-indigo-200/80 hover:text-white font-semibold' }}"
+                   class="{{ $itemCount <= 6 ? 'flex-1' : 'shrink-0 min-w-[52px] px-1' }} flex flex-col items-center justify-center py-1 rounded-xl transition-all duration-200 active:scale-90 {{ $item['active'] ? 'dock-item-active text-amber-300 font-black' : 'text-indigo-200/80 hover:text-white font-semibold' }}"
                    data-active="{{ $item['active'] ? 'true' : 'false' }}"
                    title="{{ $item['label'] }}">
                     <div class="relative flex items-center justify-center w-8 h-8 rounded-xl transition-all {{ $item['active'] ? 'bg-amber-400/25 text-amber-300 border border-amber-400/40 shadow-inner' : '' }}">
                         <i class="{{ $item['icon'] }} text-[13px] {{ $item['active'] ? 'scale-110' : '' }}"></i>
                     </div>
-                    <span class="text-[9px] tracking-tight mt-0.5 truncate max-w-[60px] {{ $item['active'] ? 'text-amber-300 font-black' : '' }}">
+                    <span class="text-[9px] tracking-tight mt-0.5 truncate max-w-[56px] text-center {{ $item['active'] ? 'text-amber-300 font-black' : '' }}">
                         {{ $item['label'] }}
                     </span>
                 </a>
@@ -260,8 +255,8 @@
         function scrollActiveBottomNav() {
             const activeDockItem = document.querySelector('.dock-item-active');
             const scrollContainer = document.getElementById('mobile-dock-scroll-container');
-            if (activeDockItem && scrollContainer) {
-                // Ensure active item is centered in the scroll view
+            // Hanya scroll jika item benar-benar melebihi lebar layar (overflow)
+            if (activeDockItem && scrollContainer && scrollContainer.scrollWidth > scrollContainer.clientWidth + 8) {
                 const containerRect = scrollContainer.getBoundingClientRect();
                 const itemRect = activeDockItem.getBoundingClientRect();
                 const offset = itemRect.left - containerRect.left - (containerRect.width / 2) + (itemRect.width / 2);

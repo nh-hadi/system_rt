@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Pengumuman;
+use App\Models\AppNotification;
+use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
@@ -52,7 +54,7 @@ class PengumumanController extends Controller
             $attachmentPath = $request->file('attachment')->store('pengumuman-attachments', 'public');
         }
 
-        Pengumuman::create([
+        $pengumuman = Pengumuman::create([
             'title' => $request->title,
             'category' => $request->category,
             'content' => $request->content ?? '',
@@ -62,7 +64,26 @@ class PengumumanController extends Controller
             'is_pinned' => $request->has('is_pinned'),
         ]);
 
-        return redirect()->route('pengumuman.index')->with('success', 'Pengumuman baru berhasil diterbitkan.');
+        // Kirim Notifikasi Sistem ke seluruh Warga
+        try {
+            $isAgenda = !empty($request->event_date);
+            $notifTitle = $isAgenda ? 'Agenda Baru: ' . $pengumuman->title : 'Pengumuman RT: ' . $pengumuman->title;
+            $notifMsg = $pengumuman->content ? Str::limit(strip_tags($pengumuman->content), 100) : ($isAgenda ? 'Jadwal: ' . date('d M Y', strtotime($pengumuman->event_date)) : 'Pengumuman baru telah diterbitkan pengurus RT.');
+
+            AppNotification::create([
+                'target_role' => 'Warga',
+                'type' => 'pengumuman',
+                'title' => $notifTitle,
+                'message' => $notifMsg,
+                'icon' => $isAgenda ? 'fas fa-calendar-day text-indigo-500' : 'fas fa-bullhorn text-amber-500',
+                'action_url' => route('portal-warga.pengumuman'),
+                'is_read' => false,
+            ]);
+        } catch (\Throwable $e) {
+            // Ignore notification error
+        }
+
+        return redirect()->route('pengumuman.index')->with('success', 'Pengumuman & agenda baru berhasil diterbitkan dan disiarkan ke warga.');
     }
 
     /**

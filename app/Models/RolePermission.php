@@ -85,17 +85,11 @@ class RolePermission extends Model
                 'category'    => 'Pelayanan',
                 'description' => 'Persetujuan (approval) surat pengantar permohonan warga',
             ],
-            'pesan' => [
-                'name'        => 'Pesan & Aspirasi',
-                'icon'        => 'fas fa-comments',
-                'category'    => 'Komunikasi',
-                'description' => 'Komunikasi langsung & aspirasi aduan warga ke pengurus',
-            ],
             'notifikasi' => [
-                'name'        => 'Pusat Notifikasi',
-                'icon'        => 'fas fa-bell',
+                'name'        => 'Notifikasi & Chat RT',
+                'icon'        => 'fas fa-comments-dollar',
                 'category'    => 'Komunikasi',
-                'description' => 'Pemberitahuan aktivitas warga, pembayaran baru, & pendaftaran',
+                'description' => 'Pusat notifikasi, chat pesan aspirasi warga, agenda, & verifikasi',
             ],
             'log_keamanan' => [
                 'name'        => 'Log Keamanan & Audit',

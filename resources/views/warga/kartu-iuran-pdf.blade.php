@@ -121,18 +121,12 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 4px;
+            gap: 15px;
         }
 
-        .logo-pemda {
-            width: 76px;
-            height: 76px;
-            object-fit: contain;
-            flex-shrink: 0;
-        }
-
-        .logo-harvest {
-            width: 86px;
-            height: 86px;
+        .logo-kop {
+            width: 58px;
+            height: 58px;
             object-fit: contain;
             flex-shrink: 0;
         }
@@ -140,41 +134,39 @@
         .header-text {
             text-align: center;
             flex-grow: 1;
-            padding: 0 10px;
         }
 
-        .kop-line-1 {
-            font-size: 17px;
-            font-weight: 900;
-            color: #002266;
-            letter-spacing: 0.5px;
+        .header-text h3 {
             margin: 0;
+            font-size: 18px;
+            font-weight: bold;
+            letter-spacing: 1px;
             text-transform: uppercase;
+            color: #002266;
         }
 
-        .kop-line-2 {
-            font-size: 14px;
+        .header-text h1 {
+            margin: 2px 0;
+            font-size: 14.5px;
             font-weight: 800;
             color: #002266;
-            margin: 3px 0 2px 0;
             text-transform: uppercase;
         }
 
-        .kop-line-3 {
-            font-size: 14px;
-            font-weight: 800;
-            color: #002266;
+        .header-text p {
             margin: 0;
-            text-transform: uppercase;
+            font-size: 9.5px;
+            color: #002266;
+            font-weight: 600;
         }
 
-        /* Double Line Divider Khas Kop Surat */
-        .double-line {
-            width: 100%;
-            height: 4px;
-            border-top: 3px solid #002266;
+        .garis-kop {
+            border: none;
+            border-top: 2.5px solid #002266;
             border-bottom: 1px solid #002266;
-            margin: 4px 0 20px 0;
+            height: 4px;
+            margin-top: 5px;
+            margin-bottom: 10px;
         }
 
         /* --- JUDUL LAPORAN --- */
@@ -314,6 +306,31 @@
             text-transform: uppercase;
         }
 
+        .floating-print-btn {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 9999;
+            background: linear-gradient(135deg, #0b63d6 0%, #1e40af 100%);
+            color: #ffffff;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: bold;
+            box-shadow: 0 4px 16px rgba(11, 99, 214, 0.4);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+        .floating-print-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(11, 99, 214, 0.5);
+            background: linear-gradient(135deg, #094eb0 0%, #172554 100%);
+        }
+
         /* --- PRINT MEDIA STYLING --- */
         @media print {
             html, body {
@@ -324,7 +341,7 @@
                 display: block !important;
                 width: 100% !important;
             }
-            .action-bar {
+            .action-bar, .floating-print-btn {
                 display: none !important;
             }
             .kertas-kartu {
@@ -332,9 +349,16 @@
                 max-width: 100% !important;
                 min-height: auto !important;
                 padding: 0 !important;
-                margin: 0 0 10mm 0 !important;
+                margin: 0 !important;
                 box-shadow: none !important;
                 border: none !important;
+                page-break-after: always !important;
+                break-after: page !important;
+            }
+            .kertas-kartu:last-child {
+                page-break-after: auto !important;
+                break-after: auto !important;
+                margin-bottom: 0 !important;
             }
             .table-kartu {
                 page-break-inside: avoid !important;
@@ -368,11 +392,11 @@
                     @endforeach
                 </select>
             </form>
-            <a href="{{ route('dashboard') }}" class="btn btn-outline">
-                <i class="fas fa-home"></i> Dashboard
+            <a href="{{ route('warga.show', $kk->id) }}" class="btn btn-outline">
+                <i class="fas fa-user"></i> Detail Warga
             </a>
             <button type="button" class="btn" onclick="window.print()">
-                <i class="fas fa-print"></i> Cetak / Print
+                <i class="fas fa-print"></i> Cetak / Print (A4)
             </button>
         </div>
     </div>
@@ -402,17 +426,15 @@
 
             <!-- KOP SURAT RT -->
             <div class="header-kop">
-                <img src="{{ asset('img/Logo_Kabupaten_Bekasi.jpg') }}" alt="Logo Pemda" class="logo-pemda">
+                <img src="{{ asset('img/Logo_Kabupaten_Bekasi.jpg') }}" alt="Logo Pemda" class="logo-kop">
                 <div class="header-text">
-                    <div class="kop-line-1">RUKUN TETANGGA</div>
-                    <div class="kop-line-2">RT 02, RT 04 DAN RT 05 RW 09</div>
-                    <div class="kop-line-3">CLUSTER ORCHID E</div>
+                    <h3>RUKUN TETANGGA</h3>
+                    <h1>RT 02, RT 04, dan RT 05 RW 09 CLUSTER ORCHID E</h1>
+                    <p>HARVEST CITY, DESA CIKARAGEMAN, KEC. SETU, KAB. BEKASI - JAWA BARAT 17320</p>
                 </div>
-                <img src="{{ asset('img/harvest_city.jpg') }}" alt="Logo Harvest City" class="logo-harvest">
+                <img src="{{ asset('img/harvest_city.jpg') }}" alt="Logo Harvest City" class="logo-kop">
             </div>
-
-            <!-- GARIS PEMISAH GANDA -->
-            <div class="double-line"></div>
+            <hr class="garis-kop">
 
             <!-- JUDUL LAPORAN -->
             <div class="judul-kartu">
