@@ -11,6 +11,10 @@
     
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { darkMode: 'class' };</script>
+
+    <!-- SweetAlert2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <!-- Sidebar Custom CSS -->
     <link rel="stylesheet" href="{{ asset('css/sidebar.css') }}">
@@ -26,46 +30,113 @@
             @include('layouts.topbar')
 
             <!-- Main Content Area (Full Screen Width) -->
-            <main class="content-area p-5 w-full">
+            <main class="content-area px-2.5 py-2.5 sm:p-5 w-full">
                 <div class="w-full pb-24 lg:pb-12">
-                    
 
-
-                    <!-- Header Banner Tagihan (Senada Tema Admin Navy #2a2185) -->
-                    <div class="bg-gradient-to-r from-[#2a2185] via-indigo-900 to-slate-900 rounded-xl p-4 sm:p-7 text-white shadow-xl shadow-[#2a2185]/20 mb-4 sm:mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6 relative overflow-hidden border border-indigo-900/40">
-                        <div class="relative z-10 space-y-1.5 sm:space-y-2">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span class="px-2.5 py-0.5 bg-indigo-400 text-slate-950 rounded-md text-[9px] font-black uppercase tracking-wider">
-                                    KEUANGAN & IURAN
-                                </span>
-                                @if($kk)
-                                    <span class="text-[10.5px] sm:text-xs text-indigo-200 font-semibold">• KK: {{ $kk->house_number ?? 'Rumah Warga' }}</span>
-                                @else
-                                    <span class="text-[10.5px] sm:text-xs text-amber-300 font-semibold">• Akun Administrator</span>
-                                @endif
+                    <!-- Mobile-First Blue Header + Segmented Tabs -->
+                    <div class="bg-gradient-to-br from-[#0c2368] via-[#13389a] to-[#1d54d8] -mx-2.5 -mt-2.5 px-4 pt-3.5 pb-4 rounded-b-3xl sm:mx-0 sm:mt-0 sm:rounded-2xl sm:p-5 text-white shadow-lg shadow-blue-950/20 mb-3.5 sm:mb-5">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="w-9 h-9 rounded-xl bg-white/15 backdrop-blur-md flex items-center justify-center text-white text-sm shrink-0 border border-white/20">
+                                    <i class="fas fa-wallet"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <h1 class="text-sm sm:text-lg font-bold text-white truncate leading-tight">
+                                        Iuran Warga RT {{ $kk->rt ?? (Auth::user()->rt ?? '02') }} / RW {{ $kk->rw ?? (Auth::user()->rw ?? '09') }}
+                                    </h1>
+                                    <p class="text-[11px] text-blue-100/85 truncate">
+                                        Unit: {{ $kk ? ('Blok ' . ($kk->blok ?: ($kk->house_number ?: '-'))) : 'Administrator' }} &bull; {{ Auth::user()->name }}
+                                    </p>
+                                </div>
                             </div>
-                            <h1 class="text-xl sm:text-3xl font-black text-white uppercase tracking-tight flex items-center gap-2">
-                                <i class="fas fa-receipt text-amber-300 text-lg sm:text-2xl"></i> Tagihan & Riwayat Iuran
-                            </h1>
-                            <p class="text-xs sm:text-sm text-indigo-100/90 font-normal leading-relaxed max-w-2xl hidden sm:block">
-                                Pantau status kewajiban iuran bulanan keluarga Anda secara transparan. Konfirmasi pembayaran mandiri dapat dilakukan dengan melampirkan foto bukti transfer atau QRIS.
-                            </p>
+                            @if($kk)
+                                <a href="{{ route('warga.kartu-iuran-pdf', $kk->id) }}" class="px-2.5 py-1.5 bg-white/15 hover:bg-white/25 border border-white/25 text-white rounded-xl font-semibold text-[11px] backdrop-blur-md transition-all flex items-center gap-1.5 shrink-0">
+                                    <i class="fas fa-file-alt text-sky-200"></i> Kartu RT
+                                </a>
+                            @endif
                         </div>
 
-                        @if($kk)
-                            <div class="flex items-center gap-2 sm:gap-3 relative z-10 flex-wrap">
-                                <a href="{{ route('warga.kartu-iuran-pdf', $kk->id) }}" target="_blank" class="flex-1 sm:flex-none px-3.5 py-2.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-xl font-bold text-xs uppercase tracking-wider backdrop-blur-md shadow-sm transition-all flex items-center justify-center gap-1.5 active:scale-95 text-center">
-                                    <i class="fas fa-id-card text-amber-300"></i> <span class="hidden sm:inline">Cetak</span> Kartu PDF
-                                </a>
-                                <button type="button" onclick="openPaymentModal()" class="flex-1 sm:flex-none px-4 py-2.5 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 rounded-xl font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-500/25 transition-all flex items-center justify-center gap-1.5 active:scale-95 text-center">
-                                    <i class="fas fa-plus-circle"></i> + Bayar Iuran
-                                </button>
-                            </div>
-                        @endif
-
-                        <!-- Ambient Glow -->
-                        <div class="absolute -right-16 -bottom-16 w-56 h-56 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
+                        <!-- Segmented Pill Tabs with Sliding Indicator -->
+                        <div class="relative bg-white/15 p-1 rounded-full grid grid-cols-2">
+                            <div id="tab-pill-indicator" class="absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] bg-white rounded-full shadow-sm transition-transform duration-300 ease-out pointer-events-none"></div>
+                            <button type="button" onclick="switchTagihanTab('tagihan')" id="btn-tab-tagihan" class="relative z-10 py-1.5 px-3 rounded-full text-xs font-bold transition-colors duration-200" style="color: #13389a;">
+                                Tagihan Saya
+                            </button>
+                            <button type="button" onclick="switchTagihanTab('riwayat')" id="btn-tab-riwayat" class="relative z-10 py-1.5 px-3 rounded-full text-xs font-semibold transition-colors duration-200" style="color: rgba(255,255,255,0.92);">
+                                Riwayat Pembayaran
+                            </button>
+                        </div>
                     </div>
+
+                    <div id="tagihan-swipe-area">
+                    <!-- Blue Tagihan Berjalan Card -->
+                    @php
+                        $totalTagihanBerjalan = $totalNominalBelumBayar ?? 0;
+                    @endphp
+                    <div id="tagihan-berjalan-card" class="bg-gradient-to-br from-[#0e2d82] via-[#1746b8] to-[#2362eb] rounded-2xl p-4 sm:p-5 text-white shadow-lg shadow-blue-900/20 mb-4 relative overflow-hidden">
+                        <div class="absolute -right-8 -top-8 w-32 h-32 bg-white/10 rounded-full pointer-events-none"></div>
+                        <div class="flex items-center justify-between gap-2 mb-1.5 relative z-10">
+                            <span class="text-xs font-semibold text-blue-100 flex items-center gap-1.5">
+                                <i class="fas fa-receipt text-sky-300"></i> Tagihan Berjalan
+                            </span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ $totalTagihanBerjalan > 0 ? 'bg-rose-500/30 text-rose-100 border border-rose-300/30' : 'bg-emerald-500/30 text-emerald-100 border border-emerald-300/30' }}">
+                                &bull; {{ ($totalTagihanBerjalan > 0) ? 'Belum Lunas' : 'Lunas' }}
+                            </span>
+                        </div>
+                        <div class="text-2xl sm:text-3xl font-black tracking-tight mb-3 relative z-10 font-mono">
+                            Rp {{ number_format($totalTagihanBerjalan, 0, ',', '.') }}
+                        </div>
+                        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-[11px] text-blue-100 relative z-10">
+                            <span class="flex items-center gap-1.5"><i class="far fa-clock text-sky-300"></i> Jatuh Tempo: 10 {{ \Carbon\Carbon::now('Asia/Jakarta')->translatedFormat('F Y') }}</span>
+                            <span class="font-semibold text-white">Periode {{ \Carbon\Carbon::now('Asia/Jakarta')->translatedFormat('M') }}</span>
+                        </div>
+                    </div>
+
+                    <script>
+                        let currentTagihanTab = 'tagihan';
+                        function switchTagihanTab(tab) {
+                            currentTagihanTab = tab;
+                            const btnT = document.getElementById('btn-tab-tagihan');
+                            const btnR = document.getElementById('btn-tab-riwayat');
+                            const pill = document.getElementById('tab-pill-indicator');
+                            const cardBerjalan = document.getElementById('tagihan-berjalan-card');
+                            if (tab === 'tagihan') {
+                                if (pill) pill.style.transform = 'translateX(0%)';
+                                btnT.style.color = '#13389a';
+                                btnT.classList.add('font-bold'); btnT.classList.remove('font-semibold');
+                                btnR.style.color = 'rgba(255,255,255,0.92)';
+                                btnR.classList.add('font-semibold'); btnR.classList.remove('font-bold');
+                                if (cardBerjalan) cardBerjalan.classList.remove('hidden');
+                                if (typeof switchTab === 'function') switchTab('tagihan-aktif');
+                            } else {
+                                if (pill) pill.style.transform = 'translateX(100%)';
+                                btnR.style.color = '#13389a';
+                                btnR.classList.add('font-bold'); btnR.classList.remove('font-semibold');
+                                btnT.style.color = 'rgba(255,255,255,0.92)';
+                                btnT.classList.add('font-semibold'); btnT.classList.remove('font-bold');
+                                if (cardBerjalan) cardBerjalan.classList.add('hidden');
+                                if (typeof switchTab === 'function') switchTab('riwayat-bayar');
+                            }
+                        }
+
+                        (function() {
+                            const swipeArea = document.getElementById('tagihan-swipe-area');
+                            if (!swipeArea) return;
+                            let startX = 0, startY = 0;
+                            swipeArea.addEventListener('touchstart', function(e) {
+                                startX = e.changedTouches[0].screenX;
+                                startY = e.changedTouches[0].screenY;
+                            }, { passive: true });
+                            swipeArea.addEventListener('touchend', function(e) {
+                                const dx = e.changedTouches[0].screenX - startX;
+                                const dy = e.changedTouches[0].screenY - startY;
+                                if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                                    if (dx < 0 && currentTagihanTab === 'tagihan') switchTagihanTab('riwayat');
+                                    else if (dx > 0 && currentTagihanTab === 'riwayat') switchTagihanTab('tagihan');
+                                }
+                            }, { passive: true });
+                        })();
+                    </script>
 
                     @if(!$kk)
                         <div class="mb-6 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start sm:items-center gap-3">
@@ -81,133 +152,153 @@
                         </div>
                     @endif
 
-                    <!-- 3 Financial Stat Cards (3-Kolom Compact di Mobile - Hemat Ruang) -->
-                    <div class="grid grid-cols-3 gap-2 sm:gap-4 mb-4 sm:mb-6">
-                        
-                        <!-- Card 1: Tagihan Belum Dibayar -->
-                        <div class="p-2.5 sm:p-4 bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
-                            <div class="flex items-center justify-between gap-1 mb-1">
-                                <p class="text-[8.5px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-tight truncate">Belum Bayar</p>
-                                <div class="w-5 h-5 sm:w-8 sm:h-8 rounded-md sm:rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-[10px] sm:text-sm shrink-0">
-                                    <i class="fas fa-hourglass-start"></i>
-                                </div>
-                            </div>
-                            <div>
-                                <h2 class="text-xs sm:text-xl font-black text-rose-600 font-mono truncate">
-                                    Rp {{ number_format($totalNominalBelumBayar, 0, ',', '.') }}
-                                </h2>
-                                <span class="text-[8px] sm:text-[9.5px] font-bold text-slate-400 mt-0.5 block truncate">
-                                    Kewajiban aktif
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- Card 2: Menunggu Verifikasi (Pending) -->
-                        <div class="p-2.5 sm:p-4 bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
-                            <div class="flex items-center justify-between gap-1 mb-1">
-                                <p class="text-[8.5px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-tight truncate">Menunggu</p>
-                                <div class="w-5 h-5 sm:w-8 sm:h-8 rounded-md sm:rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-[10px] sm:text-sm shrink-0">
-                                    <i class="fas fa-clock-rotate-left"></i>
-                                </div>
-                            </div>
-                            <div>
-                                <h2 class="text-xs sm:text-xl font-black text-blue-600 font-mono truncate">
-                                    Rp {{ number_format($totalNominalPending, 0, ',', '.') }}
-                                </h2>
-                                <span class="text-[8px] sm:text-[9.5px] font-bold text-blue-600 mt-0.5 block truncate">
-                                    Ditinjau RT
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- Card 3: Total Terbayar Tahun Ini -->
-                        <div class="p-2.5 sm:p-4 bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
-                            <div class="flex items-center justify-between gap-1 mb-1">
-                                <p class="text-[8.5px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-tight truncate">Lunas ({{ date('Y') }})</p>
-                                <div class="w-5 h-5 sm:w-8 sm:h-8 rounded-md sm:rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-[10px] sm:text-sm shrink-0">
-                                    <i class="fas fa-circle-check"></i>
-                                </div>
-                            </div>
-                            <div>
-                                <h2 class="text-xs sm:text-xl font-black text-emerald-600 font-mono truncate">
-                                    Rp {{ number_format($totalNominalLunasTahunIni, 0, ',', '.') }}
-                                </h2>
-                                <span class="text-[8px] sm:text-[9.5px] font-bold text-emerald-600 mt-0.5 block truncate">
-                                    Tercatat sah
-                                </span>
-                            </div>
-                        </div>
-
-                    </div>
 
 
                     @php
                         $unpaidBills = collect($activeBills)->where('status', '!=', 'Lunas');
                     @endphp
 
-                    <!-- Segmented Tabs: Tagihan Aktif vs Riwayat Pembayaran -->
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mb-6">
-                        <div class="flex border-b border-slate-200 bg-slate-50/70 p-1.5 sm:p-2 gap-1.5 sm:gap-2">
-                            <button type="button" onclick="switchTab('tagihan-aktif')" id="tab-btn-tagihan" class="tab-btn flex-1 py-2 sm:py-2.5 px-3 rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 sm:gap-2 bg-[#2a2185] text-white shadow-sm">
-                                <i class="fas fa-file-invoice-dollar text-xs sm:text-sm"></i>
-                                <span class="text-[11px] sm:text-xs">Belum Dibayar</span>
-                                <span class="px-1.5 py-0.5 rounded-full text-[8.5px] sm:text-[9px] {{ $unpaidBills->count() > 0 ? 'bg-rose-500 text-white' : 'bg-white/20 text-white' }} font-bold">
-                                    {{ $unpaidBills->count() }}
-                                </span>
-                            </button>
-
-                            <button type="button" onclick="switchTab('riwayat-bayar')" id="tab-btn-riwayat" class="tab-btn flex-1 py-2 sm:py-2.5 px-3 rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 sm:gap-2 text-slate-600 hover:bg-slate-100">
-                                <i class="fas fa-history text-xs sm:text-sm"></i>
-                                <span class="text-[11px] sm:text-xs">Riwayat Pembayaran</span>
-                                <span class="px-1.5 py-0.5 rounded-full text-[8.5px] sm:text-[9px] bg-slate-200 text-slate-700 font-bold">
-                                    {{ count($allPayments) }}
-                                </span>
-                            </button>
-                        </div>
+                    <!-- Content: Tagihan Aktif vs Riwayat Pembayaran -->
+                    <div class="mb-6">
 
 
                         <!-- TAB 1 CONTENT: Tagihan Aktif (Hanya yang Belum Dibayar & Pending) -->
-                        <div id="tab-content-tagihan" class="p-3.5 sm:p-6 space-y-4 sm:space-y-6">
+                        <div id="tab-content-tagihan" class="space-y-3 sm:space-y-4">
                             
-                            <!-- Grid Program Tagihan -->
-                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-6">
+                            <!-- Mobile App View: Rincian Pos Iuran (Khusus Mobile) -->
+                            <div class="md:hidden space-y-3">
+                                <div class="flex items-center justify-between px-0.5">
+                                    <h3 class="text-xs font-bold text-slate-800">Rincian Pos Iuran</h3>
+                                    <span class="text-[11px] font-medium text-slate-400">{{ $unpaidBills->count() }} Komponen</span>
+                                </div>
+
+                                @if($unpaidBills->count() > 0)
+                                    @php
+                                        $firstPayable = $unpaidBills->first(fn($b) => in_array($b['status'], ['Belum Lunas', 'Ditolak']));
+                                        $totalPosNominal = $unpaidBills->sum(fn($b) => $b['iuran']->amount ?? 0);
+                                        $hasPendingOnly = !$firstPayable && $unpaidBills->contains(fn($b) => $b['status'] === 'Pending');
+                                    @endphp
+                                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
+                                        <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                                            <span class="text-xs font-bold text-slate-800">Iuran Periode {{ \Carbon\Carbon::now('Asia/Jakarta')->translatedFormat('F Y') }}</span>
+                                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ $hasPendingOnly ? 'bg-blue-50 text-blue-600' : 'bg-rose-50 text-rose-600' }}">
+                                                {{ $hasPendingOnly ? 'Menunggu Verifikasi' : 'Belum Dibayar' }}
+                                            </span>
+                                        </div>
+
+                                        <div class="space-y-2.5">
+                                            @foreach($unpaidBills as $bill)
+                                                @php
+                                                    $iuran = $bill['iuran'];
+                                                    $status = $bill['status'];
+                                                @endphp
+                                                <div id="iuran-{{ $iuran->id }}" class="flex items-center justify-between gap-2.5 rounded-xl p-1 -mx-1 transition-all" @if($status === 'Belum Lunas' || $status === 'Ditolak') onclick="openPaymentModal({{ $iuran->id }}, '{{ addslashes($iuran->title) }}', {{ $iuran->amount }}, '{{ date('F Y') }}')" @endif>
+                                                    <div class="flex items-center gap-2.5 min-w-0">
+                                                        <div class="w-8 h-8 rounded-xl bg-blue-50 text-[#1d54d8] flex items-center justify-center text-xs shrink-0">
+                                                            <i class="fas {{ $status === 'Pending' ? 'fa-clock' : 'fa-shield-alt' }}"></i>
+                                                        </div>
+                                                        <div class="min-w-0">
+                                                            <p class="text-xs font-bold text-slate-800 truncate">{{ $iuran->title }}</p>
+                                                            <p class="text-[10px] text-slate-400 truncate">{{ $iuran->description ?? 'Iuran operasional lingkungan RT' }}</p>
+                                                        </div>
+                                                    </div>
+                                                    <span class="text-xs font-bold text-slate-800 font-mono shrink-0">
+                                                        Rp {{ number_format($iuran->amount, 0, ',', '.') }}
+                                                    </span>
+                                                </div>
+                                            @endforeach
+                                        </div>
+
+                                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+                                            <div>
+                                                <span class="text-[10px] text-slate-400 block">Total Pembayaran</span>
+                                                <span class="text-sm font-black text-slate-900 font-mono">Rp {{ number_format($totalPosNominal, 0, ',', '.') }}</span>
+                                            </div>
+                                            @if($firstPayable)
+                                                <button type="button" onclick="openPaymentModal({{ $firstPayable['iuran']->id }}, '{{ addslashes($firstPayable['iuran']->title) }}', {{ $firstPayable['iuran']->amount }}, '{{ date('F Y') }}')" class="px-4 py-2 bg-[#1d54d8] hover:bg-[#13389a] text-white rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-1.5 active:scale-95 shrink-0">
+                                                    <i class="fas fa-qrcode"></i> Bayar Sekarang
+                                                </button>
+                                            @else
+                                                <span class="px-3 py-1.5 bg-blue-50 text-blue-700 rounded-xl font-bold text-[11px]">
+                                                    <i class="fas fa-spinner fa-spin mr-1"></i> Diverifikasi
+                                                </span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @else
+                                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 text-center">
+                                        <div class="w-10 h-10 rounded-full {{ !$kk ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-600' }} flex items-center justify-center mx-auto text-base mb-2">
+                                            <i class="fas {{ !$kk ? 'fa-receipt' : 'fa-check-circle' }}"></i>
+                                        </div>
+                                        <p class="text-xs font-bold text-slate-800">{{ !$kk ? 'Tidak Ada Tagihan Iuran' : 'Seluruh Tagihan Telah Lunas!' }}</p>
+                                        <p class="text-[11px] text-slate-400 mt-0.5">{{ !$kk ? 'Akun Administrator tidak memiliki tagihan pribadi.' : 'Tidak ada tunggakan iuran bulan ini.' }}</p>
+                                    </div>
+                                @endif
+
+                                <!-- Rekening Kas RT Resmi (Mobile Card) -->
+                                @if(count($bankAccounts) > 0)
+                                    @php $mainBank = $bankAccounts[0]; @endphp
+                                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-xs font-bold text-slate-800 flex items-center gap-2">
+                                                <span class="w-7 h-7 rounded-lg bg-blue-50 text-[#1d54d8] flex items-center justify-center text-xs"><i class="fas fa-university"></i></span>
+                                                Rekening Kas RT Resmi
+                                            </span>
+                                            <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-bold">{{ $mainBank['bank'] }}</span>
+                                        </div>
+                                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
+                                            <div class="min-w-0">
+                                                <span class="text-[10px] text-slate-400 block">Nomor Rekening Kas</span>
+                                                <span class="text-sm font-black text-slate-900 font-mono tracking-wide block">{{ $mainBank['acc_number'] }}</span>
+                                                <span class="text-[10px] text-slate-500 truncate block">a.n {{ $mainBank['acc_name'] }}</span>
+                                            </div>
+                                            <button type="button" onclick="navigator.clipboard.writeText('{{ $mainBank['acc_number'] }}'); if(window.Swal){ Swal.fire({toast:true, position:'top-end', icon:'success', title:'No. Rekening disalin!', showConfirmButton:false, timer:1500}); } else { alert('Nomor rekening disalin!'); }" class="px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 text-[#1d54d8] rounded-xl text-[11px] font-bold flex items-center gap-1.5 shrink-0 active:scale-95">
+                                                <i class="far fa-copy"></i> Salin
+                                            </button>
+                                        </div>
+                                    </div>
+                                @endif
+                            </div>
+
+                            <!-- Grid Program Tagihan (Desktop) -->
+                            <div class="hidden md:grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-6">
                                 @forelse($unpaidBills as $bill)
                                     @php
                                         $iuran = $bill['iuran'];
                                         $status = $bill['status'];
                                         $pem = $bill['payment'];
                                     @endphp
-                                    <div class="rounded-2xl border {{ $status === 'Pending' ? 'border-blue-200 bg-blue-50/20' : ($status === 'Ditolak' ? 'border-amber-300 bg-amber-50/30' : 'border-rose-200 bg-white shadow-sm') }} p-3.5 sm:p-5 flex flex-col justify-between transition-all hover:shadow-md">
+                                    <div class="rounded-2xl border {{ $status === 'Pending' ? 'border-blue-200 bg-blue-50/20' : ($status === 'Ditolak' ? 'border-amber-300 bg-amber-50/30' : 'border-slate-200/90 bg-white') }} p-3.5 sm:p-4 shadow-sm flex flex-col justify-between transition-all hover:shadow-md">
                                         <div>
                                             <!-- Top Status & Category -->
                                             <div class="flex items-center justify-between gap-2 mb-2">
-                                                <span class="px-2 py-0.5 rounded-md text-[8.5px] sm:text-[9px] font-black uppercase tracking-wider {{ $status === 'Pending' ? 'bg-blue-100 text-blue-800' : ($status === 'Ditolak' ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-rose-100 text-rose-800') }}">
-                                                    {{ $status === 'Pending' ? 'MENUNGGU VERIFIKASI' : ($status === 'Ditolak' ? 'STRUK DITOLAK' : 'BELUM DIBAYAR') }}
+                                                <span class="px-2.5 py-0.5 rounded-full text-[9px] font-bold {{ $status === 'Pending' ? 'bg-blue-50 text-blue-700 border border-blue-200' : ($status === 'Ditolak' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-rose-50 text-rose-600 border border-rose-200') }}">
+                                                    {{ $status === 'Pending' ? 'Menunggu Verifikasi' : ($status === 'Ditolak' ? 'Struk Ditolak' : 'Belum Dibayar') }}
                                                 </span>
-                                                <span class="text-[9.5px] sm:text-[10px] font-bold text-slate-400">
+                                                <span class="text-[10px] font-semibold text-slate-400">
                                                     {{ $iuran->type == 'Insidental' ? 'Sekali Bayar' : $iuran->type }}
                                                 </span>
                                             </div>
 
-                                            <h3 class="text-xs sm:text-sm font-black text-slate-800 mb-1 leading-snug">
+                                            <h3 class="text-sm font-bold text-slate-800 mb-0.5 leading-snug">
                                                 {{ $iuran->title }}
                                             </h3>
-                                            <p class="text-[11px] sm:text-xs text-slate-500 font-medium line-clamp-2 leading-relaxed mb-3">
+                                            <p class="text-[11px] text-slate-500 line-clamp-2 leading-relaxed mb-3">
                                                 {{ $iuran->description ?? 'Iuran operasional dan pemeliharaan lingkungan Cluster Orchid E.' }}
                                             </p>
                                         </div>
 
-                                        <div class="pt-3 border-t border-slate-200/60 space-y-2.5">
-                                            <div class="flex items-center justify-between">
-                                                <span class="text-[10px] sm:text-[10.5px] font-bold text-slate-400 uppercase">Nominal:</span>
-                                                <span class="text-sm sm:text-base font-black text-slate-800 font-mono">
+                                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+                                            <div>
+                                                <span class="text-[10px] font-medium text-slate-400 block">Total Pembayaran</span>
+                                                <span class="text-sm sm:text-base font-black text-slate-900 font-mono">
                                                     Rp {{ number_format($iuran->amount, 0, ',', '.') }}
                                                 </span>
                                             </div>
 
                                             @if($status === 'Belum Lunas' || $status === 'Ditolak')
-                                                <button type="button" onclick="openPaymentModal({{ $iuran->id }}, '{{ addslashes($iuran->title) }}', {{ $iuran->amount }}, '{{ date('F Y') }}')" class="w-full py-2 sm:py-2.5 {{ $status === 'Ditolak' ? 'bg-amber-500 hover:bg-amber-600' : 'bg-emerald-600 hover:bg-emerald-700' }} text-white rounded-xl font-bold text-xs uppercase tracking-wider shadow-sm transition-all flex items-center justify-center gap-1.5 active:scale-95">
-                                                    <i class="fas {{ $status === 'Ditolak' ? 'fa-redo-alt' : 'fa-wallet' }}"></i> {{ $status === 'Ditolak' ? 'Upload Ulang Bukti Bayar' : 'Bayar Sekarang' }}
+                                                <button type="button" onclick="openPaymentModal({{ $iuran->id }}, '{{ addslashes($iuran->title) }}', {{ $iuran->amount }}, '{{ date('F Y') }}')" class="px-3.5 py-2 {{ $status === 'Ditolak' ? 'bg-amber-500 hover:bg-amber-600' : 'bg-[#1d54d8] hover:bg-[#13389a]' }} text-white rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-1.5 active:scale-95 shrink-0">
+                                                    <i class="fas {{ $status === 'Ditolak' ? 'fa-redo-alt' : 'fa-qrcode' }}"></i> {{ $status === 'Ditolak' ? 'Upload Ulang' : 'Bayar Sekarang' }}
                                                 </button>
                                             @elseif($status === 'Pending')
                                                 <div class="p-2 sm:p-2.5 bg-blue-50 rounded-xl text-center space-y-0.5">
@@ -215,7 +306,7 @@
                                                         <i class="fas fa-spinner fa-spin text-xs"></i> Sedang diverifikasi RT
                                                     </span>
                                                     <span class="text-[9px] text-slate-400 block truncate">
-                                                        Metode: {{ $pem->payment_method ?? 'Transfer' }} • {{ date('d M Y', strtotime($pem->payment_date ?? now())) }}
+                                                        Metode: {{ $pem->payment_method ?? 'Transfer' }} â€¢ {{ date('d M Y', strtotime($pem->payment_date ?? now())) }}
                                                     </span>
                                                 </div>
                                             @endif
@@ -236,8 +327,8 @@
                                 @endforelse
                             </div>
 
-                            <!-- Payment Information Banner & Official Bank Accounts (Compact di Mobile) -->
-                            <div class="mt-6 p-4 sm:p-6 rounded-2xl bg-gradient-to-r from-[#2a2185] via-indigo-950 to-slate-900 text-white shadow-md space-y-3 sm:space-y-4 border border-indigo-900/40">
+                            <!-- Payment Information Banner & Official Bank Accounts (Desktop) -->
+                            <div class="hidden md:block mt-6 p-4 sm:p-6 rounded-2xl bg-gradient-to-r from-[#2a2185] via-indigo-950 to-slate-900 text-white shadow-md space-y-3 sm:space-y-4 border border-indigo-900/40">
                                 <div class="flex items-center justify-between flex-wrap gap-2">
                                     <div>
                                         <h4 class="text-xs sm:text-sm font-black text-amber-300 uppercase tracking-wider flex items-center gap-2">
@@ -310,7 +401,7 @@
                                         <div class="flex items-start justify-between gap-2">
                                             <div>
                                                 <h4 class="text-xs font-black text-slate-800">{{ $pem->iuran->title ?? 'Iuran RT' }}</h4>
-                                                <p class="text-[10px] text-slate-400 font-medium">Periode: {{ $pem->period_month }} • {{ $pem->payment_date ? date('d M Y', strtotime($pem->payment_date)) : '-' }}</p>
+                                                <p class="text-[10px] text-slate-400 font-medium">Periode: {{ $pem->period_month }} â€¢ {{ $pem->payment_date ? date('d M Y', strtotime($pem->payment_date)) : '-' }}</p>
                                             </div>
                                             <div class="text-right shrink-0">
                                                 <p class="text-xs font-black font-mono text-slate-900">Rp {{ number_format($pem->amount_paid, 0, ',', '.') }}</p>
@@ -330,7 +421,7 @@
                                                     data-date="{{ $pem->payment_date ? date('d F Y', strtotime($pem->payment_date)) : date('d F Y') }}"
                                                     data-method="{{ $pem->payment_method }}"
                                                     data-status="{{ $pem->status }}"
-                                                    onclick="openReceiptModalFromData(this)" 
+                                                    data-payment-id="{{ $pem->id }}" onclick="openReceiptModalFromData(this)" 
                                                     class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-all shadow-sm flex items-center gap-1">
                                                     <i class="fas fa-print text-[10px]"></i> Kuitansi
                                                 </button>
@@ -406,7 +497,7 @@
                                                                 data-date="{{ $pem->payment_date ? date('d F Y', strtotime($pem->payment_date)) : date('d F Y') }}"
                                                                 data-method="{{ $pem->payment_method }}"
                                                                 data-status="{{ $pem->status }}"
-                                                                onclick="openReceiptModalFromData(this)" 
+                                                                data-payment-id="{{ $pem->id }}" onclick="openReceiptModalFromData(this)" 
                                                                 class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-all shadow-sm flex items-center gap-1" title="Lihat & Cetak Kuitansi Resmi">
                                                                 <i class="fas fa-print text-[10px]"></i> Kuitansi
                                                             </button>
@@ -433,6 +524,7 @@
                         </div>
 
                     </div>
+                    </div>
 
                 </div>
             </main>
@@ -441,110 +533,126 @@
 
 
     <!-- ================= MODAL KONFIRMASI PEMBAYARAN IURAN ================= -->
-    <div id="payment-modal" class="fixed inset-0 z-[9999] hidden flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
-        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden my-8 animate-fadeIn">
+    <div id="payment-modal" class="fixed inset-0 z-[9999] hidden flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-sm sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden sm:my-8 animate-fadeIn">
             
             <!-- Modal Header -->
-            <div class="px-6 py-4 bg-gradient-to-r from-emerald-800 to-teal-800 text-white flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center text-sm">
-                        <i class="fas fa-wallet text-amber-300"></i>
+            <div class="px-5 py-4 bg-gradient-to-br from-[#0c2368] via-[#13389a] to-[#1d54d8] text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-sm">
+                        <i class="fas fa-wallet text-sky-200"></i>
                     </div>
                     <div>
-                        <h3 class="text-sm font-black uppercase tracking-wider">Konfirmasi Pembayaran Iuran</h3>
-                        <p class="text-[10px] text-emerald-200">Kirimkan bukti bayar agar segera diverifikasi oleh Bendahara RT</p>
+                        <h3 class="text-sm font-bold tracking-tight">Konfirmasi Pembayaran</h3>
+                        <p class="text-[10.5px] text-blue-100/85">Kirim bukti bayar untuk diverifikasi Bendahara RT</p>
                     </div>
                 </div>
-                <button type="button" onclick="closePaymentModal()" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xs transition-colors">
+                <button type="button" onclick="closePaymentModal()" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xs transition-colors">
                     <i class="fas fa-times"></i>
                 </button>
             </div>
 
-            <!-- Modal Form (Langsung Tampilkan Program & Tanggal Otomatis) -->
-            <form action="{{ route('portal-warga.tagihan.bayar') }}" method="POST" enctype="multipart/form-data" class="p-6 space-y-4">
+            <!-- Modal Form -->
+            <form action="{{ route('portal-warga.tagihan.bayar') }}" method="POST" enctype="multipart/form-data" class="p-4 sm:p-6 space-y-3.5 sm:space-y-4">
                 @csrf
                 
-                <!-- Hidden Fields (Semua Otomatis Terisi) -->
                 <input type="hidden" name="iuran_id" id="modal-iuran-id" value="">
                 <input type="hidden" name="amount_paid" id="modal-amount" value="">
                 <input type="hidden" name="period_month" id="modal-period" value="{{ date('F Y') }}">
                 <input type="hidden" name="payment_date" id="modal-payment-date" value="{{ date('Y-m-d') }}">
 
-                <!-- Panel Informasi Iuran yang Sedang Dibayar (Langsung Tampil Tanpa Dropdown) -->
-                <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between gap-3">
+                <!-- Panel Informasi Iuran -->
+                <div class="p-3.5 bg-blue-50/70 border border-blue-200/80 rounded-2xl flex items-center justify-between gap-3">
                     <div class="space-y-0.5 min-w-0">
-                        <span class="text-[9.5px] font-black text-emerald-800 uppercase tracking-wider block flex items-center gap-1.5">
-                            <i class="fas fa-check-circle text-emerald-600"></i> Program Iuran yang Dibayar:
+                        <span class="text-[10px] font-bold text-[#13389a] flex items-center gap-1">
+                            <i class="fas fa-check-circle text-[#1d54d8]"></i> Tagihan yang Dibayar
                         </span>
-                        <h4 class="text-sm font-black text-slate-900 leading-snug truncate" id="modal-display-title">
+                        <h4 class="text-sm font-bold text-slate-900 leading-snug truncate" id="modal-display-title">
                             Iuran Lingkungan RT
                         </h4>
-                        <p class="text-[11px] text-emerald-700 font-medium">
-                            Periode: <strong id="modal-display-period">{{ date('F Y') }}</strong> • Tanggal: <strong id="modal-display-date">{{ date('d F Y') }}</strong> <span class="text-[9.5px] text-emerald-600 font-normal">(Otomatis Hari Ini)</span>
+                        <p class="text-[11px] text-slate-500">
+                            <strong id="modal-display-period" class="text-slate-700">{{ date('F Y') }}</strong> &bull; <strong id="modal-display-date" class="text-slate-700">{{ date('d F Y') }}</strong>
                         </p>
                     </div>
 
                     <div class="text-right shrink-0">
-                        <span class="text-[9px] font-bold text-slate-400 uppercase block">Total Bayar</span>
-                        <span class="text-base sm:text-lg font-black text-emerald-900 font-mono" id="modal-display-amount">Rp 0</span>
+                        <span class="text-[10px] font-medium text-slate-400 block">Total Bayar</span>
+                        <span class="text-base sm:text-lg font-black text-[#13389a] font-mono" id="modal-display-amount">Rp 0</span>
                     </div>
                 </div>
 
-                <!-- Pilihan Metode Pembayaran (Visual & Langsung Klik) -->
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-2">Pilih Metode Pembayaran <span class="text-rose-500">*</span></label>
-                    <div class="grid grid-cols-3 gap-2">
-                        <label class="cursor-pointer">
-                            <input type="radio" name="payment_method" value="Transfer" checked class="hidden peer" onchange="toggleMethodGuide('Transfer')">
-                            <div class="p-3 text-center rounded-xl border-2 border-slate-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 transition-all">
-                                <i class="fas fa-money-bill-transfer text-base text-emerald-600 mb-1"></i>
-                                <p class="text-[11px] font-black text-slate-800">Transfer</p>
-                                <span class="text-[9px] text-slate-400 truncate block max-w-full">
-                                    {{ $paymentMethods->where('category', 'Bank')->pluck('code')->filter()->implode('/') ?: ($paymentMethods->where('category', 'Bank')->pluck('name')->implode('/') ?: 'Bank Transfer') }}
-                                </span>
-                            </div>
-                        </label>
+                @php
+                    $bankList = $paymentMethods->where('category', 'Bank');
+                    $activeCategories = [];
+                    if ($bankList->count() > 0) $activeCategories[] = 'Transfer';
+                    if ($qrisMethods->count() > 0) $activeCategories[] = 'QRIS';
+                    if ($cashMethods->count() > 0) $activeCategories[] = 'Cash';
+                    $totalCategories = count($activeCategories);
+                    $defaultMethod = $activeCategories[0] ?? 'Transfer';
+                @endphp
 
-                        <label class="cursor-pointer">
-                            <input type="radio" name="payment_method" value="QRIS" class="hidden peer" onchange="toggleMethodGuide('QRIS')">
-                            <div class="p-3 text-center rounded-xl border-2 border-slate-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 transition-all">
-                                <i class="fas fa-qrcode text-base text-indigo-600 mb-1"></i>
-                                <p class="text-[11px] font-black text-slate-800">QRIS RT</p>
-                                <span class="text-[9px] text-slate-400">Semua e-Wallet</span>
-                            </div>
-                        </label>
+                @if($totalCategories <= 1)
+                    <input type="hidden" name="payment_method" value="{{ $defaultMethod }}">
+                @else
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-2">Pilih Metode Pembayaran <span class="text-rose-500">*</span></label>
+                        <div class="grid grid-cols-{{ $totalCategories }} gap-2">
+                            @if($bankList->count() > 0)
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="payment_method" value="Transfer" {{ $defaultMethod === 'Transfer' ? 'checked' : '' }} class="hidden peer" onchange="toggleMethodGuide('Transfer')">
+                                    <div class="p-2.5 text-center rounded-xl border-2 border-slate-200 peer-checked:border-[#1d54d8] peer-checked:bg-blue-50/70 transition-all">
+                                        <i class="fas fa-university text-base text-[#1d54d8] mb-1"></i>
+                                        <p class="text-[11px] font-bold text-slate-800">Transfer</p>
+                                        <span class="text-[9px] text-slate-400 truncate block">{{ $bankList->pluck('code')->filter()->implode('/') ?: $bankList->pluck('name')->implode('/') }}</span>
+                                    </div>
+                                </label>
+                            @endif
 
-                        <label class="cursor-pointer">
-                            <input type="radio" name="payment_method" value="Cash" class="hidden peer" onchange="toggleMethodGuide('Cash')">
-                            <div class="p-3 text-center rounded-xl border-2 border-slate-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 transition-all">
-                                <i class="fas fa-hand-holding-dollar text-base text-amber-600 mb-1"></i>
-                                <p class="text-[11px] font-black text-slate-800">Tunai / Cash</p>
-                                <span class="text-[9px] text-slate-400">Ke Bendahara</span>
-                            </div>
-                        </label>
+                            @if($qrisMethods->count() > 0)
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="payment_method" value="QRIS" {{ $defaultMethod === 'QRIS' ? 'checked' : '' }} class="hidden peer" onchange="toggleMethodGuide('QRIS')">
+                                    <div class="p-2.5 text-center rounded-xl border-2 border-slate-200 peer-checked:border-[#1d54d8] peer-checked:bg-blue-50/70 transition-all">
+                                        <i class="fas fa-qrcode text-base text-[#1d54d8] mb-1"></i>
+                                        <p class="text-[11px] font-bold text-slate-800">QRIS RT</p>
+                                        <span class="text-[9px] text-slate-400">Semua e-Wallet</span>
+                                    </div>
+                                </label>
+                            @endif
+
+                            @if($cashMethods->count() > 0)
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="payment_method" value="Cash" {{ $defaultMethod === 'Cash' ? 'checked' : '' }} class="hidden peer" onchange="toggleMethodGuide('Cash')">
+                                    <div class="p-2.5 text-center rounded-xl border-2 border-slate-200 peer-checked:border-[#1d54d8] peer-checked:bg-blue-50/70 transition-all">
+                                        <i class="fas fa-hand-holding-dollar text-base text-amber-600 mb-1"></i>
+                                        <p class="text-[11px] font-bold text-slate-800">Tunai</p>
+                                        <span class="text-[9px] text-slate-400">Ke Bendahara</span>
+                                    </div>
+                                </label>
+                            @endif
+                        </div>
                     </div>
-                </div>
+                @endif
 
-                <!-- Panduan Pembayaran Berdasarkan Metode Terpilih -->
-                <div id="guide-transfer" class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-2.5">
-                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Rekening Resmi RT 02 (Klik untuk Menyalin):</span>
-                    <div class="space-y-1.5 font-mono text-[11px] max-h-48 overflow-y-auto pr-1">
-                        @forelse($paymentMethods->where('category', 'Bank') as $bank)
-                            <div class="flex items-center justify-between p-2.5 bg-white rounded-lg border border-slate-200 cursor-pointer hover:border-emerald-500 hover:shadow-sm transition-all" onclick="navigator.clipboard.writeText('{{ $bank->account_number }}'); alert('No. Rekening {{ $bank->name }} ({{ $bank->account_number }}) disalin!');" title="Klik untuk salin">
-                                <div>
+                <!-- Panduan Pembayaran Berdasarkan Metode Aktif -->
+                <div id="guide-transfer" class="{{ $defaultMethod === 'Transfer' ? '' : 'hidden' }} p-3 bg-slate-50 rounded-xl border border-slate-200/80 text-xs space-y-2">
+                    <span class="text-[10px] font-bold text-slate-500 block">Rekening Tujuan Resmi:</span>
+                    <div class="space-y-1.5 max-h-44 overflow-y-auto">
+                        @forelse($bankList as $bank)
+                            <div class="flex items-center justify-between p-2.5 bg-white rounded-xl border border-slate-200 cursor-pointer hover:border-[#1d54d8] transition-all" onclick="navigator.clipboard.writeText('{{ $bank->account_number }}'); if(window.Swal){ Swal.fire({toast:true, position:'top-end', icon:'success', title:'No. Rekening disalin!', showConfirmButton:false, timer:1500}); } else { alert('No. Rekening disalin!'); }">
+                                <div class="min-w-0">
                                     <span class="font-bold text-slate-800 block text-xs">{{ $bank->name }}</span>
-                                    <span class="font-bold text-emerald-700 tracking-wider">{{ $bank->account_number }}</span>
-                                    <span class="text-[10px] text-slate-400 block font-sans">a.n. {{ $bank->account_name }}</span>
+                                    <span class="font-black text-[#13389a] font-mono tracking-wide text-sm">{{ $bank->account_number }}</span>
+                                    <span class="text-[10px] text-slate-500 block">a.n. {{ $bank->account_name }}</span>
                                 </div>
-                                <span class="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-1 rounded-md flex items-center gap-1 font-sans font-bold"><i class="far fa-copy"></i> Salin</span>
+                                <span class="text-[10px] text-[#1d54d8] bg-blue-50 px-2.5 py-1 rounded-lg flex items-center gap-1 font-bold shrink-0"><i class="far fa-copy"></i> Salin</span>
                             </div>
                         @empty
-                            <p class="text-xs text-slate-400 italic font-sans">Belum ada daftar rekening bank yang aktif.</p>
+                            <p class="text-xs text-slate-400 italic">Belum ada daftar rekening bank yang aktif.</p>
                         @endforelse
                     </div>
                 </div>
 
-                <div id="guide-qris" class="hidden p-3.5 bg-indigo-50/70 rounded-xl border border-indigo-200 text-xs text-indigo-900 space-y-2.5">
+                <div id="guide-qris" class="{{ $defaultMethod === 'QRIS' ? '' : 'hidden' }} p-3 bg-blue-50/50 rounded-xl border border-blue-200 text-xs text-slate-800 space-y-2">
                     <p class="font-bold flex items-center gap-1.5">
                         <i class="fas fa-qrcode text-indigo-600"></i> Pembayaran QRIS Resmi RT 02
                     </p>
@@ -576,7 +684,7 @@
                     @endforelse
                 </div>
 
-                <div id="guide-cash" class="hidden p-3.5 bg-amber-50/70 rounded-xl border border-amber-200 text-xs text-amber-900 space-y-2">
+                <div id="guide-cash" class="{{ $defaultMethod === 'Cash' ? '' : 'hidden' }} p-3.5 bg-amber-50/70 rounded-xl border border-amber-200 text-xs text-amber-900 space-y-2">
                     <p class="font-bold flex items-center gap-1.5">
                         <i class="fas fa-hand-holding-dollar text-amber-600"></i> Pembayaran Tunai ke Pengurus / Bendahara RT
                     </p>
@@ -599,24 +707,18 @@
                         <span>Upload Bukti Transfer / Struk <span class="text-rose-600 font-bold">*</span></span>
                         <span class="text-[10px] text-rose-500 font-bold uppercase tracking-wider">Wajib Diunggah</span>
                     </label>
-                    <input type="file" name="proof_file" id="proof_file_input" accept="image/jpeg,image/png,image/jpg,image/webp" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 outline-none cursor-pointer">
+                    <input type="file" name="proof_file" id="proof_file_input" accept="image/jpeg,image/png,image/jpg,image/webp" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#1d54d8] file:text-white hover:file:bg-[#13389a] outline-none cursor-pointer">
                     
-                    <!-- Compression Status & Preview -->
-                    <div id="compression-preview-box" class="hidden mt-2 p-2.5 bg-emerald-50/80 border border-emerald-200 rounded-xl flex items-center gap-3">
-                        <img id="compression-thumb" src="" alt="Preview Bukti" class="w-12 h-12 rounded-lg object-cover border border-emerald-300 shrink-0 bg-white shadow-xs">
+                    <!-- Preview Bukti -->
+                    <div id="compression-preview-box" class="hidden mt-2 p-2.5 bg-blue-50/70 border border-blue-200 rounded-xl flex items-center gap-3">
+                        <img id="compression-thumb" src="" alt="Preview Bukti" class="w-12 h-12 rounded-lg object-cover border border-blue-200 shrink-0 bg-white shadow-xs">
                         <div class="space-y-0.5 min-w-0">
-                            <span class="text-[10px] font-black text-emerald-800 uppercase flex items-center gap-1">
-                                <i class="fas fa-bolt text-amber-500"></i> Otomatis Dikompresi
+                            <span class="text-[11px] font-bold text-[#13389a] flex items-center gap-1.5">
+                                <i class="fas fa-check-circle text-[#1d54d8]"></i> Foto bukti siap diunggah
                             </span>
-                            <p class="text-[11px] text-slate-600 font-medium" id="compression-stats">
-                                Menghitung ukuran...
-                            </p>
+                            <p class="hidden" id="compression-stats"></p>
                         </div>
                     </div>
-
-                    <p class="text-[10px] text-slate-400 mt-1 flex items-center gap-1">
-                        <i class="fas fa-info-circle text-slate-400"></i> Foto kamera HP berukuran besar akan otomatis dikompres agar hemat kuota & cepat terkirim.
-                    </p>
                 </div>
 
                 <!-- Catatan Tambahan -->
@@ -630,7 +732,7 @@
                     <button type="button" onclick="closePaymentModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider shadow-md shadow-emerald-600/25 transition-all flex items-center gap-2 active:scale-95">
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#1d54d8] hover:bg-[#13389a] text-white text-xs font-bold shadow-md shadow-blue-600/25 transition-all flex items-center gap-2 active:scale-95">
                         <i class="fas fa-paper-plane"></i> Kirim Konfirmasi
                     </button>
                 </div>
@@ -825,51 +927,89 @@
 
         function openReceiptModalFromData(el) {
             if (!el) return;
-            document.getElementById('rec-no').innerText = el.dataset.receiptNo || 'KWT-RT02-00001';
-            document.getElementById('rec-date').innerText = el.dataset.date || '-';
-            document.getElementById('rec-payer').innerText = el.dataset.payer || 'Warga RT 02';
-            document.getElementById('rec-house').innerText = el.dataset.house || '-';
-            document.getElementById('rec-title').innerText = el.dataset.title || 'Iuran RT';
-            document.getElementById('rec-period').innerText = el.dataset.period || '-';
-            document.getElementById('rec-method').innerText = el.dataset.method || 'Transfer';
-            document.getElementById('rec-amount').innerText = el.dataset.amount || 'Rp 0';
-            document.getElementById('rec-status').innerText = 'STATUS: ' + (el.dataset.status || 'LUNAS').toUpperCase();
-
-            document.getElementById('receipt-modal').classList.remove('hidden');
+            const pid = el.dataset.paymentId;
+            if (pid) {
+                showReceiptModal(pid);
+                return;
+            }
         }
 
         function showReceiptModal(paymentId) {
             if (!paymentId) return;
 
-            const url = "{{ url('/portal-warga/kuitansi') }}/" + paymentId;
+            Swal.fire({
+                title: 'Memuat Kuitansi Digital...',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
 
-            fetch(url)
-                .then(res => {
-                    if (!res.ok) {
-                        throw new Error('HTTP status ' + res.status);
-                    }
-                    return res.json();
-                })
+            fetch("{{ url('/portal-warga/kuitansi') }}/" + paymentId, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                }
+            })
+                .then(res => res.json())
                 .then(data => {
                     if (data && data.status === 'success') {
-                        document.getElementById('rec-no').innerText = data.receipt_no;
-                        document.getElementById('rec-date').innerText = data.payment_date;
-                        document.getElementById('rec-payer').innerText = data.payer_name;
-                        document.getElementById('rec-house').innerText = data.house_number;
-                        document.getElementById('rec-title').innerText = data.title;
-                        document.getElementById('rec-period').innerText = data.period_month;
-                        document.getElementById('rec-method').innerText = data.payment_method;
-                        document.getElementById('rec-amount').innerText = data.amount_formatted;
-                        document.getElementById('rec-status').innerText = 'STATUS: ' + data.status.toUpperCase();
+                        Swal.fire({
+                            title: '',
+                            html: `
+                                <div class="text-left font-sans select-text">
+                                    <div class="bg-gradient-to-br from-[#0c2368] via-[#13389a] to-[#1d54d8] -mx-4 -mt-4 sm:-mx-5 sm:-mt-5 px-4 py-3.5 rounded-t-2xl text-white mb-3.5">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <div class="flex items-center gap-2.5 min-w-0">
+                                                <img src="{{ asset('img/harvest_city.jpg') }}" alt="Harvest City" class="w-10 h-10 rounded-xl object-cover bg-white p-0.5 shadow-sm shrink-0">
+                                                <div class="min-w-0">
+                                                    <h4 class="font-bold text-sm leading-tight truncate">Kuitansi Resmi Kas RT</h4>
+                                                    <p class="text-[10.5px] text-blue-100/90 truncate">${data.rt_label || 'RT 02 / RW 09'} &bull; Cluster Orchid E</p>
+                                                </div>
+                                            </div>
+                                            <span class="px-2.5 py-0.5 bg-emerald-400/25 text-emerald-100 border border-emerald-300/40 text-[10px] font-bold rounded-full uppercase shrink-0">LUNAS</span>
+                                        </div>
+                                        <div class="mt-2.5 px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 flex items-center justify-between text-[10.5px]">
+                                            <span class="text-blue-100/80">No. Kuitansi</span>
+                                            <span class="font-mono font-bold text-white tracking-wide">${data.receipt_no}</span>
+                                        </div>
+                                    </div>
 
-                        document.getElementById('receipt-modal').classList.remove('hidden');
+                                    <div class="bg-slate-50 rounded-xl border border-slate-200/80 p-3 space-y-2 text-xs">
+                                        <div class="flex justify-between items-center gap-2"><span class="text-slate-500">Jenis Iuran</span><span class="font-bold text-slate-900 text-right">${data.title}</span></div>
+                                        <div class="flex justify-between items-center gap-2"><span class="text-slate-500">Periode</span><span class="font-bold text-slate-900">${data.period_month}</span></div>
+                                        <div class="flex justify-between items-center gap-2"><span class="text-slate-500">Warga Pembayar</span><span class="font-bold text-slate-900 text-right">${data.payer_name}</span></div>
+                                        <div class="flex justify-between items-center gap-2"><span class="text-slate-500">Rumah / Blok</span><span class="font-bold text-slate-900">${data.house_number}</span></div>
+                                        <div class="flex justify-between items-center gap-2"><span class="text-slate-500">Tanggal Bayar</span><span class="font-bold text-slate-900">${data.payment_date}</span></div>
+                                        <div class="flex justify-between items-center gap-2"><span class="text-slate-500">Metode Bayar</span><span class="font-bold text-slate-900">${data.payment_method}</span></div>
+                                        <div class="pt-2 border-t border-slate-200 flex justify-between items-center gap-2">
+                                            <span class="text-slate-500">Disetujui Oleh</span>
+                                            <span class="font-bold text-[#13389a] text-right">${data.verified_by} (${data.verified_role || 'Bendahara RT'})</span>
+                                        </div>
+                                        <div class="pt-2 border-t border-slate-200 flex justify-between items-center">
+                                            <span class="font-bold text-slate-700">Total Diterima</span>
+                                            <span class="font-black text-emerald-600 font-mono text-base">${data.amount_formatted}</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="mt-3.5 flex items-center gap-2">
+                                        <a href="{{ url('/portal-warga/kuitansi') }}/${paymentId}?print=1" target="_blank" class="flex-1 py-2.5 px-3 rounded-xl bg-[#1d54d8] hover:bg-[#13389a] active:scale-[0.98] text-white text-xs font-bold text-center flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer">
+                                            <i class="fas fa-print text-xs"></i> Cetak / Simpan PDF
+                                        </a>
+                                        <button type="button" onclick="Swal.close();" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer">
+                                            Tutup
+                                        </button>
+                                    </div>
+                                </div>
+                            `,
+                            showCloseButton: false,
+                            showConfirmButton: false,
+                            customClass: { popup: 'rounded-2xl shadow-2xl p-4 sm:p-5 border border-slate-200 bg-white max-w-md w-full' }
+                        });
                     } else {
-                        alert((data && data.error) ? data.error : 'Gagal memuat kuitansi.');
+                        Swal.fire('Gagal', 'Kuitansi tidak ditemukan.', 'error');
                     }
                 })
-                .catch(err => {
-                    console.error('Error fetching receipt:', err);
-                    alert('Gagal memuat kuitansi dari server.');
+                .catch(() => {
+                    Swal.fire('Error', 'Gagal memuat kuitansi dari server.', 'error');
                 });
         }
 
@@ -958,7 +1098,7 @@
                                 previewThumb.src = canvas.toDataURL('image/jpeg', 0.8);
                             }
                             if (statsEl) {
-                                statsEl.innerHTML = `<strong>${displayOrig}</strong> ➔ <strong class="text-emerald-700 font-mono">${displayComp}</strong> <span class="px-1.5 py-0.2 bg-emerald-100 text-emerald-800 rounded font-bold text-[9.5px]">Hemat ${savedPercent}%</span>`;
+                                statsEl.innerHTML = `<strong>${displayOrig}</strong> âž” <strong class="text-emerald-700 font-mono">${displayComp}</strong> <span class="px-1.5 py-0.2 bg-emerald-100 text-emerald-800 rounded font-bold text-[9.5px]">Hemat ${savedPercent}%</span>`;
                             }
                         }, 'image/jpeg', 0.78);
                     };
@@ -967,6 +1107,8 @@
                 reader.readAsDataURL(file);
             });
         }
+
+
     </script>
 
     <!-- Mobile Bottom Navigation Bar -->
@@ -1007,5 +1149,26 @@
             });
         </script>
     @endif
+    <style>
+        @keyframes targetPulseBorder {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(29, 84, 216, 0); }
+            50% { box-shadow: 0 0 0 4px rgba(29, 84, 216, 0.35); background-color: rgba(29, 84, 216, 0.05); }
+        }
+        .target-highlight-pulse { animation: targetPulseBorder 0.85s ease-in-out 3; }
+    </style>
+    <script>
+        (function() {
+            const hl = new URLSearchParams(window.location.search).get('highlight');
+            if (!hl) return;
+            const el = document.getElementById(hl);
+            if (el) {
+                setTimeout(() => {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    el.classList.add('target-highlight-pulse');
+                    setTimeout(() => el.classList.remove('target-highlight-pulse'), 2800);
+                }, 150);
+            }
+        })();
+    </script>
 </body>
 </html>

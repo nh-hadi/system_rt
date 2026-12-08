@@ -23,31 +23,6 @@ class DatabaseSeeder extends Seeder
                 'name'              => 'Super Administrator (Nurhadi)',
                 'password'          => Hash::make('superadminrt23'),
                 'role'              => 'Admin',
-                'status'            => 'Aktif',
-                'email_verified_at' => now(),
-            ]
-        );
-
-        // 2. Akun Pengurus RT
-        User::updateOrCreate(
-            ['email' => 'admin@rt-smart.id'],
-            [
-                'name'              => 'Pengurus RT 02',
-                'password'          => Hash::make('admin123'),
-                'role'              => 'Pengurus',
-                'status'            => 'Aktif',
-                'email_verified_at' => now(),
-            ]
-        );
-
-        // 3. Akun Warga Contoh
-        User::updateOrCreate(
-            ['email' => 'warga@rt-smart.id'],
-            [
-                'name'              => 'Bapak Budi Santoso (Warga RT 02)',
-                'password'          => Hash::make('warga123'),
-                'role'              => 'Warga',
-                'status'            => 'Aktif',
                 'email_verified_at' => now(),
             ]
         );

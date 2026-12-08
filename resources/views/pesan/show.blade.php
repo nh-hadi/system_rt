@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $message->subject }} - Pesan Sistem RT</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('img/harvest_city.jpg') }}">
 
     <!-- Google Fonts & Font Awesome -->
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -11,6 +12,7 @@
     
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { darkMode: 'class' };</script>
 
     <!-- Sidebar Custom CSS -->
     <link rel="stylesheet" href="{{ asset('css/sidebar.css') }}">
@@ -36,10 +38,10 @@
                         </a>
 
                         <div class="flex items-center gap-2">
-                            <form action="{{ route('pesan.destroy', $message->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus percakapan pesan ini?')">
+                            <form id="form-delete-message-{{ $message->id }}" action="{{ route('pesan.destroy', $message->id) }}" method="POST">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/30 text-rose-600 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 border border-rose-200 dark:border-rose-800/30">
+                                <button type="button" onclick="confirmDeleteMessage({{ $message->id }})" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/30 text-rose-600 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 border border-rose-200 dark:border-rose-800/30 cursor-pointer">
                                     <i class="fas fa-trash-can text-[11px]"></i> Hapus Pesan
                                 </button>
                             </form>
@@ -164,6 +166,34 @@
     </div>
     <!-- SweetAlert2 CDN -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function confirmDeleteMessage(id) {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: 'Hapus Pesan?',
+                    text: 'Apakah Anda yakin ingin menghapus percakapan pesan ini?',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#ef4444',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: '<i class="fas fa-trash"></i> Ya, Hapus',
+                    cancelButtonText: 'Batal',
+                    reverseButtons: true,
+                    customClass: { popup: 'rounded-2xl shadow-xl' }
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        const form = document.getElementById('form-delete-message-' + id);
+                        if (form) form.submit();
+                    }
+                });
+            } else {
+                if (confirm('Apakah Anda yakin ingin menghapus percakapan pesan ini?')) {
+                    const form = document.getElementById('form-delete-message-' + id);
+                    if (form) form.submit();
+                }
+            }
+        }
+    </script>
     @if(session('success') || session('error') || $errors->any())
         <script>
             document.addEventListener('DOMContentLoaded', function () {

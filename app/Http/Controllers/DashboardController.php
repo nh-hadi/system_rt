@@ -104,23 +104,20 @@ class DashboardController extends Controller
         $totalKkKontrak = KartuKeluarga::where('residence_status', 'Kontrak')->count();
 
         // Status Pembayaran Iuran
-        $totalActiveIurans = Iuran::where('status', 'Aktif')->count();
-        $totalLunasIuran = PembayaranIuran::where('status', 'Lunas')->count();
-        $totalPendingIuran = PembayaranIuran::where('status', 'Pending')->count();
+        // Status Pembayaran Iuran per Kartu Keluarga (Unik KK)
+        $lunasKkIds = PembayaranIuran::where('status', 'Lunas')->distinct()->pluck('kartu_keluarga_id')->filter()->toArray();
+        $pendingKkIds = PembayaranIuran::where('status', 'Pending')->distinct()->pluck('kartu_keluarga_id')->filter()->diff($lunasKkIds)->toArray();
 
-        if ($totalActiveIurans > 0 && $totalKk > 0) {
-            $totalExpectedPayments = $totalActiveIurans * $totalKk;
-            $totalBelumBayarIuran = max(0, $totalExpectedPayments - $totalLunasIuran - $totalPendingIuran);
-        } else {
-            $totalBelumBayarIuran = PembayaranIuran::where('status', 'Belum Lunas')->count();
-        }
+        $totalLunasIuran = count($lunasKkIds);
+        $totalPendingIuran = count($pendingKkIds);
+        $totalBelumBayarIuran = max(0, $totalKk - $totalLunasIuran - $totalPendingIuran);
 
         $totalAllIuranStatus = max(1, $totalLunasIuran + $totalPendingIuran + $totalBelumBayarIuran);
         $pctLunas = round(($totalLunasIuran / $totalAllIuranStatus) * 100);
         $pctPending = round(($totalPendingIuran / $totalAllIuranStatus) * 100);
         $pctBelum = round(($totalBelumBayarIuran / $totalAllIuranStatus) * 100);
 
-        $totalLunasKk = PembayaranIuran::where('status', 'Lunas')->distinct('kartu_keluarga_id')->count();
+        $totalLunasKk = $totalLunasIuran;
 
         // 12 Months Kas Trend Data (Optimized single aggregate query)
         $currentYear = (int) date('Y');

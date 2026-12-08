@@ -11,6 +11,7 @@
     
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { darkMode: 'class' };</script>
 
     <!-- Sidebar Custom CSS -->
     <link rel="stylesheet" href="{{ asset('css/sidebar.css') }}">

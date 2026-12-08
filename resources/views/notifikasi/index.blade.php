@@ -10,6 +10,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Pusat Notifikasi & Chat Audit RT - Sistem RT</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('img/harvest_city.jpg') }}">
 
     <!-- Google Fonts & Font Awesome -->
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=Outfit:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
@@ -140,12 +141,239 @@
                     
 
 
+                    @if(!$isPengurus)
+                        @php $defaultWargaTab = request()->query('tab') === 'chat' ? 'chat' : 'notifikasi'; @endphp
+                        <!-- WARGA: HEADER 2-TAB (NOTIFIKASI & CHAT PENGURUS) -->
+                        <div id="warga-notif-header" class="{{ $defaultWargaTab === 'chat' ? 'hidden ' : '' }}bg-gradient-to-br from-[#0c2368] via-[#13389a] to-[#1d54d8] px-3.5 pt-3 pb-3 md:rounded-2xl text-white shadow-sm shrink-0">
+                            <div class="flex items-center justify-between gap-2 mb-2.5">
+                                <div class="flex items-center gap-2">
+                                    <div class="w-8 h-8 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-xs">
+                                        <i class="fas fa-bell text-sky-200"></i>
+                                    </div>
+                                    <div>
+                                        <h1 class="text-sm font-bold leading-tight">Pusat Notifikasi & Chat</h1>
+                                        <p class="text-[10.5px] text-blue-100/85">Info pembayaran, pengumuman & chat pengurus RT</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="relative bg-white/15 p-1 rounded-full grid grid-cols-2">
+                                <div id="warga-notif-pill" class="absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] bg-white rounded-full shadow-sm transition-transform duration-300 ease-out pointer-events-none" style="transform: translateX({{ $defaultWargaTab === 'chat' ? '100%' : '0%' }});"></div>
+                                <button type="button" onclick="switchWargaNotifTab('notifikasi')" id="btn-warga-notif" class="relative z-10 py-1.5 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition-colors" style="color: {{ $defaultWargaTab === 'notifikasi' ? '#13389a' : 'rgba(255,255,255,0.92)' }};">
+                                    <i class="fas fa-bell text-[11px]"></i> Notifikasi
+                                    <span id="warga-notif-badge" class="{{ ($wargaNotifications ?? collect())->count() > 0 ? '' : 'hidden ' }}px-1.5 py-0.2 rounded-full text-[9px] bg-rose-500 text-white font-bold">{{ ($wargaNotifications ?? collect())->count() }}</span>
+                                </button>
+                                <button type="button" onclick="switchWargaNotifTab('chat')" id="btn-warga-chat" class="relative z-10 py-1.5 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition-colors" style="color: {{ $defaultWargaTab === 'chat' ? '#13389a' : 'rgba(255,255,255,0.92)' }};">
+                                    <i class="fas fa-comments text-[11px]"></i> Chat Pengurus
+                                    @if(($wargaUnreadChatCount ?? 0) > 0)
+                                        <span id="warga-chat-badge" class="px-1.5 py-0.2 rounded-full text-[9px] bg-rose-500 text-white font-bold">{{ $wargaUnreadChatCount }}</span>
+                                    @endif
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- PANEL 1: DAFTAR NOTIFIKASI WARGA -->
+                        <div id="warga-notif-panel" class="{{ $defaultWargaTab === 'chat' ? 'hidden' : 'flex' }} flex-1 flex-col overflow-y-auto px-2.5 py-3 md:px-0 space-y-2.5 pb-24 md:pb-4" style="overscroll-behavior-y: contain;">
+                            <div id="ptr-indicator" class="hidden items-center justify-center gap-2 py-2 text-[11px] font-bold text-[#1d54d8]">
+                                <i class="fas fa-arrows-rotate animate-spin"></i>
+                                <span id="ptr-text">Tarik untuk memuat ulang...</span>
+                            </div>
+                            @forelse($wargaNotifications ?? [] as $notif)
+                                @php
+                                    $cMap = [
+                                        'emerald' => ['bg' => 'bg-emerald-50', 'text' => 'text-emerald-600', 'badge' => 'bg-emerald-50 text-emerald-700'],
+                                        'rose' => ['bg' => 'bg-rose-50', 'text' => 'text-rose-600', 'badge' => 'bg-rose-50 text-rose-700'],
+                                        'amber' => ['bg' => 'bg-amber-50', 'text' => 'text-amber-600', 'badge' => 'bg-amber-50 text-amber-700'],
+                                        'indigo' => ['bg' => 'bg-indigo-50', 'text' => 'text-indigo-600', 'badge' => 'bg-indigo-50 text-indigo-700'],
+                                        'blue' => ['bg' => 'bg-blue-50', 'text' => 'text-[#1d54d8]', 'badge' => 'bg-blue-50 text-[#1d54d8]'],
+                                    ];
+                                    $clr = $cMap[$notif->color ?? 'blue'] ?? $cMap['blue'];
+                                @endphp
+                                @if(($notif->target_type ?? 'link') === 'chat')
+                                    <button type="button" data-notif-key="{{ $notif->notif_key ?? '' }}" onclick="markNotifRead('{{ $notif->notif_key ?? '' }}', this); switchWargaNotifTab('chat', {{ $notif->pembayaran_id ?? 'null' }})" class="warga-notif-item w-full text-left bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-3.5 flex items-start gap-3 hover:border-[#1d54d8]/50 active:scale-[0.99] transition-all">
+                                @else
+                                    <a href="{{ $notif->action_url ?? '#' }}" data-notif-key="{{ $notif->notif_key ?? '' }}" onclick="markNotifRead('{{ $notif->notif_key ?? '' }}', this)" class="warga-notif-item w-full text-left bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-3.5 flex items-start gap-3 hover:border-[#1d54d8]/50 active:scale-[0.99] transition-all">
+                                @endif
+                                    <div class="w-9 h-9 rounded-xl {{ $clr['bg'] }} {{ $clr['text'] }} flex items-center justify-center text-sm shrink-0 mt-0.5">
+                                        <i class="fas {{ $notif->icon ?? 'fa-bell' }}"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="flex items-center justify-between gap-2 mb-0.5">
+                                            <div class="flex items-center gap-1.5">
+                                                <span class="notif-unread-dot w-2 h-2 rounded-full bg-[#1d54d8] shrink-0"></span>
+                                                <span class="px-2 py-0.5 rounded-md text-[9.5px] font-bold {{ $clr['badge'] }}">{{ $notif->category ?? 'Info' }}</span>
+                                            </div>
+                                            <span class="text-[10px] text-slate-400 shrink-0">{{ $notif->time ? \Carbon\Carbon::parse($notif->time)->diffForHumans() : '' }}</span>
+                                        </div>
+                                        <h4 class="text-xs font-bold text-slate-900 dark:text-white leading-snug">{{ $notif->title }}</h4>
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed line-clamp-2">{{ $notif->message }}</p>
+                                    </div>
+                                    <span class="text-[11px] font-semibold text-[#1d54d8] self-center shrink-0">
+                                        {{ ($notif->target_type ?? 'link') === 'chat' ? 'Chat' : 'Buka' }} &gt;
+                                    </span>
+                                @if(($notif->target_type ?? 'link') === 'chat')
+                                    </button>
+                                @else
+                                    </a>
+                                @endif
+                            @empty
+                                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 p-8 text-center text-slate-400">
+                                    <i class="fas fa-bell-slash text-2xl mb-2 block text-slate-300"></i>
+                                    <p class="text-xs font-bold text-slate-700">Belum Ada Notifikasi</p>
+                                    <p class="text-[11px] mt-0.5">Peringatan pembayaran, pengumuman RT, dan status transaksi akan muncul di sini.</p>
+                                </div>
+                            @endforelse
+                        </div>
+
+                        <style>
+                            @keyframes notifPulseBorder {
+                                0%, 100% { box-shadow: 0 0 0 0 rgba(29, 84, 216, 0); border-color: rgba(29, 84, 216, 0.25); }
+                                50% { box-shadow: 0 0 0 4px rgba(29, 84, 216, 0.35); border-color: #1d54d8; }
+                            }
+                            .notif-highlight-pulse > div:nth-child(2) {
+                                border-radius: 1rem;
+                                animation: notifPulseBorder 0.85s ease-in-out 3;
+                            }
+                        </style>
+                        <script>
+                            const READ_NOTIF_STORAGE_KEY = 'warga_read_notifs_{{ Auth::id() }}';
+                            function getReadNotifs() {
+                                try { return JSON.parse(localStorage.getItem(READ_NOTIF_STORAGE_KEY) || '[]'); } catch { return []; }
+                            }
+                            function syncNotifBadgeUI() {
+                                const readSet = new Set(getReadNotifs());
+                                const items = document.querySelectorAll('.warga-notif-item');
+                                let unreadCount = 0;
+                                items.forEach(item => {
+                                    const key = item.dataset.notifKey;
+                                    const dot = item.querySelector('.notif-unread-dot');
+                                    if (key && readSet.has(key)) {
+                                        if (dot) dot.classList.add('hidden');
+                                        item.classList.remove('border-l-4', 'border-l-[#1d54d8]', 'bg-blue-50/30');
+                                    } else {
+                                        unreadCount++;
+                                        if (dot) dot.classList.remove('hidden');
+                                        item.classList.add('border-l-4', 'border-l-[#1d54d8]', 'bg-blue-50/30');
+                                    }
+                                });
+                                const badge = document.getElementById('warga-notif-badge');
+                                if (badge) {
+                                    badge.innerText = unreadCount;
+                                    if (unreadCount > 0) badge.classList.remove('hidden');
+                                    else badge.classList.add('hidden');
+                                }
+                            }
+                            function markNotifRead(key, el) {
+                                if (!key) return;
+                                const list = getReadNotifs();
+                                if (!list.includes(key)) {
+                                    list.push(key);
+                                    localStorage.setItem(READ_NOTIF_STORAGE_KEY, JSON.stringify(list));
+                                }
+                                syncNotifBadgeUI();
+                            }
+                            document.addEventListener('DOMContentLoaded', syncNotifBadgeUI);
+
+                            (function() {
+                                const panel = document.getElementById('warga-notif-panel');
+                                const ptr = document.getElementById('ptr-indicator');
+                                const ptrText = document.getElementById('ptr-text');
+                                if (!panel || !ptr) return;
+                                let startY = 0, pulling = false;
+                                panel.addEventListener('touchstart', e => {
+                                    if (panel.scrollTop <= 0) {
+                                        startY = e.touches[0].clientY;
+                                        pulling = true;
+                                    }
+                                }, { passive: true });
+                                panel.addEventListener('touchmove', e => {
+                                    if (!pulling) return;
+                                    const dy = e.touches[0].clientY - startY;
+                                    if (dy > 25 && panel.scrollTop <= 0) {
+                                        ptr.classList.remove('hidden');
+                                        ptr.classList.add('flex');
+                                        if (ptrText) ptrText.innerText = dy > 75 ? 'Lepas untuk refresh...' : 'Tarik ke bawah untuk refresh';
+                                    }
+                                }, { passive: true });
+                                panel.addEventListener('touchend', e => {
+                                    if (!pulling) return;
+                                    pulling = false;
+                                    const dy = e.changedTouches[0].clientY - startY;
+                                    if (dy > 75 && panel.scrollTop <= 0) {
+                                        if (ptrText) ptrText.innerText = 'Memuat ulang...';
+                                        window.location.reload();
+                                    } else {
+                                        ptr.classList.add('hidden');
+                                        ptr.classList.remove('flex');
+                                    }
+                                }, { passive: true });
+                            })();
+
+                            function switchWargaNotifTab(tab, targetPembayaranId = null) {
+                                const pill = document.getElementById('warga-notif-pill');
+                                const btnN = document.getElementById('btn-warga-notif');
+                                const btnC = document.getElementById('btn-warga-chat');
+                                const panelN = document.getElementById('warga-notif-panel');
+                                const panelC = document.getElementById('warga-chat-panel');
+                                const headerW = document.getElementById('warga-notif-header');
+                                if (tab === 'chat') {
+                                    if (headerW) headerW.classList.add('hidden');
+                                    if (pill) pill.style.transform = 'translateX(100%)';
+                                    if (btnC) btnC.style.color = '#13389a';
+                                    if (btnN) btnN.style.color = 'rgba(255,255,255,0.92)';
+                                    if (panelN) { panelN.classList.add('hidden'); panelN.classList.remove('flex'); }
+                                    if (panelC) { panelC.classList.remove('hidden'); panelC.classList.add('flex'); }
+                                    const chatBadge = document.getElementById('warga-chat-badge');
+                                    if (chatBadge && !chatBadge.classList.contains('hidden')) {
+                                        chatBadge.classList.add('hidden');
+                                        fetch('{{ route('notifikasi.mark-read') }}', {
+                                            method: 'POST',
+                                            headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' }
+                                        }).catch(() => {});
+                                    }
+                                    const stream = document.getElementById('chat-messages-container');
+                                    if (targetPembayaranId && stream) {
+                                        const matches = stream.querySelectorAll(`[data-pembayaran-id="${targetPembayaranId}"]`);
+                                        const target = matches.length ? matches[0] : null;
+                                        if (target) {
+                                            requestAnimationFrame(() => {
+                                                setTimeout(() => {
+                                                    const topPos = Math.max(0, target.offsetTop - stream.offsetTop - 60);
+                                                    stream.scrollTo({ top: topPos, behavior: 'smooth' });
+                                                    target.classList.remove('notif-highlight-pulse');
+                                                    void target.offsetWidth;
+                                                    target.classList.add('notif-highlight-pulse');
+                                                    setTimeout(() => target.classList.remove('notif-highlight-pulse'), 2800);
+                                                }, 80);
+                                            });
+                                            return;
+                                        }
+                                    }
+                                    if (stream) {
+                                        requestAnimationFrame(() => { stream.scrollTop = stream.scrollHeight; });
+                                    }
+                                } else {
+                                    if (headerW) headerW.classList.remove('hidden');
+                                    if (pill) pill.style.transform = 'translateX(0%)';
+                                    if (btnN) btnN.style.color = '#13389a';
+                                    if (btnC) btnC.style.color = 'rgba(255,255,255,0.92)';
+                                    if (panelC) { panelC.classList.add('hidden'); panelC.classList.remove('flex'); }
+                                    if (panelN) { panelN.classList.remove('hidden'); panelN.classList.add('flex'); }
+                                }
+                            }
+                        </script>
+                    @endif
+
                     <!-- ================= CHAT AUDIT WORKSPACE (FULLSCREEN 2-COLUMN GRID) ================= -->
-                    <div class="bg-white dark:bg-slate-900 md:rounded-2xl border-0 md:border border-slate-200 dark:border-slate-800 shadow-sm flex-1 flex flex-row overflow-hidden w-full h-full min-h-0">
+                    <div id="warga-chat-panel" class="{{ !$isPengurus && ($defaultWargaTab ?? 'notifikasi') !== 'chat' ? 'hidden' : 'flex' }} bg-white dark:bg-slate-900 md:rounded-2xl border-0 md:border border-slate-200 dark:border-slate-800 shadow-sm flex-1 flex-row overflow-hidden w-full h-full min-h-0">
                         
+                        @php
+                            $mobileShowChat = $isPengurus
+                                ? (request()->filled('user_id') || request()->filled('pembayaran_id'))
+                                : true;
+                        @endphp
                         @if($isPengurus)
                             <!-- ================= LEFT COLUMN: CHAT CHANNELS LIST (PENGURUS ONLY) ================= -->
-                            <div class="{{ $activeChannel ? 'hidden md:flex' : 'flex' }} w-full md:w-80 lg:w-96 border-r border-slate-200 dark:border-slate-800 flex-col bg-white dark:bg-[#111b21] shrink-0 h-full overflow-hidden">
+                            <div class="{{ $mobileShowChat ? 'hidden md:flex' : 'flex' }} w-full md:w-80 lg:w-96 border-r border-slate-200 dark:border-slate-800 flex-col bg-white dark:bg-[#111b21] shrink-0 h-full overflow-hidden">
                                 
                                 <!-- Search & Filter Toolbar -->
                                 <div class="p-3 border-b border-slate-200 dark:border-slate-800 space-y-2.5">
@@ -219,7 +447,7 @@
                                                     <i class="fas fa-home text-xs text-indigo-500"></i>
                                                     <span>{{ $channel->house_number }}</span>
                                                     @if($channel->kk?->rt_rw)
-                                                        <span class="text-slate-300 dark:text-slate-600">•</span>
+                                                        <span class="text-slate-300 dark:text-slate-600">â€¢</span>
                                                         <span>{{ $channel->kk->rt_rw }}</span>
                                                     @endif
                                                 </p>
@@ -269,7 +497,7 @@
                         @endif
 
                         <!-- ================= RIGHT COLUMN: CHAT STREAM & AUDIT TRAIL ================= -->
-                        <div class="{{ ($activeChannel || !$isPengurus) ? 'flex' : 'hidden md:flex' }} flex-1 flex-col bg-white dark:bg-slate-900 min-w-0 h-full overflow-hidden">
+                        <div class="{{ $mobileShowChat ? 'flex' : 'hidden md:flex' }} flex-1 flex-col bg-white dark:bg-slate-900 min-w-0 h-full overflow-hidden">
                             
                             @if($isPengurus && !$activeChannel)
                                 <!-- Empty state if no channel is selected -->
@@ -284,8 +512,8 @@
                                 @php
                                     $chatPartnerName = $isPengurus ? $activeChannel->user->name : 'Pengurus & Bendahara RT 02 / RW 09';
                                     $chatPartnerSubtitle = $isPengurus 
-                                        ? ('Rumah ' . $activeChannel->house_number . ($activeChannel->warga?->phone ? ' • ' . $activeChannel->warga->phone : ($activeChannel->user->phone ? ' • ' . $activeChannel->user->phone : '')))
-                                        : ('Sekretariat RT • Hotline Pengurus' . ($pengurusContact ? ' (' . $pengurusContact->name . ')' : ''));
+                                        ? ('Rumah ' . $activeChannel->house_number . ($activeChannel->warga?->phone ? ' â€¢ ' . $activeChannel->warga->phone : ($activeChannel->user->phone ? ' â€¢ ' . $activeChannel->user->phone : '')))
+                                        : ('Sekretariat RT â€¢ Hotline Pengurus' . ($pengurusContact ? ' (' . $pengurusContact->name . ')' : ''));
                                     $chatPartnerPhone = $isPengurus ? ($activeChannel->warga?->phone ?: $activeChannel->user->phone) : ($pengurusContact?->phone);
                                     $chatPartnerWa = $isPengurus ? ($activeChannel->warga?->wa_number ?: $activeChannel->user->wa_number) : ($pengurusWa ?? null);
                                 @endphp
@@ -299,44 +527,44 @@
                                                 <i class="fas fa-arrow-left text-sm"></i>
                                             </a>
                                         @else
-                                            <a href="{{ route('dashboard') }}" class="md:hidden w-8 h-8 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 shrink-0 transition-colors" title="Kembali ke Dashboard">
+                                            <button type="button" onclick="switchWargaNotifTab('notifikasi')" class="w-8 h-8 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 shrink-0 transition-colors" title="Kembali ke Notifikasi">
                                                 <i class="fas fa-arrow-left text-sm"></i>
-                                            </a>
+                                            </button>
                                         @endif
 
                                         <!-- Avatar -->
                                         <div class="relative shrink-0">
                                             @if($isPengurus && $activeChannel->warga?->photo)
-                                                <img src="{{ asset('storage/' . $activeChannel->warga->photo) }}" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full object-cover border border-slate-200 dark:border-slate-700 shadow-2xs" alt="{{ $chatPartnerName }}">
+                                                <img src="{{ asset('storage/' . $activeChannel->warga->photo) }}" class="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover border border-slate-200 dark:border-slate-700 shadow-2xs" alt="{{ $chatPartnerName }}">
                                             @else
-                                                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full {{ $isPengurus ? 'bg-[#2a2185] text-white' : 'bg-emerald-600 text-white' }} flex items-center justify-center font-bold text-sm sm:text-base shadow-xs shrink-0">
+                                                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-full {{ $isPengurus ? 'bg-[#2a2185] text-white' : 'bg-emerald-600 text-white' }} flex items-center justify-center font-bold text-xs sm:text-sm shadow-xs shrink-0">
                                                     <i class="fas {{ $isPengurus ? 'fa-user' : 'fa-building-columns' }}"></i>
                                                 </div>
                                             @endif
-                                            <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-[#202c33]"></span>
+                                            <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-[#202c33]"></span>
                                         </div>
 
                                         <!-- Contact Info -->
                                         <div class="min-w-0">
-                                            <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate font-heading flex items-center gap-1.5">
+                                            <h3 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate font-heading flex items-center gap-1.5">
                                                 <span class="truncate">{{ $chatPartnerName }}</span>
                                                 @if($isPengurus && ($activeChannel->is_pending_user ?? false))
-                                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-400 text-slate-950 shrink-0 animate-pulse">
+                                                    <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-amber-400 text-slate-950 shrink-0 animate-pulse">
                                                         Akun Baru
                                                     </span>
                                                 @elseif($isPengurus && $activeChannel->pending_iuran_count > 0)
-                                                    <span class="px-2 py-0.5 rounded-full text-xs font-black uppercase bg-amber-400 text-slate-950 shrink-0 animate-pulse">
+                                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-400 text-slate-950 shrink-0 animate-pulse">
                                                         {{ $activeChannel->pending_iuran_count }} Pending
                                                     </span>
                                                 @endif
                                             </h3>
-                                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 truncate flex items-center gap-1">
+                                            <p class="text-[10.5px] sm:text-xs text-slate-500 dark:text-slate-400 truncate flex items-center gap-1">
                                                 @if($isPengurus && ($activeChannel->is_pending_user ?? false))
                                                     <span class="text-amber-500 dark:text-amber-400 font-semibold">Menunggu Konfirmasi</span>
                                                 @else
                                                     <span class="text-emerald-600 dark:text-emerald-400 font-medium">Online</span>
                                                 @endif
-                                                <span class="text-slate-300 dark:text-slate-600">•</span>
+                                                <span class="text-slate-300 dark:text-slate-600">â€¢</span>
                                                 <span class="truncate">{{ $chatPartnerSubtitle }}</span>
                                             </p>
                                         </div>
@@ -344,45 +572,38 @@
 
                                     <!-- Header Quick Actions -->
                                     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                                        @if($isPengurus && ($activeChannel->is_pending_user ?? false))
-                                            <button type="button" onclick="openDetailAkunModal()" class="px-2.5 sm:px-3 py-1.5 sm:py-2 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 rounded-lg text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center gap-1.5 border border-indigo-200 dark:border-indigo-800 transition-all cursor-pointer shadow-2xs" title="Lihat Data Lengkap Pendaftaran">
-                                                <i class="fas fa-id-card-clip text-indigo-600 dark:text-indigo-400"></i>
-                                                <span class="hidden sm:inline">Data Lengkap</span>
-                                            </button>
-                                            <button type="button" onclick="openKonfirmasiAkunModal()" class="px-2.5 sm:px-3 py-1.5 sm:py-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-lg text-xs sm:text-sm font-black uppercase tracking-wider flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer" title="Konfirmasi & Setujui Akun Warga Ini">
-                                                <i class="fas fa-user-check text-white"></i>
-                                                <span class="hidden xs:inline">Konfirmasi Akun</span>
+                                        @if($isPengurus)
+                                            @if($activeChannel->is_pending_user ?? false)
+                                                <button type="button" onclick="openDetailAkunModal()" class="px-2.5 sm:px-3 py-1.5 sm:py-2 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 rounded-lg text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center gap-1.5 border border-indigo-200 dark:border-indigo-800 transition-all cursor-pointer shadow-2xs" title="Lihat Data Lengkap Pendaftaran">
+                                                    <i class="fas fa-id-card-clip text-indigo-600 dark:text-indigo-400"></i>
+                                                    <span class="hidden sm:inline">Data Lengkap</span>
+                                                </button>
+                                                <button type="button" onclick="openKonfirmasiAkunModal()" class="px-2.5 sm:px-3 py-1.5 sm:py-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-lg text-xs sm:text-sm font-black uppercase tracking-wider flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer" title="Konfirmasi & Setujui Akun Warga Ini">
+                                                    <i class="fas fa-user-check text-white"></i>
+                                                    <span class="hidden xs:inline">Konfirmasi Akun</span>
+                                                </button>
+                                            @endif
+
+                                            @if($chatPartnerWa)
+                                                <a href="https://wa.me/{{ $chatPartnerWa }}" target="_blank" class="w-9 h-9 sm:w-auto sm:px-3 sm:py-2 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white rounded-full sm:rounded-lg text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-2xs transition-all" title="Buka di WhatsApp Resmi">
+                                                    <i class="fab fa-whatsapp text-sm"></i>
+                                                    <span class="hidden sm:inline">WhatsApp</span>
+                                                </a>
+                                            @endif
+
+                                            @if($activeChannel->warga?->kartu_keluarga_id)
+                                                <a href="{{ route('warga.show', $activeChannel->warga->kartu_keluarga_id) }}" class="w-9 h-9 sm:w-auto sm:px-3 sm:py-2 bg-white dark:bg-slate-800 hover:bg-slate-100 text-slate-700 dark:text-slate-300 rounded-full sm:rounded-lg text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 border border-slate-200 dark:border-slate-700 transition-all" title="Lihat Kartu Keluarga">
+                                                    <i class="fas fa-id-card text-xs sm:text-sm text-indigo-500"></i>
+                                                    <span class="hidden sm:inline">Data KK</span>
+                                                </a>
+                                            @endif
+
+                                            <button type="button" onclick="refreshMessages()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-indigo-600 flex items-center justify-center text-xs sm:text-sm transition-colors border border-slate-200 dark:border-slate-700 cursor-pointer" title="Muat Ulang Pesan">
+                                                <i class="fas fa-arrows-rotate" id="refresh-icon"></i>
                                             </button>
                                         @endif
 
-                                        @if($chatPartnerWa)
-                                            <a href="https://wa.me/{{ $chatPartnerWa }}" target="_blank" class="w-9 h-9 sm:w-auto sm:px-3 sm:py-2 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white rounded-full sm:rounded-lg text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-2xs transition-all" title="Buka di WhatsApp Resmi">
-                                                <i class="fab fa-whatsapp text-sm"></i>
-                                                <span class="hidden sm:inline">WhatsApp</span>
-                                            </a>
-                                        @endif
-
-                                        @if($isPengurus && $activeChannel->warga?->kartu_keluarga_id)
-                                            <a href="{{ route('warga.show', $activeChannel->warga->kartu_keluarga_id) }}" class="w-9 h-9 sm:w-auto sm:px-3 sm:py-2 bg-white dark:bg-slate-800 hover:bg-slate-100 text-slate-700 dark:text-slate-300 rounded-full sm:rounded-lg text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 border border-slate-200 dark:border-slate-700 transition-all" title="Lihat Kartu Keluarga">
-                                                <i class="fas fa-id-card text-xs sm:text-sm text-indigo-500"></i>
-                                                <span class="hidden sm:inline">Data KK</span>
-                                            </a>
-                                        @elseif(!$isPengurus)
-                                            <button type="button" onclick="openBayarIuranModal()" class="px-2.5 sm:px-3 py-2 bg-[#1e176b] hover:bg-[#2a2185] active:scale-95 text-white rounded-lg text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center gap-1 shadow-2xs transition-all cursor-pointer" title="Kirim Bukti Pembayaran Iuran">
-                                                <i class="fas fa-plus-circle text-xs sm:text-sm text-amber-300"></i>
-                                                <span class="hidden xs:inline">Setor Iuran</span>
-                                            </button>
-                                            <a href="{{ route('portal-warga.tagihan') }}" class="w-9 h-9 sm:w-auto sm:px-2.5 sm:py-2 bg-white dark:bg-slate-800 hover:bg-slate-100 text-slate-700 dark:text-slate-300 rounded-full sm:rounded-lg text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-1 border border-slate-200 dark:border-slate-700 transition-all" title="Daftar Tagihan Iuran">
-                                                <i class="fas fa-receipt text-xs sm:text-sm text-emerald-500"></i>
-                                                <span class="hidden sm:inline">Tagihan</span>
-                                            </a>
-                                        @endif
-
-                                        <button type="button" onclick="refreshMessages()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-indigo-600 flex items-center justify-center text-xs sm:text-sm transition-colors border border-slate-200 dark:border-slate-700 cursor-pointer" title="Muat Ulang Pesan">
-                                            <i class="fas fa-arrows-rotate" id="refresh-icon"></i>
-                                        </button>
-
-                                        <button type="button" onclick="confirmClearChat()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 flex items-center justify-center text-xs sm:text-sm transition-colors border border-slate-200 dark:border-slate-700 cursor-pointer" title="Hapus Riwayat Chat">
+                                        <button type="button" onclick="confirmClearChat()" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 flex items-center justify-center text-xs transition-colors border border-slate-200 dark:border-slate-700 cursor-pointer" title="Hapus Riwayat Chat">
                                             <i class="fas fa-trash-can"></i>
                                         </button>
                                     </div>
@@ -392,56 +613,77 @@
                                 <div id="chat-messages-container" class="flex-1 p-3 sm:p-4 overflow-y-auto space-y-3 chat-scroll wa-chat-bg">
                                     
                                     @if($isPengurus && ($activeChannel->is_pending_user ?? false))
-                                        <!-- Card Notifikasi Akun Baru Pendaftar -->
-                                        <div class="p-4 sm:p-5 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-slate-900 dark:to-slate-800 rounded-2xl border-2 border-amber-300 dark:border-amber-600/60 shadow-md max-w-xl mx-auto space-y-3">
-                                            <div class="flex items-start justify-between gap-3">
-                                                <div class="flex items-center gap-2.5">
-                                                    <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black text-lg shrink-0 shadow-sm">
+                                        <!-- Card Notifikasi Akun Baru Pendaftar (Ultra Clean Luxury Layout) -->
+                                        <div class="rounded-2xl border border-amber-300/80 dark:border-amber-500/30 bg-white dark:bg-slate-900 shadow-md max-w-xl mx-auto overflow-hidden">
+                                            <!-- Top Header Bar -->
+                                            <div class="p-3.5 sm:p-4 bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-transparent border-b border-amber-200/70 dark:border-slate-800 flex items-center justify-between gap-3">
+                                                <div class="flex items-center gap-3">
+                                                    <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black text-base shrink-0 shadow-sm">
                                                         <i class="fas fa-user-clock"></i>
                                                     </div>
                                                     <div>
-                                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-200 text-amber-900 tracking-wider">Pendaftaran Warga Baru</span>
+                                                        <div class="flex items-center gap-1.5">
+                                                            <span class="px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase tracking-wider bg-amber-500 text-slate-950">Warga Baru</span>
+                                                            <span class="text-[11px] text-slate-500 font-medium">{{ $activeChannel->user->created_at?->diffForHumans() ?? 'Baru saja' }}</span>
+                                                        </div>
                                                         <h4 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white mt-0.5">{{ $activeChannel->user->name }}</h4>
                                                     </div>
                                                 </div>
-                                                <span class="text-[11px] text-slate-500 font-medium whitespace-nowrap">{{ $activeChannel->user->created_at?->diffForHumans() ?? 'Baru saja' }}</span>
+                                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800 shrink-0">
+                                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                                                    Pending
+                                                </span>
                                             </div>
 
-                                            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                                                Warga ini baru mendaftar mandiri di aplikasi dan statusnya masih <b class="text-amber-600 dark:text-amber-400">Pending</b>. Obrolan chat akan aktif setelah pengurus memeriksa data dan mengonfirmasi akun warga ini.
-                                            </p>
+                                            <div class="p-3.5 sm:p-4 space-y-3">
+                                                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                                                    Warga ini baru mendaftar mandiri. Obrolan chat akan aktif setelah pengurus memeriksa data dan mengonfirmasi aktivasi akun.
+                                                </p>
 
-                                            <!-- Ringkasan Singkat -->
-                                            <div class="grid grid-cols-2 gap-2 text-xs bg-white/80 dark:bg-slate-950/50 p-3 rounded-xl border border-amber-200/70 dark:border-slate-700">
-                                                <div>
-                                                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">NIK:</span>
-                                                    <span class="font-bold text-slate-800 dark:text-slate-100 font-mono">{{ $activeChannel->user->nik ?? '-' }}</span>
+                                                <!-- Detail Grid 2 Kolom -->
+                                                <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+                                                    <div>
+                                                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">NIK KTP:</span>
+                                                        <span class="font-bold text-slate-800 dark:text-slate-100 font-mono">{{ $activeChannel->user->nik ?? '-' }}</span>
+                                                    </div>
+                                                    <div>
+                                                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Rumah / Blok:</span>
+                                                        <span class="font-bold text-slate-800 dark:text-slate-100 truncate block">{{ $activeChannel->user?->formatted_domisili ?? ($activeChannel->user?->house_number ?? '-') }}</span>
+                                                    </div>
+                                                    <div>
+                                                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">No. WhatsApp:</span>
+                                                        @if(!empty($activeChannel->user->phone))
+                                                            @php
+                                                                $bannerWa = preg_replace('/\D/', '', $activeChannel->user->phone);
+                                                                if (str_starts_with($bannerWa, '0')) $bannerWa = '62' . substr($bannerWa, 1);
+                                                                elseif (str_starts_with($bannerWa, '8')) $bannerWa = '62' . $bannerWa;
+                                                            @endphp
+                                                            <a href="https://wa.me/{{ $bannerWa }}" target="_blank" class="inline-flex items-center gap-1 font-bold text-emerald-600 dark:text-emerald-400 font-mono hover:underline group" title="Chat WhatsApp">
+                                                                <i class="fab fa-whatsapp text-emerald-500 group-hover:scale-110 transition-transform"></i>
+                                                                <span>{{ $activeChannel->user->phone }}</span>
+                                                            </a>
+                                                        @else
+                                                            <span class="font-bold text-slate-400 font-mono">-</span>
+                                                        @endif
+                                                    </div>
+                                                    <div>
+                                                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Email:</span>
+                                                        <span class="font-medium text-slate-700 dark:text-slate-300 truncate block">{{ $activeChannel->user->email ?? '-' }}</span>
+                                                    </div>
                                                 </div>
-                                                <div>
-                                                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">No. Rumah / Blok:</span>
-                                                    <span class="font-bold text-slate-800 dark:text-slate-100">{{ $activeChannel->user?->formatted_domisili ?? ($activeChannel->user?->house_number ?? '-') }}</span>
-                                                </div>
-                                                <div>
-                                                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">No. HP / WA:</span>
-                                                    <span class="font-bold text-emerald-600 dark:text-emerald-400 font-mono">{{ $activeChannel->user->phone ?? '-' }}</span>
-                                                </div>
-                                                <div>
-                                                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Email:</span>
-                                                    <span class="font-medium text-slate-700 dark:text-slate-300 truncate block">{{ $activeChannel->user->email ?? '-' }}</span>
-                                                </div>
-                                            </div>
 
-                                            <!-- Tombol Aksi -->
-                                            <div class="flex flex-wrap items-center gap-2 pt-1">
-                                                <button type="button" onclick="openDetailAkunModal()" class="flex-1 py-2 px-3 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 text-indigo-700 dark:text-indigo-300 text-xs font-bold uppercase tracking-wider border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs">
-                                                    <i class="fas fa-eye text-xs"></i> Lihat Data Lengkap
-                                                </button>
-                                                <button type="button" onclick="openKonfirmasiAkunModal()" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer shadow-sm">
-                                                    <i class="fas fa-check-circle text-xs"></i> Konfirmasi Akun
-                                                </button>
-                                                <button type="button" onclick="openTolakAkunModal()" class="py-2 px-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-700 dark:text-rose-300 text-xs font-bold uppercase tracking-wider border border-rose-200 dark:border-rose-900/60 flex items-center justify-center gap-1 cursor-pointer">
-                                                    <i class="fas fa-ban text-xs"></i> Tolak
-                                                </button>
+                                                <!-- Action Buttons Toolbar -->
+                                                <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                                                    <button type="button" onclick="openDetailAkunModal()" class="flex-1 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-indigo-700 dark:text-indigo-300 text-xs font-bold uppercase tracking-wider border border-slate-200/80 dark:border-slate-700 flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+                                                        <i class="fas fa-id-card text-xs"></i> Data Lengkap
+                                                    </button>
+                                                    <button type="button" onclick="openKonfirmasiAkunModal()" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer shadow-sm transition-all">
+                                                        <i class="fas fa-check-circle text-xs"></i> Konfirmasi Akun
+                                                    </button>
+                                                    <button type="button" onclick="openTolakAkunModal()" class="py-2 px-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-700 dark:text-rose-300 text-xs font-bold uppercase tracking-wider border border-rose-200 dark:border-rose-900/60 flex items-center justify-center gap-1 cursor-pointer transition-all">
+                                                        <i class="fas fa-ban text-xs"></i> Tolak
+                                                    </button>
+                                                </div>
                                             </div>
                                         </div>
                                     @endif
@@ -465,11 +707,14 @@
                                         @endphp
 
                                         <!-- Message Wrapper -->
-                                        <div class="flex flex-col {{ $isSelf ? 'items-end' : 'items-start' }} space-y-1 message-bubble-item" data-id="{{ $msg->id }}">
+                                        <div class="flex flex-col {{ $isSelf ? 'items-end' : 'items-start' }} space-y-1 message-bubble-item" data-id="{{ $msg->id }}" data-pembayaran-id="{{ $msg->pembayaran_iuran_id }}">
                                             <div class="flex items-center gap-2 px-1 text-xs text-slate-400 font-semibold">
                                                 <span>{{ $msg->sender?->name ?? 'Pengurus RT' }}</span>
-                                                <span>•</span>
+                                                <span>â€¢</span>
                                                 <span>{{ $msg->created_at->format('d M, H:i') }}</span>
+                                                @if(!$isSelf && !$msg->is_read)
+                                                    <span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-rose-500 text-white">Baru</span>
+                                                @endif
                                             </div>
 
                                             <!-- CARD TYPE 1: SETORAN BUKTI PEMBAYARAN IURAN -->
@@ -558,20 +803,20 @@
                                                                 <span class="text-xs text-slate-500 font-mono">{{ $pembayaran->payment_date }}</span>
                                                             </div>
                                                         @elseif($pembayaran && $pembayaran->status === 'Lunas')
-                                                            <button type="button" onclick="openKuitansiModal({{ $pembayaran->id }})" class="w-full py-2.5 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 rounded-xl text-xs sm:text-sm font-black uppercase tracking-wider border border-indigo-200 dark:border-indigo-800 transition-all flex items-center justify-center gap-1.5 cursor-pointer">
-                                                                <i class="fas fa-receipt text-xs sm:text-sm"></i> Lihat Kuitansi Digital Resmi
-                                                            </button>
+                                                            <div class="w-full py-2 px-3 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-700 dark:text-emerald-300 flex items-center justify-between gap-2">
+                                                                <span class="flex items-center gap-1.5 font-bold">
+                                                                    <i class="fas fa-circle-check text-emerald-500"></i> Pembayaran Dikonfirmasi
+                                                                </span>
+                                                                <button type="button" onclick="openKuitansiModal({{ $pembayaran->id }})" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer">
+                                                                    <i class="fas fa-receipt"></i> Kuitansi
+                                                                </button>
+                                                            </div>
                                                         @elseif($pembayaran && $pembayaran->status === 'Ditolak')
                                                             <div class="w-full space-y-2">
                                                                 <div class="p-3 bg-rose-50 dark:bg-rose-950/40 rounded-xl border border-rose-200 dark:border-rose-800 text-xs sm:text-sm text-rose-700 dark:text-rose-300">
                                                                     <span class="font-bold block uppercase text-xs">Alasan Penolakan:</span>
                                                                     <p class="mt-0.5">{{ $pembayaran->rejection_reason ?: 'Bukti transfer tidak valid atau dana belum masuk.' }}</p>
                                                                 </div>
-                                                                @if(!$isPengurus)
-                                                                    <button type="button" onclick="openBayarIuranModal()" class="w-full py-2 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white rounded-xl text-xs sm:text-sm font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer">
-                                                                        <i class="fas fa-rotate-right text-xs"></i> Unggah Ulang Bukti Transfer
-                                                                    </button>
-                                                                @endif
                                                             </div>
                                                         @endif
                                                     </div>
@@ -585,15 +830,15 @@
                                                         <span class="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs shrink-0">
                                                             <i class="fas fa-check"></i>
                                                         </span>
-                                                        <span>Pembayaran Telah Dikonfirmasi Lunas</span>
+                                                        <span>Pembayaran Anda Sudah Dikonfirmasi</span>
                                                     </div>
                                                     <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed font-medium">
                                                         {{ $msg->body }}
                                                     </p>
                                                     @if($msg->pembayaran_iuran_id)
-                                                        <div class="pt-2 border-t border-emerald-200 dark:border-emerald-800 flex justify-end">
-                                                            <button type="button" onclick="openKuitansiModal({{ $msg->pembayaran_iuran_id }})" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs sm:text-sm font-black uppercase tracking-wider shadow-2xs transition-all flex items-center gap-1 cursor-pointer">
-                                                                <i class="fas fa-receipt text-xs"></i> Buka Kuitansi
+                                                        <div class="pt-2 border-t border-emerald-200 dark:border-emerald-800">
+                                                            <button type="button" onclick="openKuitansiModal({{ $msg->pembayaran_iuran_id }})" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-xl text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                                                                <i class="fas fa-receipt text-xs"></i> Lihat Kuitansi Resmi
                                                             </button>
                                                         </div>
                                                     @endif
@@ -615,14 +860,21 @@
 
                                             <!-- CARD TYPE 4: NORMAL TEXT / CONVERSATION BUBBLE (WHATSAPP STYLE) -->
                                             @else
-                                                <div class="max-w-[85%] sm:max-w-md rounded-2xl px-4 py-2.5 shadow-xs {{ $isSelf ? 'bg-[#d9fdd3] dark:bg-[#005c4b] text-[#111b21] dark:text-[#e9edef] rounded-tr-xs' : 'bg-white dark:bg-[#202c33] text-[#111b21] dark:text-[#e9edef] rounded-tl-xs border border-slate-200/60 dark:border-transparent' }}">
-                                                    <p class="text-sm sm:text-base leading-relaxed whitespace-pre-line break-words">{{ $msg->body }}</p>
+                                                <div class="max-w-[82%] sm:max-w-md rounded-2xl px-3 py-1.5 sm:px-3.5 sm:py-2 shadow-xs {{ $isSelf ? 'bg-[#d9fdd3] dark:bg-[#005c4b] text-[#111b21] dark:text-[#e9edef] rounded-tr-xs' : 'bg-white dark:bg-[#202c33] text-[#111b21] dark:text-[#e9edef] rounded-tl-xs border border-slate-200/60 dark:border-transparent' }}">
+                                                    <p class="text-xs sm:text-sm leading-snug whitespace-pre-line break-words">{{ $msg->body }}</p>
                                                     @if($msg->attachment)
-                                                        <div class="mt-2 rounded-xl overflow-hidden border border-black/10 dark:border-white/10 cursor-pointer" onclick="showLightbox('{{ asset('storage/' . $msg->attachment) }}', 'Lampiran Pesan')">
-                                                            <img src="{{ asset('storage/' . $msg->attachment) }}" class="w-full max-h-56 object-cover" alt="Lampiran">
+                                                        <div class="mt-1.5 rounded-xl overflow-hidden border border-black/10 dark:border-white/10 cursor-pointer" onclick="showLightbox('{{ asset('storage/' . $msg->attachment) }}', 'Lampiran Pesan')">
+                                                            <img src="{{ asset('storage/' . $msg->attachment) }}" class="w-full max-h-44 object-cover" alt="Lampiran">
                                                         </div>
                                                     @endif
-                                                    <div class="flex items-center justify-end gap-1 mt-1 text-xs {{ $isSelf ? 'text-slate-500 dark:text-emerald-200' : 'text-slate-400 dark:text-slate-400' }}">
+                                                    @if($isPengurus && !empty($meta['surat_id']))
+                                                        <div class="mt-2 pt-2 border-t border-slate-200/70">
+                                                            <a href="{{ route('surat.index', ['detail' => $meta['surat_id']]) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1d54d8] hover:bg-[#13389a] text-white rounded-xl text-[11px] font-bold shadow-xs transition-all">
+                                                                <i class="fas fa-file-signature"></i> Lihat &amp; Konfirmasi Surat
+                                                            </a>
+                                                        </div>
+                                                    @endif
+                                                    <div class="flex items-center justify-end gap-1 mt-0.5 text-[10px] {{ $isSelf ? 'text-slate-500 dark:text-emerald-200' : 'text-slate-400 dark:text-slate-400' }}">
                                                         <span>{{ $msg->created_at->format('H:i') }}</span>
                                                         @if($isSelf)
                                                             <i class="fas fa-check-double text-[10px] text-sky-500"></i>
@@ -653,7 +905,7 @@
                                                 </div>
                                                 <div>
                                                     <h4 class="text-xs sm:text-sm font-bold text-amber-950 dark:text-amber-200">
-                                                        Chat Terkunci — Akun Baru Belum Dikonfirmasi
+                                                        Chat Terkunci â€” Akun Baru Belum Dikonfirmasi
                                                     </h4>
                                                     <p class="text-[11px] sm:text-xs text-amber-800 dark:text-amber-300">
                                                         Periksa data lengkap warga pendaftar lalu klik <b>Konfirmasi Akun</b> untuk membuka akses chat dan mengaktifkan warga.
@@ -674,30 +926,30 @@
                                     <div class="chat-bottom-input-bar px-2.5 pt-2 border-t border-slate-200 dark:border-slate-800 bg-[#f0f2f5] dark:bg-[#202c33] shrink-0 space-y-2">
                                         
                                         <!-- Quick Reply Chips -->
-                                        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs pb-0.5">
-                                            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-0.5">Balas Cepat:</span>
+                                        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] pb-0.5">
+                                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-0.5">Balas:</span>
                                             @if($isPengurus)
                                                 <button type="button" onclick="fillInput('Iuran sudah diverifikasi dan masuk kas RT, terima kasih pak!')" class="px-3 py-1.5 bg-white dark:bg-[#2a3942] hover:bg-emerald-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-full text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 border border-slate-200/80 dark:border-slate-700">
-                                                    ✓ Iuran diterima
+                                                    âœ“ Iuran diterima
                                                 </button>
                                                 <button type="button" onclick="fillInput('Bukti transfer tidak terbaca jelas, mohon kirimkan ulang foto struk yang terang ya.')" class="px-3 py-1.5 bg-white dark:bg-[#2a3942] hover:bg-indigo-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-full text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 border border-slate-200/80 dark:border-slate-700">
-                                                    📷 Minta struk ulang
+                                                    ðŸ“· Minta struk ulang
                                                 </button>
                                                 <button type="button" onclick="fillInput('Mohon dicek kembali, dana transfer belum masuk ke rekening kas RT.')" class="px-3 py-1.5 bg-white dark:bg-[#2a3942] hover:bg-indigo-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-full text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 border border-slate-200/80 dark:border-slate-700">
-                                                    ⚠️ Dana belum masuk
+                                                    âš ï¸ Dana belum masuk
                                                 </button>
                                             @else
                                                 <button type="button" onclick="fillInput('Selamat siang pak bendahara, saya sudah transfer iuran kas RT ya.')" class="px-3 py-1.5 bg-white dark:bg-[#2a3942] hover:bg-emerald-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-full text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 border border-slate-200/80 dark:border-slate-700">
-                                                    💳 Sudah transfer iuran
+                                                    ðŸ’³ Sudah transfer iuran
                                                 </button>
                                                 <button type="button" onclick="fillInput('Mohon kuitansi digital resminya ya pak bendahara.')" class="px-3 py-1.5 bg-white dark:bg-[#2a3942] hover:bg-indigo-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-full text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 border border-slate-200/80 dark:border-slate-700">
-                                                    📄 Minta kuitansi
+                                                    ðŸ“„ Minta kuitansi
                                                 </button>
                                                 <button type="button" onclick="fillInput('Apakah iuran kas RT untuk bulan ini sudah lunas pak?')" class="px-3 py-1.5 bg-white dark:bg-[#2a3942] hover:bg-sky-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-full text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 border border-slate-200/80 dark:border-slate-700">
-                                                    ❓ Cek status iuran
+                                                    â“ Cek status iuran
                                                 </button>
                                                 <button type="button" onclick="fillInput('Terima kasih banyak pak pengurus atas konfirmasinya.')" class="px-3 py-1.5 bg-white dark:bg-[#2a3942] hover:bg-emerald-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-full text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 border border-slate-200/80 dark:border-slate-700">
-                                                    🙏 Terima kasih
+                                                    ðŸ™ Terima kasih
                                                 </button>
                                             @endif
                                         </div>
@@ -728,7 +980,7 @@
                                                 <div id="attachment-indicator" class="hidden absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-xs text-emerald-700 font-bold bg-emerald-100 dark:bg-emerald-950 px-2.5 py-1 rounded-full border border-emerald-300">
                                                     <i class="fas fa-image text-xs"></i>
                                                     <span id="attachment-name" class="truncate max-w-[100px]">Gambar</span>
-                                                    <button type="button" onclick="clearAttachment()" class="text-rose-500 hover:text-rose-700 ml-1 font-bold">✕</button>
+                                                    <button type="button" onclick="clearAttachment()" class="text-rose-500 hover:text-rose-700 ml-1 font-bold">âœ•</button>
                                                 </div>
                                             </div>
 
@@ -755,7 +1007,7 @@
                 <h3 class="font-black text-sm uppercase tracking-wider flex items-center gap-2 font-heading">
                     <i class="fas fa-circle-check"></i> Konfirmasi Setoran Iuran
                 </h3>
-                <button type="button" onclick="closeVerifikasiModal()" class="w-6 h-6 rounded-md hover:bg-white/20 flex items-center justify-center text-xs">✕</button>
+                <button type="button" onclick="closeVerifikasiModal()" class="w-6 h-6 rounded-md hover:bg-white/20 flex items-center justify-center text-xs">âœ•</button>
             </div>
             <form id="form-verifikasi-pembayaran" method="POST" action="">
                 @csrf
@@ -788,7 +1040,7 @@
                 <h3 class="font-black text-sm uppercase tracking-wider flex items-center gap-2 font-heading">
                     <i class="fas fa-times-circle"></i> Tolak Pembayaran Iuran
                 </h3>
-                <button type="button" onclick="closeTolakModal()" class="w-6 h-6 rounded-md hover:bg-white/20 flex items-center justify-center text-xs">✕</button>
+                <button type="button" onclick="closeTolakModal()" class="w-6 h-6 rounded-md hover:bg-white/20 flex items-center justify-center text-xs">âœ•</button>
             </div>
             <form id="form-tolak-pembayaran" method="POST" action="">
                 @csrf
@@ -819,7 +1071,7 @@
                 <h3 class="font-black text-sm uppercase tracking-wider flex items-center gap-2 font-heading">
                     <i class="fas fa-comment-medical text-amber-300"></i> Mulai Chat Warga Baru
                 </h3>
-                <button type="button" onclick="closeNewChatModal()" class="w-6 h-6 rounded-md hover:bg-white/20 flex items-center justify-center text-xs">✕</button>
+                <button type="button" onclick="closeNewChatModal()" class="w-6 h-6 rounded-md hover:bg-white/20 flex items-center justify-center text-xs">âœ•</button>
             </div>
 
             <!-- Search input filter -->
@@ -854,7 +1106,7 @@
                                 <h4 class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">{{ $w->name }}</h4>
                                 <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate flex items-center gap-1.5 mt-0.5">
                                     <span class="inline-flex items-center gap-0.5"><i class="fas fa-home text-[10px] text-slate-400"></i> No. {{ $houseNo }}</span>
-                                    <span>•</span>
+                                    <span>â€¢</span>
                                     <span class="font-mono">{{ $targetPhone }}</span>
                                 </p>
                             </div>
@@ -887,7 +1139,7 @@
                 <h3 class="font-black text-sm uppercase tracking-wider flex items-center gap-2 font-heading">
                     <i class="fas fa-file-invoice-dollar text-amber-300"></i> Kirim Setoran &amp; Bukti Iuran RT
                 </h3>
-                <button type="button" onclick="closeBayarIuranModal()" class="w-6 h-6 rounded-md hover:bg-white/20 flex items-center justify-center text-xs">✕</button>
+                <button type="button" onclick="closeBayarIuranModal()" class="w-6 h-6 rounded-md hover:bg-white/20 flex items-center justify-center text-xs">âœ•</button>
             </div>
 
             <form action="{{ route('portal-warga.tagihan.bayar') }}" method="POST" enctype="multipart/form-data">
@@ -988,7 +1240,7 @@
                     <a id="lightbox-download" href="#" target="_blank" download class="px-2.5 py-1 bg-white/20 hover:bg-white/30 rounded-lg text-white text-xs flex items-center gap-1">
                         <i class="fas fa-download"></i> Unduh
                     </a>
-                    <button type="button" onclick="closeLightbox()" class="w-7 h-7 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center text-white">✕</button>
+                    <button type="button" onclick="closeLightbox()" class="w-7 h-7 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center text-white">âœ•</button>
                 </div>
             </div>
             <img id="lightbox-img" src="" class="max-h-[80vh] w-auto max-w-full rounded-2xl object-contain shadow-2xl border border-white/20" alt="Preview">
@@ -1089,42 +1341,94 @@
         }
 
         @if($isPengurus && $activeChannel && ($activeChannel->is_pending_user ?? false))
+        @php
+            $rawDetailPhone = $activeChannel->user->phone ?? '';
+            $cleanDetailWa = preg_replace('/\D/', '', $rawDetailPhone);
+            if (str_starts_with($cleanDetailWa, '0')) {
+                $cleanDetailWa = '62' . substr($cleanDetailWa, 1);
+            } elseif (str_starts_with($cleanDetailWa, '8')) {
+                $cleanDetailWa = '62' . $cleanDetailWa;
+            }
+            $detailWaText = urlencode("Halo Bpk/Ibu " . ($activeChannel->user->name ?? 'Warga') . ", kami dari Pengurus RT ingin mengonfirmasi data pendaftaran akun Anda di Sistem Informasi RT.");
+            $detailWaUrl = !empty($cleanDetailWa) ? "https://wa.me/{$cleanDetailWa}?text={$detailWaText}" : null;
+        @endphp
         // Modal & Aksi Konfirmasi Akun Warga Baru
         function openDetailAkunModal() {
             Swal.fire({
-                title: 'Data Pendaftaran Warga',
+                title: '',
                 html: `
-                    <div class="text-left space-y-2 text-xs p-1">
-                        <div class="flex justify-between py-1 border-b border-slate-200 dark:border-slate-700">
-                            <span class="text-slate-500">Nama Lengkap:</span>
-                            <span class="font-bold text-slate-800 dark:text-slate-100">{{ addslashes($activeChannel->user->name) }}</span>
+                    <div class="text-left font-sans text-xs space-y-2.5 select-text">
+                        <!-- Modal Header -->
+                        <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-sm shrink-0 border border-indigo-200 dark:border-indigo-800 shadow-2xs">
+                                    <i class="fas fa-id-card-clip"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-black text-slate-900 dark:text-white text-xs sm:text-sm font-heading uppercase leading-tight">Data Pendaftaran Warga</h3>
+                                    <p class="text-[10px] text-slate-500 dark:text-slate-400">Verifikasi berkas & nomor kontak pendaftar</p>
+                                </div>
+                            </div>
+                            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-bold text-[10px] uppercase tracking-wider border border-amber-300 dark:border-amber-800 whitespace-nowrap shrink-0">
+                                Menunggu
+                            </span>
                         </div>
-                        <div class="flex justify-between py-1 border-b border-slate-200 dark:border-slate-700">
-                            <span class="text-slate-500">NIK:</span>
-                            <span class="font-bold font-mono text-slate-800 dark:text-slate-100">{{ $activeChannel->user->nik ?? '-' }}</span>
+
+                        <!-- Data Fields Container -->
+                        <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700/80 p-2.5 space-y-1.5 text-xs">
+                            <div class="flex items-center justify-between py-0.5 border-b border-slate-200/60 dark:border-slate-700/60">
+                                <span class="text-slate-500 dark:text-slate-400 font-medium">Nama Lengkap:</span>
+                                <span class="font-bold text-slate-900 dark:text-white text-right">{{ addslashes($activeChannel->user->name) }}</span>
+                            </div>
+                            <div class="flex items-center justify-between py-0.5 border-b border-slate-200/60 dark:border-slate-700/60">
+                                <span class="text-slate-500 dark:text-slate-400 font-medium">NIK KTP:</span>
+                                <span class="font-bold font-mono text-slate-800 dark:text-slate-200 text-right">{{ $activeChannel->user->nik ?? '-' }}</span>
+                            </div>
+                            <div class="flex items-center justify-between py-0.5 border-b border-slate-200/60 dark:border-slate-700/60">
+                                <span class="text-slate-500 dark:text-slate-400 font-medium">No. Rumah / Blok:</span>
+                                <span class="font-bold text-slate-800 dark:text-slate-200 text-right">{{ $activeChannel->user?->formatted_domisili ?? ($activeChannel->user?->house_number ?? '-') }}</span>
+                            </div>
+                            <div class="flex items-center justify-between py-1 border-b border-slate-200/60 dark:border-slate-700/60">
+                                <span class="text-slate-500 dark:text-slate-400 font-medium">No. WhatsApp / HP:</span>
+                                @if($detailWaUrl)
+                                    <a href="{{ $detailWaUrl }}" target="_blank" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-bold font-mono text-[11px] shadow-2xs transition-all cursor-pointer group" title="Buka WhatsApp Warga">
+                                        <i class="fab fa-whatsapp text-xs"></i>
+                                        <span>{{ $activeChannel->user->phone }}</span>
+                                        <i class="fas fa-arrow-up-right-from-square text-[8px] opacity-80"></i>
+                                    </a>
+                                @else
+                                    <span class="font-bold font-mono text-slate-800 dark:text-slate-200">{{ $activeChannel->user->phone ?? '-' }}</span>
+                                @endif
+                            </div>
+                            <div class="flex items-center justify-between py-0.5 border-b border-slate-200/60 dark:border-slate-700/60">
+                                <span class="text-slate-500 dark:text-slate-400 font-medium">Email:</span>
+                                <span class="font-medium text-slate-700 dark:text-slate-300 text-right">{{ $activeChannel->user->email ?? '-' }}</span>
+                            </div>
+                            <div class="flex items-center justify-between py-0.5">
+                                <span class="text-slate-500 dark:text-slate-400 font-medium">Waktu Mendaftar:</span>
+                                <span class="font-medium text-slate-700 dark:text-slate-300 text-right">{{ $activeChannel->user->created_at?->translatedFormat('d M Y, H:i') ?? '-' }}</span>
+                            </div>
                         </div>
-                        <div class="flex justify-between py-1 border-b border-slate-200 dark:border-slate-700">
-                            <span class="text-slate-500">No. Rumah / Blok:</span>
-                            <span class="font-bold text-slate-800 dark:text-slate-100">{{ $activeChannel->user?->formatted_domisili ?? ($activeChannel->user?->house_number ?? '-') }}</span>
-                        </div>
-                        <div class="flex justify-between py-1 border-b border-slate-200 dark:border-slate-700">
-                            <span class="text-slate-500">No. WhatsApp / HP:</span>
-                            <span class="font-bold font-mono text-emerald-600 dark:text-emerald-400">{{ $activeChannel->user->phone ?? '-' }}</span>
-                        </div>
-                        <div class="flex justify-between py-1 border-b border-slate-200 dark:border-slate-700">
-                            <span class="text-slate-500">Email:</span>
-                            <span class="font-medium text-slate-700 dark:text-slate-300">{{ $activeChannel->user->email ?? '-' }}</span>
-                        </div>
-                        <div class="flex justify-between py-1">
-                            <span class="text-slate-500">Waktu Mendaftar:</span>
-                            <span class="font-medium text-slate-700 dark:text-slate-300">{{ $activeChannel->user->created_at?->format('d M Y, H:i') ?? '-' }}</span>
+
+                        <!-- Action Buttons -->
+                        <div class="pt-0.5 flex items-center gap-2">
+                            @if($detailWaUrl)
+                                <a href="{{ $detailWaUrl }}" target="_blank" class="flex-1 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-lg text-xs font-bold text-center flex items-center justify-center gap-1.5 transition-all shadow-sm cursor-pointer">
+                                    <i class="fab fa-whatsapp text-sm"></i> Chat Calon Warga di WhatsApp
+                                </a>
+                            @endif
+                            <button type="button" onclick="Swal.close()" class="py-2 px-4 bg-[#1e176b] hover:bg-[#2a2185] active:scale-95 text-white rounded-lg text-xs font-bold text-center flex items-center justify-center gap-1.5 transition-all shadow-sm cursor-pointer">
+                                <i class="fas fa-check"></i> Selesai
+                            </button>
                         </div>
                     </div>
                 `,
-                showCloseButton: true,
-                confirmButtonColor: '#1e176b',
-                confirmButtonText: 'Tutup',
-                customClass: { popup: 'rounded-2xl shadow-2xl p-5' }
+                showCloseButton: false,
+                showConfirmButton: false,
+                customClass: {
+                    popup: 'rounded-2xl shadow-xl !p-3.5 sm:!p-4 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 max-w-md w-full',
+                    htmlContainer: '!m-0 !p-0'
+                }
             });
         }
 
@@ -1215,38 +1519,69 @@
                 didOpen: () => Swal.showLoading()
             });
 
-            fetch(`/portal-warga/kuitansi/${pembayaranId}`)
+            fetch(`/portal-warga/kuitansi/${pembayaranId}`, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                }
+            })
                 .then(res => res.json())
                 .then(data => {
                     if (data.status === 'success') {
                         Swal.fire({
                             title: '',
                             html: `
-                                <div class="text-left font-sans space-y-3 p-1">
-                                    <div class="border-b-2 border-indigo-600 pb-2 flex items-center justify-between">
-                                        <div>
-                                            <h4 class="font-black text-sm uppercase text-indigo-900 font-heading">Kuitansi Kas RT 02</h4>
-                                            <p class="text-[10px] text-slate-500 font-mono">${data.receipt_no}</p>
+                                <div class="text-left font-sans select-text">
+                                    <!-- Header Resmi dengan Logo Harvest City -->
+                                    <div class="bg-gradient-to-br from-[#0c2368] via-[#13389a] to-[#1d54d8] -mx-4 -mt-4 sm:-mx-5 sm:-mt-5 px-4 py-3.5 rounded-t-2xl text-white mb-3.5">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <div class="flex items-center gap-2.5 min-w-0">
+                                                <img src="{{ asset('img/harvest_city.jpg') }}" alt="Harvest City" class="w-10 h-10 rounded-xl object-cover bg-white p-0.5 shadow-sm shrink-0">
+                                                <div class="min-w-0">
+                                                    <h4 class="font-bold text-sm leading-tight truncate">Kuitansi Resmi Kas RT</h4>
+                                                    <p class="text-[10.5px] text-blue-100/90 truncate">${data.rt_label || 'RT 02 / RW 09'} &bull; Cluster Orchid E</p>
+                                                </div>
+                                            </div>
+                                            <span class="px-2.5 py-0.5 bg-emerald-400/25 text-emerald-100 border border-emerald-300/40 text-[10px] font-bold rounded-full uppercase shrink-0">LUNAS</span>
                                         </div>
-                                        <span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-black rounded uppercase">LUNAS</span>
+                                        <div class="mt-2.5 px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 flex items-center justify-between text-[10.5px]">
+                                            <span class="text-blue-100/80">No. Kuitansi</span>
+                                            <span class="font-mono font-bold text-white tracking-wide">${data.receipt_no}</span>
+                                        </div>
                                     </div>
-                                    <div class="space-y-1.5 text-xs">
-                                        <div class="flex justify-between"><span class="text-slate-500">Iuran:</span><span class="font-bold">${data.title}</span></div>
-                                        <div class="flex justify-between"><span class="text-slate-500">Periode:</span><span class="font-bold">${data.period_month}</span></div>
-                                        <div class="flex justify-between"><span class="text-slate-500">Warga Pembayar:</span><span class="font-bold uppercase">${data.payer_name}</span></div>
-                                        <div class="flex justify-between"><span class="text-slate-500">Rumah / Blok:</span><span class="font-bold">${data.house_number}</span></div>
-                                        <div class="flex justify-between"><span class="text-slate-500">Tanggal Bayar:</span><span class="font-bold">${data.payment_date}</span></div>
-                                        <div class="flex justify-between"><span class="text-slate-500">Metode:</span><span class="font-bold">${data.payment_method}</span></div>
-                                        <div class="pt-2 border-t border-slate-200 flex justify-between items-center">
-                                            <span class="font-bold text-slate-700">Total Diterima:</span>
-                                            <span class="font-black text-emerald-600 font-mono text-base">${data.amount_formatted}</span>
+
+                                    <!-- Receipt Details Card -->
+                                    <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200/80 dark:border-slate-700/80 p-3 space-y-2 text-xs">
+                                        <div class="flex justify-between items-center gap-2"><span class="text-slate-500 dark:text-slate-400">Jenis Iuran</span><span class="font-bold text-slate-900 dark:text-white text-right">${data.title}</span></div>
+                                        <div class="flex justify-between items-center gap-2"><span class="text-slate-500 dark:text-slate-400">Periode</span><span class="font-bold text-slate-900 dark:text-white">${data.period_month}</span></div>
+                                        <div class="flex justify-between items-center gap-2"><span class="text-slate-500 dark:text-slate-400">Warga Pembayar</span><span class="font-bold text-slate-900 dark:text-white text-right">${data.payer_name}</span></div>
+                                        <div class="flex justify-between items-center gap-2"><span class="text-slate-500 dark:text-slate-400">Rumah / Blok</span><span class="font-bold text-slate-900 dark:text-white">${data.house_number}</span></div>
+                                        <div class="flex justify-between items-center gap-2"><span class="text-slate-500 dark:text-slate-400">Tanggal Bayar</span><span class="font-bold text-slate-900 dark:text-white">${data.payment_date}</span></div>
+                                        <div class="flex justify-between items-center gap-2"><span class="text-slate-500 dark:text-slate-400">Metode Bayar</span><span class="font-bold text-slate-900 dark:text-white">${data.payment_method}</span></div>
+                                        <div class="pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-between items-center gap-2">
+                                            <span class="text-slate-500 dark:text-slate-400">Disetujui Oleh</span>
+                                            <span class="font-bold text-[#13389a] dark:text-sky-300 text-right">${data.verified_by} (${data.verified_role || 'Bendahara RT'})</span>
                                         </div>
+                                        <div class="pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-between items-center">
+                                            <span class="font-bold text-slate-700 dark:text-slate-300">Total Diterima</span>
+                                            <span class="font-black text-emerald-600 dark:text-emerald-400 font-mono text-base">${data.amount_formatted}</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Actions -->
+                                    <div class="mt-3.5 flex items-center gap-2">
+                                        <a href="/portal-warga/kuitansi/${pembayaranId}?print=1" target="_blank" class="flex-1 py-2.5 px-3 rounded-xl bg-[#1d54d8] hover:bg-[#13389a] active:scale-[0.98] text-white text-xs font-bold text-center flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer">
+                                            <i class="fas fa-print text-xs"></i> Cetak / Simpan PDF
+                                        </a>
+                                        <button type="button" onclick="Swal.close();" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition-all cursor-pointer">
+                                            Tutup
+                                        </button>
                                     </div>
                                 </div>
                             `,
-                            confirmButtonColor: '#1e176b',
-                            confirmButtonText: 'Tutup',
-                            customClass: { popup: 'rounded-2xl shadow-2xl p-5' }
+                            showCloseButton: false,
+                            showConfirmButton: false,
+                            customClass: { popup: 'rounded-2xl shadow-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 max-w-md w-full' }
                         });
                     } else {
                         Swal.fire('Gagal', 'Kuitansi tidak ditemukan.', 'error');
@@ -1294,7 +1629,7 @@
             bubbleDiv.innerHTML = `
                 <div class="flex items-center gap-1.5 px-1 text-xs text-slate-400 font-semibold">
                     <span>${data.sender_name}</span>
-                    <span>•</span>
+                    <span>â€¢</span>
                     <span>${data.time}</span>
                 </div>
                 <div class="max-w-[85%] sm:max-w-md rounded-2xl px-4 py-2.5 shadow-xs ${bubbleBg}">
@@ -1311,10 +1646,10 @@
             scrollToBottom();
         }
 
-        // Live Polling every 3.5 seconds (AJAX without reload)
+        // Live Polling (AJAX without reload, hemat resource dengan visibility check)
         let isPolling = false;
         function pollLatestMessages() {
-            if (isPolling) return;
+            if (document.hidden || isPolling) return;
             const bubbles = document.querySelectorAll('.message-bubble-item');
             let lastId = 0;
             if (bubbles.length > 0) {
@@ -1333,9 +1668,11 @@
             fetch(pollUrl, {
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             })
-            .then(r => r.json())
+            .then(r => {
+                if (!r.ok) throw new Error('Poll status: ' + r.status);
+                return r.json();
+            })
             .then(data => {
-                isPolling = false;
                 if (data && data.messages && data.messages.length > 0) {
                     let hasNew = false;
                     data.messages.forEach(msg => {
@@ -1352,9 +1689,14 @@
                     }
                 }
             })
-            .catch(() => { isPolling = false; });
+            .catch(() => {})
+            .finally(() => { isPolling = false; });
         }
-        setInterval(pollLatestMessages, 3500);
+        setInterval(pollLatestMessages, 6000);
+
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden) pollLatestMessages();
+        });
 
         // Form Submit Handler: AJAX Send Message without Reload
         document.addEventListener('DOMContentLoaded', function() {

@@ -24,6 +24,8 @@ class IuranController extends Controller
         }
 
         $search = $request->query('search');
+        $selectedMonth = $request->query('month', (string) date('n'));
+        $selectedYear = (int) $request->query('year', date('Y'));
 
         $iurans = Iuran::withCount('pembayaranIurans')
             ->when($search, function ($query, $search) {
@@ -32,12 +34,52 @@ class IuranController extends Controller
             ->latest()
             ->get();
 
-        $totalTerkumpul = PembayaranIuran::where('status', 'Lunas')->sum('amount_paid');
+        $lunasQuery = PembayaranIuran::where('status', 'Lunas');
+        if ($selectedMonth !== 'all') {
+            $m = max(1, min(12, (int) $selectedMonth));
+            $selectedMonth = (string) $m;
+            $monthPairs = [
+                1 => ['Januari', 'January'],
+                2 => ['Februari', 'February'],
+                3 => ['Maret', 'March'],
+                4 => ['April', 'April'],
+                5 => ['Mei', 'May'],
+                6 => ['Juni', 'June'],
+                7 => ['Juli', 'July'],
+                8 => ['Agustus', 'August'],
+                9 => ['September', 'September'],
+                10 => ['Oktober', 'October'],
+                11 => ['November', 'November'],
+                12 => ['Desember', 'December'],
+            ];
+            [$idMonth, $enMonth] = $monthPairs[$m];
+            $lunasQuery->where(function ($q) use ($idMonth, $enMonth, $selectedYear, $m) {
+                $q->where(function ($pm) use ($idMonth, $enMonth, $selectedYear) {
+                    $pm->where('period_month', 'like', "%{$idMonth}%{$selectedYear}%")
+                       ->orWhere('period_month', 'like', "%{$enMonth}%{$selectedYear}%");
+                })->orWhere(function ($dt) use ($m, $selectedYear) {
+                    $dt->where(function ($empty) {
+                        $empty->whereNull('period_month')->orWhere('period_month', '');
+                    })->whereRaw('MONTH(COALESCE(payment_date, created_at)) = ? AND YEAR(COALESCE(payment_date, created_at)) = ?', [$m, $selectedYear]);
+                });
+            });
+        } else {
+            $lunasQuery->where(function ($q) use ($selectedYear) {
+                $q->where('period_month', 'like', "%{$selectedYear}%")
+                  ->orWhere(function ($dt) use ($selectedYear) {
+                      $dt->where(function ($empty) {
+                          $empty->whereNull('period_month')->orWhere('period_month', '');
+                      })->whereRaw('YEAR(COALESCE(payment_date, created_at)) = ?', [$selectedYear]);
+                  });
+            });
+        }
+
+        $totalTerkumpul = (clone $lunasQuery)->sum('amount_paid');
         $totalKk = KartuKeluarga::count();
-        $totalLunasKk = PembayaranIuran::where('status', 'Lunas')->distinct('kartu_keluarga_id')->count('kartu_keluarga_id');
+        $totalLunasKk = (clone $lunasQuery)->distinct('kartu_keluarga_id')->count('kartu_keluarga_id');
         $totalBelumLunas = max(0, $totalKk - $totalLunasKk);
 
-        return view('iuran.index', compact('iurans', 'totalTerkumpul', 'totalKk', 'totalLunasKk', 'totalBelumLunas'));
+        return view('iuran.index', compact('iurans', 'totalTerkumpul', 'totalKk', 'totalLunasKk', 'totalBelumLunas', 'selectedMonth', 'selectedYear'));
     }
 
     /**
@@ -75,32 +117,71 @@ class IuranController extends Controller
     /**
      * Detail program iuran & riwayat pembayaran KK
      */
-    public function show($id)
+    public function show(Request $request, $id)
     {
         $iuran = Iuran::with(['pembayaranIurans.kartuKeluarga.kepalaKeluarga'])->findOrFail($id);
         $kartuKeluargas = KartuKeluarga::with('kepalaKeluarga')->get();
-
         $totalKk = $kartuKeluargas->count();
 
-        // Get all payments for this iuran program
-        $pembayarans = PembayaranIuran::where('iuran_id', $id)->get()->keyBy('kartu_keluarga_id');
-
-        $countLunas = 0;
-        $countPending = 0;
-        $countBelum = 0;
-        $totalTerkumpul = 0;
-
-        foreach ($kartuKeluargas as $kk) {
-            $pem = $pembayarans->get($kk->id);
-            if ($pem && $pem->status === 'Lunas') {
-                $countLunas++;
-                $totalTerkumpul += $pem->amount_paid;
-            } elseif ($pem && $pem->status === 'Pending') {
-                $countPending++;
-            } else {
-                $countBelum++;
-            }
+        $selectedMonth = $request->query('month', 'all');
+        if ($selectedMonth !== 'all') {
+            $selectedMonth = (string) max(1, min(12, (int) $selectedMonth));
         }
+        $selectedYear = (int) $request->query('year', date('Y'));
+
+        $applyPeriodFilter = function ($query) use ($selectedMonth, $selectedYear) {
+            if ($selectedMonth !== 'all') {
+                $m = (int) $selectedMonth;
+                $monthPairs = [
+                    1 => ['Januari', 'January'], 2 => ['Februari', 'February'], 3 => ['Maret', 'March'],
+                    4 => ['April', 'April'], 5 => ['Mei', 'May'], 6 => ['Juni', 'June'],
+                    7 => ['Juli', 'July'], 8 => ['Agustus', 'August'], 9 => ['September', 'September'],
+                    10 => ['Oktober', 'October'], 11 => ['November', 'November'], 12 => ['Desember', 'December'],
+                ];
+                [$idMonth, $enMonth] = $monthPairs[$m];
+                $query->where(function ($q) use ($idMonth, $enMonth, $selectedYear, $m) {
+                    $q->where(function ($pm) use ($idMonth, $enMonth, $selectedYear) {
+                        $pm->where('period_month', 'like', "%{$idMonth}%{$selectedYear}%")
+                           ->orWhere('period_month', 'like', "%{$enMonth}%{$selectedYear}%");
+                    })->orWhere(function ($dt) use ($m, $selectedYear) {
+                        $dt->where(function ($empty) {
+                            $empty->whereNull('period_month')->orWhere('period_month', '');
+                        })->whereRaw('MONTH(COALESCE(payment_date, created_at)) = ? AND YEAR(COALESCE(payment_date, created_at)) = ?', [$m, $selectedYear]);
+                    });
+                });
+            } else {
+                $query->where(function ($q) use ($selectedYear) {
+                    $q->where('period_month', 'like', "%{$selectedYear}%")
+                      ->orWhere(function ($dt) use ($selectedYear) {
+                          $dt->where(function ($empty) {
+                              $empty->whereNull('period_month')->orWhere('period_month', '');
+                          })->whereRaw('YEAR(COALESCE(payment_date, created_at)) = ?', [$selectedYear]);
+                      });
+                });
+            }
+        };
+
+        $lunasQuery = PembayaranIuran::where('iuran_id', $id)->where('status', 'Lunas');
+        $applyPeriodFilter($lunasQuery);
+
+        $pendingQuery = PembayaranIuran::where('iuran_id', $id)->where('status', 'Pending');
+        $applyPeriodFilter($pendingQuery);
+
+        $totalTerkumpul = (float) (clone $lunasQuery)->sum('amount_paid');
+        $lunasKkIds = (clone $lunasQuery)->distinct()->pluck('kartu_keluarga_id')->filter()->toArray();
+        $pendingKkIds = (clone $pendingQuery)->distinct()->pluck('kartu_keluarga_id')->filter()->diff($lunasKkIds)->toArray();
+
+        $countLunas = count($lunasKkIds);
+        $countPending = count($pendingKkIds);
+        $countBelum = max(0, $totalKk - $countLunas - $countPending);
+
+        // Ambil pembayaran aktif per KK untuk periode terpilih (abaikan Ditolak, prioritaskan Pending lalu Lunas)
+        $pembayaransQuery = PembayaranIuran::where('iuran_id', $id)->where('status', '!=', 'Ditolak');
+        $applyPeriodFilter($pembayaransQuery);
+        $pembayarans = $pembayaransQuery
+            ->orderByRaw("CASE WHEN status = 'Pending' THEN 2 WHEN status = 'Lunas' THEN 1 ELSE 0 END ASC")
+            ->get()
+            ->keyBy('kartu_keluarga_id');
 
         return view('iuran.show', compact(
             'iuran',
@@ -110,7 +191,9 @@ class IuranController extends Controller
             'countLunas',
             'countPending',
             'countBelum',
-            'totalTerkumpul'
+            'totalTerkumpul',
+            'selectedMonth',
+            'selectedYear'
         ));
     }
 
@@ -151,6 +234,33 @@ class IuranController extends Controller
 
         if (empty($periods)) {
             $periods = [date('F Y')];
+        }
+
+        // Hindari duplikasi bulan yang sudah Lunas (mendukung penulisan bulan ID & EN)
+        $monthMap = [
+            'januari' => 'january', 'februari' => 'february', 'maret' => 'march',
+            'april' => 'april', 'mei' => 'may', 'juni' => 'june',
+            'juli' => 'july', 'agustus' => 'august', 'september' => 'september',
+            'oktober' => 'october', 'november' => 'november', 'desember' => 'december',
+        ];
+        $existingLunasPeriods = PembayaranIuran::where('iuran_id', $iuran->id)
+            ->where('kartu_keluarga_id', $kk->id)
+            ->where('status', 'Lunas')
+            ->pluck('period_month')
+            ->map(function ($pm) use ($monthMap) {
+                $norm = strtolower(trim((string) $pm));
+                return str_replace(array_keys($monthMap), array_values($monthMap), $norm);
+            })
+            ->toArray();
+
+        $periods = array_values(array_filter($periods, function ($p) use ($monthMap, $existingLunasPeriods) {
+            $norm = str_replace(array_keys($monthMap), array_values($monthMap), strtolower(trim((string) $p)));
+            return !in_array($norm, $existingLunasPeriods, true);
+        }));
+
+        if (empty($periods)) {
+            return redirect()->route('iuran.show', $iuran->id)
+                ->with('error', 'Bulan yang dipilih sudah berstatus Lunas untuk KK ini.');
         }
 
         $totalPeriods = count($periods);

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AppNotification;
+use App\Models\Message;
 use App\Models\Surat;
 use App\Models\User;
 use App\Models\Warga;
@@ -227,13 +228,43 @@ class SuratController extends Controller
             }
         }
 
-        Surat::create([
+        $surat = Surat::create([
             'warga_id' => $request->warga_id,
             'type' => $type,
             'request_date' => $request->date,
             'reason' => $request->reason,
             'status' => 'Menunggu',
         ]);
+
+        try {
+            $pemohon = Warga::find($request->warga_id);
+            $pemohonName = $pemohon?->name ?? (Auth::user()?->name ?? 'Warga');
+
+            AppNotification::create([
+                'target_role' => 'Pengurus',
+                'type' => 'surat',
+                'title' => 'Pengajuan Surat Baru',
+                'message' => "{$pemohonName} mengajukan {$type}. Keperluan: {$request->reason}",
+                'icon' => 'fa-file-signature',
+                'action_url' => route('surat.index'),
+                'is_read' => false,
+            ]);
+
+            if (Auth::id()) {
+                Message::create([
+                    'sender_id' => Auth::id(),
+                    'recipient_role' => 'Semua Pengurus',
+                    'category' => 'Administrasi',
+                    'subject' => "Pengajuan Surat: {$type}",
+                    'body' => "Permohonan {$type} atas nama {$pemohonName}.\nKeperluan: {$request->reason}",
+                    'message_type' => 'text',
+                    'meta_data' => ['surat_id' => $surat->id],
+                    'is_read' => false,
+                ]);
+            }
+        } catch (\Throwable $e) {
+            // Abaikan jika tabel notifikasi/pesan bermasalah
+        }
 
         return redirect()->route('surat.index')->with('success', 'Permohonan surat pengantar berhasil diajukan.');
     }
@@ -360,6 +391,46 @@ class SuratController extends Controller
         }
 
         return redirect()->route('surat.index')->with('success', 'Permohonan surat telah ditolak.');
+    }
+
+    /**
+     * Batalkan permohonan surat oleh warga pemohon (hanya jika belum diproses / masih Menunggu)
+     */
+    public function cancel($id)
+    {
+        $surat = Surat::with('warga')->findOrFail($id);
+
+        $user = Auth::user();
+        $isModeWarga = $user && ($user->isWarga() || session('active_portal_mode') === 'warga');
+
+        // Jika mode warga, validasi kepemilikan surat
+        if ($isModeWarga && $user) {
+            $warga = $this->getActiveUserWarga();
+            $allowedWargaIds = [-1];
+            if ($warga) {
+                if ($warga->kartu_keluarga_id && $warga->kartuKeluarga && $warga->kartuKeluarga->wargas->count() > 0) {
+                    $allowedWargaIds = $warga->kartuKeluarga->wargas->pluck('id')->toArray();
+                } else {
+                    $allowedWargaIds = [$warga->id];
+                }
+            } elseif ($user->warga_id) {
+                $allowedWargaIds = [$user->warga_id];
+            }
+
+            if (!in_array($surat->warga_id, $allowedWargaIds)) {
+                abort(403, 'Anda tidak memiliki hak akses untuk membatalkan permohonan surat ini.');
+            }
+        }
+
+        // Hanya permohonan yang masih berstatus Menunggu / Pending yang boleh dibatalkan
+        if (!in_array($surat->status, ['Menunggu', 'Pending'])) {
+            return redirect()->route('surat.index')->with('error', 'Surat yang sudah disetujui / diproses tidak dapat dibatalkan.');
+        }
+
+        $suratType = $surat->type;
+        $surat->delete();
+
+        return redirect()->route('surat.index')->with('success', "Permohonan {$suratType} berhasil dibatalkan.");
     }
 
     /**

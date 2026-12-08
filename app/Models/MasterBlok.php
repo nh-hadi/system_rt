@@ -21,4 +21,9 @@ class MasterBlok extends Model
     {
         return $this->belongsTo(MasterRt::class, 'master_rt_id');
     }
+
+    public function rt(): BelongsTo
+    {
+        return $this->masterRt();
+    }
 }

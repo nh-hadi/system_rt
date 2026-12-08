@@ -2,7 +2,9 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Laporan Keuangan Neraca - {{ $mode === 'yearly' ? 'Tahun ' . $year : ($namaBulan ?? '') . ' ' . $year }}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         @page {
             size: A4 portrait;
@@ -101,6 +103,18 @@
             box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
             margin-bottom: 25px;
             box-sizing: border-box;
+        }
+
+        @media screen and (max-width: 768px) {
+            body { padding: 10px 8px !important; }
+            .neraca { width: 100% !important; max-width: 100% !important; min-height: auto !important; padding: 12px 10px !important; overflow-x: auto !important; }
+            .header-kop { gap: 8px !important; }
+            .logo-kop { width: 38px !important; height: 38px !important; }
+            .header-text h3 { font-size: 11px !important; }
+            .header-text h1 { font-size: 10px !important; }
+            .header-text p { font-size: 7.5px !important; }
+            table { width: 100% !important; font-size: 9px !important; }
+            table th, table td { padding: 4px 3px !important; font-size: 9px !important; }
         }
 
         @media print {
@@ -249,14 +263,14 @@
     </style>
 </head>
 <body>
-    <div class="action-bar">
-        <a href="{{ route('riwayat-kas.index') }}" class="btn btn-outline">
-            ← Kembali ke Buku Kas
-        </a>
-        <button class="btn" onclick="window.print()">
-            🖨️ Cetak / Print Dokumen (A4)
-        </button>
-    </div>
+    @include('layouts.pdf-action-bar', [
+        'title' => 'LAPORAN PENDAPATAN & NERACA',
+        'subtitle' => ($mode === 'yearly' ? 'Tahun ' . $year : ($namaBulan ?? '') . ' ' . $year),
+        'icon' => 'fa-chart-line',
+        'backUrl' => route('riwayat-kas.index'),
+        'targetSelector' => '.neraca',
+        'filename' => 'Laporan-Pendapatan-RT.pdf',
+    ])
 
     <div class="neraca">
         <!-- KOP SURAT SISTEM RT -->

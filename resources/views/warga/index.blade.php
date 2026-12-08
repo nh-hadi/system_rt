@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Data Warga & Kartu Keluarga - Sistem RT</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('img/harvest_city.jpg') }}">
 
     <!-- Google Fonts & Font Awesome -->
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -23,6 +24,9 @@
             }
         }
     </script>
+
+    <!-- SweetAlert2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <!-- Sidebar Custom CSS -->
     <link rel="stylesheet" href="{{ asset('css/sidebar.css') }}">
@@ -301,9 +305,9 @@
 
                                             <!-- Touch-Friendly Action Buttons -->
                                             <div class="flex items-center gap-1.5 shrink-0">
-                                                <!-- Cetak Iuran PDF -->
-                                                <a href="{{ route('warga.kartu-iuran-pdf', $kk->id) }}" target="_blank" title="Cetak Kartu Iuran (PDF)" class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-600 hover:text-white border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-center text-xs transition-all active:scale-95">
-                                                    <i class="fas fa-print"></i>
+                                                <!-- Kartu Iuran PDF (Halaman Preview & Unduh) -->
+                                                <a href="{{ route('warga.kartu-iuran-pdf', $kk->id) }}" title="Lihat & Unduh Kartu Iuran (PDF)" class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-600 hover:text-white border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-center text-xs transition-all active:scale-95">
+                                                    <i class="fas fa-id-card"></i>
                                                 </a>
                                                 <!-- Edit KK -->
                                                 <a href="{{ route('warga.edit', $kepala?->id ?? $kk->id) }}" title="Edit Data Warga" class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 hover:bg-amber-600 hover:text-white border border-amber-200 dark:border-amber-800/60 flex items-center justify-center text-xs transition-all active:scale-95">
@@ -491,24 +495,32 @@
         }
 
         function confirmDeleteKK(id, name) {
-            Swal.fire({
-                title: 'Konfirmasi Hapus KK',
-                text: `Apakah Anda yakin ingin menghapus data "${name}" beserta seluruh anggota keluarganya?`,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#ef4444',
-                cancelButtonColor: '#64748b',
-                confirmButtonText: '<i class="fas fa-trash"></i> Ya, Hapus KK',
-                cancelButtonText: 'Batal',
-                reverseButtons: true,
-                customClass: {
-                    popup: 'rounded-2xl shadow-xl'
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: 'Konfirmasi Hapus KK',
+                    text: `Apakah Anda yakin ingin menghapus data "${name}" beserta seluruh anggota keluarganya?`,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#ef4444',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: '<i class="fas fa-trash"></i> Ya, Hapus KK',
+                    cancelButtonText: 'Batal',
+                    reverseButtons: true,
+                    customClass: {
+                        popup: 'rounded-2xl shadow-xl'
+                    }
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        const form = document.getElementById('form-delete-' + id);
+                        if (form) form.submit();
+                    }
+                });
+            } else {
+                if (confirm(`Apakah Anda yakin ingin menghapus data "${name}" beserta seluruh anggota keluarganya?`)) {
+                    const form = document.getElementById('form-delete-' + id);
+                    if (form) form.submit();
                 }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    document.getElementById('form-delete-' + id).submit();
-                }
-            });
+            }
         }
 
         let currentWargaStatus = 'all';
@@ -594,8 +606,11 @@
                     noResults.classList.remove('hidden');
                 } else {
                     noResults.classList.add('hidden');
+                }
             }
         }
+
+
 
         // SweetAlert2 Flash Notifications
         @if(session('success') || session('error') || $errors->any())
@@ -630,6 +645,8 @@
             });
         @endif
     </script>
+    <!-- SweetAlert2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     @include('layouts.auto-reload')
 </body>
 </html>

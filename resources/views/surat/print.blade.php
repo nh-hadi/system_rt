@@ -10,6 +10,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
+    <!-- html2pdf.js & SweetAlert2 CDN for Direct PDF Download -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
     <style>
         * {
             box-sizing: border-box;
@@ -33,81 +37,146 @@
         .no-print-bar {
             max-width: 210mm;
             margin: 0 auto 20px auto;
-            background: #0f172a;
+            background: linear-gradient(135deg, #090d16 0%, #17153b 50%, #1e1b4b 100%);
             color: #fff;
-            padding: 12px 20px;
-            border-radius: 12px;
+            padding: 14px 20px;
+            border-radius: 16px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.3);
-            gap: 12px;
-            flex-wrap: wrap;
+            box-shadow: 0 12px 35px -8px rgba(15, 23, 42, 0.45);
+            gap: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
         }
 
         .no-print-bar .brand-info {
             display: flex;
             align-items: center;
             gap: 12px;
+            min-width: 0;
+            flex: 1;
         }
 
-        .no-print-bar .brand-info i {
-            font-size: 22px;
-            color: #6366f1;
+        .no-print-bar .brand-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.25) 0%, rgba(139, 92, 246, 0.25) 100%);
+            border: 1px solid rgba(129, 140, 248, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: #a5b4fc;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
+        }
+
+        .no-print-bar .brand-text {
+            min-width: 0;
+        }
+
+        .no-print-bar .brand-title {
+            margin: 0;
+            font-size: 13.5px;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            color: #ffffff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .no-print-bar .brand-subtitle {
+            margin: 2px 0 0 0;
+            font-size: 11px;
+            color: #94a3b8;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .no-print-bar .highlight-mono {
+            font-family: 'JetBrains Mono', monospace;
+            color: #cbd5e1;
+            font-weight: 600;
         }
 
         .actions-group {
             display: flex;
             align-items: center;
             gap: 8px;
-            flex-wrap: wrap;
+            flex-shrink: 0;
         }
 
         .btn-action {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            padding: 8px 16px;
-            border-radius: 8px;
+            justify-content: center;
+            gap: 7px;
+            padding: 9px 15px;
+            border-radius: 10px;
             font-size: 12px;
             font-weight: 700;
             text-decoration: none;
             cursor: pointer;
             border: none;
-            transition: all 0.2s;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
             font-family: inherit;
+            white-space: nowrap;
+            box-sizing: border-box;
+        }
+
+        .btn-action:active {
+            transform: scale(0.97);
         }
 
         .btn-dashboard {
-            background-color: #0284c7;
-            color: #ffffff;
+            background-color: rgba(2, 132, 199, 0.15);
+            color: #38bdf8;
+            border: 1px solid rgba(56, 189, 248, 0.3);
         }
 
         .btn-dashboard:hover {
-            background-color: #0369a1;
+            background-color: rgba(2, 132, 199, 0.3);
             color: #ffffff;
-            transform: translateY(-1px);
-        }
-
-        .btn-print {
-            background-color: #4f46e5;
-            color: #fff;
-        }
-
-        .btn-print:hover {
-            background-color: #4338ca;
-            transform: translateY(-1px);
         }
 
         .btn-back {
             background-color: #334155;
-            color: #cbd5e1;
+            color: #f1f5f9;
+            border: 1px solid rgba(255, 255, 255, 0.12);
         }
 
         .btn-back:hover {
             background-color: #475569;
-            color: #fff;
-            transform: translateY(-1px);
+            color: #ffffff;
+        }
+
+        .btn-download {
+            background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+            color: #ffffff;
+            border: 1px solid rgba(52, 211, 153, 0.35);
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+            font-weight: 800;
+        }
+
+        .btn-download:hover {
+            background: linear-gradient(135deg, #047857 0%, #059669 100%);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5);
+        }
+
+        .btn-print {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: #ffffff;
+            border: 1px solid rgba(167, 139, 250, 0.3);
+            box-shadow: 0 4px 14px rgba(79, 70, 229, 0.4);
+            font-weight: 800;
+        }
+
+        .btn-print:hover {
+            background: linear-gradient(135deg, #4338ca 0%, #6d28d9 100%);
+            box-shadow: 0 6px 20px rgba(79, 70, 229, 0.55);
         }
 
         .kertas-dokumen {
@@ -169,11 +238,16 @@
 
         .garis-header {
             border: none;
-            border-top: 2.5px solid #002266;
-            border-bottom: 1px solid #002266;
-            height: 4px;
-            margin-top: 5px;
-            margin-bottom: 18px;
+            border-top: 3px solid #002266 !important;
+            border-bottom: 1.5px solid #002266 !important;
+            height: 3px !important;
+            margin-top: 8px !important;
+            margin-bottom: 18px !important;
+            box-sizing: content-box !important;
+            display: block !important;
+            width: 100% !important;
+            opacity: 1 !important;
+            clear: both !important;
         }
 
         /* --- Judul Surat --- */
@@ -281,27 +355,51 @@
             }
         }
 
-        @media screen and (max-width: 600px) {
+        @media screen and (max-width: 640px) {
             .no-print-bar {
                 flex-direction: column;
                 align-items: stretch;
-                padding: 14px;
+                padding: 12px 14px;
+                gap: 12px;
+                margin-bottom: 14px;
+                border-radius: 14px;
             }
 
             .no-print-bar .brand-info {
-                justify-content: center;
-                text-align: center;
+                gap: 10px;
+            }
+
+            .no-print-bar .brand-icon {
+                width: 36px;
+                height: 36px;
+                font-size: 15px;
+                border-radius: 10px;
+            }
+
+            .no-print-bar .brand-title {
+                font-size: 12.5px;
+            }
+
+            .no-print-bar .brand-subtitle {
+                font-size: 10px;
             }
 
             .actions-group {
-                justify-content: stretch;
+                display: grid;
+                grid-template-columns: 1fr 1fr 1.35fr;
+                gap: 6px;
+                width: 100%;
             }
 
             .btn-action {
-                flex: 1;
+                padding: 9px 8px;
+                font-size: 11px;
+                border-radius: 9px;
                 justify-content: center;
-                padding: 9px 12px;
-                font-size: 11.5px;
+            }
+
+            .btn-action i {
+                font-size: 11px;
             }
 
             .header {
@@ -313,16 +411,24 @@
                 height: 48px;
             }
 
-            .header-text h2 {
-                font-size: 12px;
+            .header-text h3 {
+                font-size: 14px;
             }
 
             .header-text h1 {
-                font-size: 13.5px;
+                font-size: 12px;
             }
 
             .header-text p {
-                font-size: 9px;
+                font-size: 8.5px;
+            }
+
+            .garis-header {
+                border-top: 2.5px solid #002266 !important;
+                border-bottom: 1px solid #002266 !important;
+                height: 2px !important;
+                margin-top: 5px !important;
+                margin-bottom: 12px !important;
             }
 
             .col-label {
@@ -338,6 +444,21 @@
             }
         }
 
+        @media screen and (max-width: 440px) {
+            .actions-group {
+                grid-template-columns: 1fr 1.35fr;
+            }
+
+            .actions-group .btn-dashboard {
+                display: none;
+            }
+
+            .btn-action {
+                padding: 10px 12px;
+                font-size: 11.5px;
+            }
+        }
+
         @media print {
             * {
                 -webkit-print-color-adjust: exact !important;
@@ -347,6 +468,7 @@
 
             html, body {
                 background-color: white !important;
+                background: white !important;
                 margin: 0 !important;
                 padding: 0 !important;
                 width: 100% !important;
@@ -354,8 +476,16 @@
                 print-color-adjust: exact !important;
             }
 
-            .no-print-bar {
+            .no-print-bar,
+            .no-print-bar * {
                 display: none !important;
+                visibility: hidden !important;
+                height: 0 !important;
+                width: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: none !important;
+                opacity: 0 !important;
             }
 
             .kertas-dokumen {
@@ -372,6 +502,19 @@
                 size: A4 portrait;
                 margin: 10mm 15mm;
             }
+        }
+    </style>
+
+    <!-- Dedicated Print Media Stylesheet (100% Guaranteed Non-Printable Toolbar) -->
+    <style media="print">
+        .no-print-bar {
+            display: none !important;
+            visibility: hidden !important;
+            height: 0 !important;
+            width: 0 !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            border: none !important;
         }
     </style>
 </head>
@@ -475,23 +618,25 @@
     <!-- Floating Action Toolbar (Non-printable) -->
     <div class="no-print-bar">
         <div class="brand-info">
-            <i class="fas fa-file-signature"></i>
-            <div>
-                <strong style="font-size: 13px;">{{ $judulSurat }}</strong>
-                <p style="font-size: 10.5px; color: #94a3b8; margin-top: 2px;">
-                    No: {{ $nomorSurat }} • {{ $surat->warga?->name ?? 'Warga' }}
+            <a href="{{ route('surat.index') }}" onclick="if(window.history.length > 1) { window.history.back(); return false; }" class="brand-icon" style="text-decoration:none; background:#f1f5f9; color:#334155; border:1px solid #e2e8f0;" title="Kembali">
+                <i class="fas fa-arrow-left"></i>
+            </a>
+            <div class="brand-icon">
+                <i class="fas fa-file-signature"></i>
+            </div>
+            <div class="brand-text">
+                <h4 class="brand-title">{{ $judulSurat }}</h4>
+                <p class="brand-subtitle">
+                    No: <span class="highlight-mono">{{ $nomorSurat }}</span> • <span>{{ $surat->warga?->name ?? 'Warga' }}</span>
                 </p>
             </div>
         </div>
         <div class="actions-group">
-            <a href="{{ route('dashboard') }}" class="btn-action btn-dashboard">
-                <i class="fas fa-gauge-high"></i> Dashboard
-            </a>
-            <a href="{{ route('surat.index') }}" class="btn-action btn-back">
-                <i class="fas fa-arrow-left"></i> Kembali
-            </a>
-            <button onclick="window.print()" class="btn-action btn-print">
-                <i class="fas fa-print"></i> Cetak Dokumen (PDF)
+            <button type="button" onclick="downloadSuratPdf()" class="btn-action btn-download" title="Unduh / Download Berkas PDF Langsung">
+                <i class="fas fa-file-arrow-down"></i> <span>Download</span>
+            </button>
+            <button type="button" onclick="window.print()" class="btn-action btn-print" title="Cetak Dokumen (A4)">
+                <i class="fas fa-print"></i> <span>Cetak</span>
             </button>
         </div>
     </div>
@@ -586,7 +731,7 @@
                         <p style="margin: 0 0 6px 0;">Bekasi, {{ \Carbon\Carbon::parse($surat->request_date ?? now())->translatedFormat('d F Y') }}</p>
                         <p style="margin: 0 0 6px 0; font-weight: bold;">Pemohon,</p>
                         <div style="height: 65px;"></div>
-                        <p style="margin: 0; font-weight: bold; text-decoration: underline;">( {{ strtoupper($surat->warga?->name ?? 'Pemohon') }} )</p>
+                        <p style="margin: 0; font-weight: bold;">{{ strtoupper($surat->warga?->name ?? 'Pemohon') }}</p>
                     </div>
                 </td>
                 <td style="width: 50%; text-align: right; vertical-align: top;">
@@ -594,8 +739,8 @@
                         <p style="margin: 0 0 6px 0;">&nbsp;</p>
                         <p style="margin: 0 0 6px 0; font-weight: bold;">Ketua RT. {{ $rtNum }}</p>
                         <div style="height: 65px;"></div>
-                        <p style="margin: 0; font-weight: bold; text-decoration: underline;">
-                            ( {!! !empty($namaKetuaRt) ? e($namaKetuaRt) : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' !!} )
+                        <p style="margin: 0; font-weight: bold; {{ empty($namaKetuaRt) ? 'text-decoration: underline;' : '' }}">
+                            {!! !empty($namaKetuaRt) ? e($namaKetuaRt) : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' !!}
                         </p>
                     </div>
                 </td>
@@ -606,8 +751,8 @@
                         <p style="margin: 0 0 4px 0;">Mengetahui,</p>
                         <p style="margin: 0 0 6px 0; font-weight: bold;">Ketua RW. {{ $rwNum }}</p>
                         <div style="height: 65px;"></div>
-                        <p style="margin: 0; font-weight: bold; text-decoration: underline;">
-                            ( {!! !empty($namaKetuaRw) ? e($namaKetuaRw) : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' !!} )
+                        <p style="margin: 0; font-weight: bold; {{ empty($namaKetuaRw) ? 'text-decoration: underline;' : '' }}">
+                            {!! !empty($namaKetuaRw) ? e($namaKetuaRw) : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' !!}
                         </p>
                     </div>
                 </td>
@@ -616,6 +761,78 @@
 
     </div>
 
+    <script>
+        // Fungsi Unduh / Download Surat PDF Langsung ke HP / Komputer
+        function downloadSuratPdf() {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    html: `
+                        <div class="text-center font-sans space-y-2.5 py-2">
+                            <div class="w-10 h-10 mx-auto rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg border border-emerald-100">
+                                <i class="fas fa-spinner fa-spin"></i>
+                            </div>
+                            <h4 class="font-black text-slate-800 text-xs">Membuat Berkas PDF Surat...</h4>
+                            <p class="text-[10.5px] text-slate-400">File PDF akan otomatis terunduh ke perangkat</p>
+                        </div>
+                    `,
+                    showConfirmButton: false,
+                    allowOutsideClick: false,
+                    customClass: {
+                        popup: '!rounded-2xl !p-3.5 !max-w-[260px] shadow-2xl border border-slate-100',
+                        htmlContainer: '!m-0 !p-0'
+                    }
+                });
+            }
+
+            const element = document.querySelector('.kertas-dokumen');
+            if (!element) {
+                window.print();
+                return;
+            }
+
+            const rawName = @json($surat->warga?->name ?? 'Warga');
+            const safeName = rawName.replace(/[^a-zA-Z0-9]/g, '_');
+            const rawType = @json($surat->type ?? 'Surat_Pengantar');
+            const safeType = rawType.replace(/[^a-zA-Z0-9]/g, '_');
+            const filename = `${safeType}_${safeName}.pdf`;
+
+            const opt = {
+                margin: [6, 8, 6, 8],
+                filename: filename,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true, letterRendering: true, logging: false },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+            };
+
+            html2pdf().set(opt).from(element).save().then(function() {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil',
+                        text: 'File PDF Surat berhasil diunduh!',
+                        timer: 2000,
+                        showConfirmButton: false,
+                        customClass: { popup: '!rounded-2xl !p-4 !max-w-[280px]' }
+                    });
+                }
+            }).catch(function(err) {
+                console.error('Error generating PDF:', err);
+                if (typeof Swal !== 'undefined') {
+                    Swal.close();
+                }
+                window.print();
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', function() {
+            @if(request('auto_print'))
+                setTimeout(function() {
+                    window.print();
+                }, 350);
+            @endif
+        });
+    </script>
 </body>
 
 </html>

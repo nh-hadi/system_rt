@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pengumuman & Agenda RT - Sistem RT 02 Digital</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('img/harvest_city.jpg') }}">
 
     <!-- Google Fonts & Font Awesome -->
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -11,6 +12,7 @@
     
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { darkMode: 'class' };</script>
 
     <!-- Sidebar Custom CSS -->
     <link rel="stylesheet" href="{{ asset('css/sidebar.css') }}">
@@ -26,39 +28,39 @@
             @include('layouts.topbar')
 
             <!-- Main Content Area (Full Screen Width) -->
-            <main class="content-area p-5 w-full">
+            <main class="content-area px-2.5 py-2.5 sm:p-5 w-full">
                 <div class="w-full pb-24 lg:pb-12">
                     
-                    <!-- Header Banner Pengumuman Warga (Senada Tema Admin Navy #2a2185) -->
-                    <div class="bg-gradient-to-r from-[#2a2185] via-indigo-900 to-slate-900 rounded-xl p-5 sm:p-7 text-white shadow-xl shadow-[#2a2185]/20 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden border border-indigo-900/40">
-                        <div class="relative z-10 space-y-2">
+                    <!-- Header Banner Pengumuman Warga -->
+                    <div class="bg-gradient-to-br from-[#0c2368] via-[#13389a] to-[#1d54d8] rounded-2xl p-3.5 sm:p-6 text-white shadow-lg shadow-blue-950/20 mb-3.5 sm:mb-5 flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-5 relative overflow-hidden">
+                        <div class="relative z-10 space-y-1 sm:space-y-1.5">
                             <div class="flex items-center gap-2">
-                                <span class="px-2.5 py-0.5 bg-indigo-400 text-slate-950 rounded-md text-[9px] font-black uppercase tracking-wider">
-                                    PAPAN INFORMASI RESMI RT 02
+                                <span class="px-2 py-0.5 bg-white/15 border border-white/20 text-white rounded-md text-[9px] font-bold uppercase tracking-wider">
+                                    PAPAN INFORMASI RT
                                 </span>
-                                <span class="text-xs text-indigo-200 font-semibold">• RW 09 Digital</span>
+                                <span class="text-[10.5px] sm:text-xs text-blue-100/90 font-medium">&bull; RW 09 Digital</span>
                             </div>
-                            <h1 class="text-2xl sm:text-3xl font-black text-white uppercase tracking-tight flex items-center gap-2.5">
-                                <i class="fas fa-bullhorn text-amber-300"></i> Pengumuman & Agenda Warga
+                            <h1 class="text-base sm:text-2xl font-extrabold text-white tracking-tight flex items-center gap-2">
+                                <i class="fas fa-bullhorn text-sky-300 text-sm sm:text-xl"></i> Pengumuman & Agenda Warga
                             </h1>
-                            <p class="text-xs sm:text-sm text-indigo-100 font-medium max-w-2xl">
+                            <p class="hidden sm:block text-xs sm:text-sm text-blue-100/90 font-normal max-w-2xl">
                                 Pusat informasi terkini seputar kegiatan gotong royong kerja bakti, musyawarah warga, pelayanan posyandu balita/lansia, dan himbauan ketertiban lingkungan.
                             </p>
                         </div>
 
-                        <div class="flex items-center gap-3 relative z-10">
-                            <a href="{{ route('pesan.create') }}" class="px-5 py-3 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-xl font-bold text-xs text-white border border-white/20 transition-all flex items-center gap-2">
-                                <i class="fas fa-comment-dots text-amber-300 text-sm"></i> Ada Pertanyaan? Hubungi RT
+                        <div class="flex items-center gap-2 relative z-10 shrink-0">
+                            <a href="{{ route('pesan.create') }}" class="w-full sm:w-auto px-3.5 py-2 sm:px-5 sm:py-2.5 bg-white/15 hover:bg-white/25 backdrop-blur-md rounded-xl font-bold text-[11px] sm:text-xs text-white border border-white/20 transition-all flex items-center justify-center gap-2">
+                                <i class="fas fa-comment-dots text-sky-300 text-xs sm:text-sm"></i> Ada Pertanyaan? Hubungi RT
                             </a>
                         </div>
 
                         <!-- Ambient Glow -->
-                        <div class="absolute -right-16 -bottom-16 w-56 h-56 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
+                        <div class="absolute -right-12 -bottom-12 w-44 h-44 bg-white/10 rounded-full pointer-events-none"></div>
                     </div>
 
 
                     <!-- Search & Category Filters -->
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 mb-6 space-y-4">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3 sm:p-4 mb-4 sm:mb-6 space-y-3 sm:space-y-4">
                         
                         <!-- Search Box & Filter Row -->
                         <form action="{{ route('portal-warga.pengumuman') }}" method="GET" class="grid grid-cols-1 md:grid-cols-12 gap-3">
@@ -132,7 +134,7 @@
                                 };
                             @endphp
 
-                            <div class="bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden group hover:-translate-y-1">
+                            <div id="pengumuman-{{ $p->id }}" class="bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden group hover:-translate-y-1">
                                 
                                 <div>
                                     <!-- Top Accent Gradient -->
@@ -462,5 +464,26 @@
 
     <!-- Mobile Bottom Navigation Bar -->
     @include('layouts.bottom-nav')
+    <style>
+        @keyframes targetPulseBorder {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(29, 84, 216, 0); }
+            50% { box-shadow: 0 0 0 4px rgba(29, 84, 216, 0.35); border-color: #1d54d8; }
+        }
+        .target-highlight-pulse { animation: targetPulseBorder 0.85s ease-in-out 3; }
+    </style>
+    <script>
+        (function() {
+            const hl = new URLSearchParams(window.location.search).get('highlight');
+            if (!hl) return;
+            const el = document.getElementById(hl);
+            if (el) {
+                setTimeout(() => {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    el.classList.add('target-highlight-pulse');
+                    setTimeout(() => el.classList.remove('target-highlight-pulse'), 2800);
+                }, 150);
+            }
+        })();
+    </script>
 </body>
 </html>

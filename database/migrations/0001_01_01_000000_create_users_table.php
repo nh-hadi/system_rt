@@ -15,10 +15,20 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->string('email')->unique();
+            $table->string('phone')->nullable();
+            $table->string('nik')->nullable();
+            $table->string('house_number')->nullable();
+            $table->string('blok', 50)->nullable();
+            $table->string('nomor_rumah', 50)->nullable();
+            $table->string('rt', 20)->nullable();
+            $table->string('rw', 20)->nullable();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->enum('role', ['Admin', 'Pengurus', 'Warga'])->default('Warga'); // Hak akses pengguna
+            $table->string('status', 50)->default('Aktif'); // Status akun (Aktif, Pending, Ditolak)
             $table->foreignId('warga_id')->nullable()->comment('Relasi opsional ke data warga'); // Relasi opsional
+            $table->timestamp('last_login_at')->nullable();
+            $table->string('last_login_ip', 45)->nullable();
             $table->rememberToken();
             $table->timestamps();
         });

@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Detail Kartu Keluarga - {{ $kk->kepalaKeluarga?->name ?? 'Warga' }} - Sistem RT</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('img/harvest_city.jpg') }}">
 
     <!-- Google Fonts & Font Awesome -->
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
@@ -42,6 +43,9 @@
             }
         }
     </script>
+
+    <!-- SweetAlert2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <!-- Sidebar Custom CSS -->
     <link rel="stylesheet" href="{{ asset('css/sidebar.css') }}">
@@ -195,7 +199,7 @@
 
                             <!-- Right: Action Buttons -->
                             <div class="flex items-center gap-2 relative z-10 shrink-0 no-print">
-                                <a href="{{ route('warga.kartu-iuran-pdf', $kk->id) }}" target="_blank" class="px-3.5 py-2 bg-white/15 hover:bg-white/25 active:scale-95 text-white rounded-lg font-bold text-xs sm:text-sm uppercase tracking-wider backdrop-blur-md border border-white/20 shadow-xs transition-all flex items-center justify-center gap-1.5" title="Unduh Kartu Iuran PDF">
+                                <a href="{{ route('warga.kartu-iuran-pdf', $kk->id) }}" class="px-3.5 py-2 bg-white/15 hover:bg-white/25 active:scale-95 text-white rounded-lg font-bold text-xs sm:text-sm uppercase tracking-wider backdrop-blur-md border border-white/20 shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer" title="Lihat & Unduh Kartu Iuran PDF">
                                     <i class="fas fa-file-pdf text-rose-300 text-xs sm:text-sm"></i>
                                     <span>Kartu Iuran</span>
                                 </a>
@@ -559,6 +563,8 @@
             }
         }
 
+
+
         // SweetAlert2 Flash Notifications
         @if(session('success') || session('error') || $errors->any())
             document.addEventListener('DOMContentLoaded', function () {
@@ -592,6 +598,8 @@
             });
         @endif
     </script>
+    <!-- SweetAlert2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     @include('layouts.auto-reload')
 </body>
 </html>

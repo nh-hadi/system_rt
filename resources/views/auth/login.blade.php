@@ -136,7 +136,7 @@
                 </div>
                 <div>
                     <span class="text-[11px] xs:text-[12.5px] sm:text-sm font-black tracking-tight text-slate-900 dark:text-white font-heading leading-none block">
-                        SISTEM INFORMASI RT 02
+                        SISTEM INFORMASI RT
                     </span>
                     <span class="text-slate-500 dark:text-slate-400 text-[8.5px] xs:text-[10px] sm:text-[10px] font-bold tracking-wider uppercase">
                         Cluster Orchid E • Harvest City
@@ -416,7 +416,7 @@
     <footer class="w-full border-t border-slate-200/80 dark:border-white/5 py-1.5 px-4 text-center text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 z-20 shrink-0">
         <div class="max-w-6xl mx-auto flex items-center justify-between">
             <div>
-                © {{ date('Y') }} Sistem Informasi RT 02 / RW 09.
+                © {{ date('Y') }} Sistem Informasi Orcid E
             </div>
             <div class="flex items-center gap-3">
                 <a href="javascript:void(0)" onclick="showSecurityPolicyModal()" class="hover:text-slate-800 dark:hover:text-slate-200 transition-colors">Kebijakan Privasi</a>
@@ -631,5 +631,66 @@
             document.getElementById('securityPolicyModal').classList.add('hidden');
         }
     </script>
+
+    <!-- SweetAlert2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    @if(session('account_pending') || session('success'))
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                const pendingName = @json(session('pending_name') ?? 'Warga');
+                const pendingEmail = @json(session('pending_email') ?? '');
+                const pendingHouse = @json(session('pending_house') ?? '');
+
+                Swal.fire({
+                    icon: 'info',
+                    iconColor: '#f59e0b',
+                    title: '<span class="font-heading font-black text-lg sm:text-xl text-slate-900 dark:text-white uppercase tracking-tight">Akun Sedang Ditinjau</span>',
+                    html: `
+                        <div class="text-left font-sans text-xs sm:text-sm space-y-3 p-1">
+                            <div class="p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded-xl text-amber-900 dark:text-amber-200">
+                                <div class="flex items-center gap-2 font-bold mb-1.5 text-xs sm:text-sm text-amber-800 dark:text-amber-300">
+                                    <i class="fas fa-clock-rotate-left text-amber-600 dark:text-amber-400"></i>
+                                    <span>Menunggu Verifikasi Pengurus RT</span>
+                                </div>
+                                <p class="text-[11.5px] sm:text-xs leading-relaxed text-amber-900/90 dark:text-amber-200/90">
+                                    Pendaftaran akun atas nama <b>${pendingName}</b> ${pendingEmail ? '(' + pendingEmail + ')' : ''} ${pendingHouse ? 'untuk <b>' + pendingHouse + '</b>' : ''} telah kami terima dan saat ini <b>sedang dalam proses peninjauan oleh Pengurus RT</b>.
+                                </p>
+                            </div>
+
+                            <div class="bg-slate-50 dark:bg-slate-800/70 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 space-y-2">
+                                <p class="text-[11.5px] font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                                    <i class="fas fa-bullhorn text-indigo-500"></i> Silakan hubungi Pengurus RT untuk aktivasi:
+                                </p>
+                                <div class="p-2.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700/80 text-[11px] space-y-1">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-slate-500 dark:text-slate-400">Wilayah:</span>
+                                        <span class="font-bold text-slate-800 dark:text-slate-200">RT 02, RT 04, RT 05 / RW 09</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-slate-500 dark:text-slate-400">WhatsApp Hotline:</span>
+                                        <span class="font-black text-emerald-600 dark:text-emerald-400 font-mono">0812-3456-7890</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `,
+                    showCancelButton: true,
+                    confirmButtonColor: '#25D366',
+                    cancelButtonColor: '#4f46e5',
+                    confirmButtonText: '<i class="fab fa-whatsapp text-sm"></i> Hubungi Pengurus via WA',
+                    cancelButtonText: '<i class="fas fa-check"></i> Mengerti & Tutup',
+                    customClass: {
+                        popup: 'rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900',
+                    }
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        const waMsg = encodeURIComponent(`Halo Pengurus RT, saya baru saja mendaftar akun di Portal Sistem RT atas nama ${pendingName} (${pendingEmail}). Mohon bantuannya untuk memverifikasi dan mengaktifkan akun saya. Terima kasih.`);
+                        window.open('https://wa.me/6281234567890?text=' + waMsg, '_blank');
+                    }
+                });
+            });
+        </script>
+    @endif
 </body>
 </html>

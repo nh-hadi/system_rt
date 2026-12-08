@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Portal Warga - Sistem RT 02 Digital</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('img/harvest_city.jpg') }}">
 
     <!-- Google Fonts & Font Awesome -->
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -11,6 +12,7 @@
     
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { darkMode: 'class' };</script>
 
     <!-- Sidebar Custom CSS -->
     <link rel="stylesheet" href="{{ asset('css/sidebar.css') }}">
@@ -26,86 +28,64 @@
             @include('layouts.topbar')
 
             <!-- Main Content Area (Full Screen Width) -->
-            <main class="content-area p-5 w-full">
+            <main class="content-area px-2.5 py-2.5 sm:p-5 w-full">
                 <div class="w-full pb-24 lg:pb-12">
                     
 
 
-                    <!-- Executive Resident Hero Banner (Senada Tema Admin Navy #2a2185 & Indigo-Slate) -->
-                    <div class="bg-gradient-to-r from-[#2a2185] via-indigo-900 to-slate-900 rounded-xl p-4 sm:p-7 text-white shadow-xl shadow-[#2a2185]/20 mb-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6 relative overflow-hidden border border-indigo-900/40">
-                        @php
-                            $hour = \Carbon\Carbon::now('Asia/Jakarta')->hour;
-                            $greeting = match(true) {
-                                $hour >= 4 && $hour < 11 => 'Selamat Pagi',
-                                $hour >= 11 && $hour < 15 => 'Selamat Siang',
-                                $hour >= 15 && $hour < 18 => 'Selamat Sore',
-                                default => 'Selamat Malam',
-                            };
-                        @endphp
-                        <div class="relative z-10 space-y-1.5 sm:space-y-2">
-                            <!-- Top Tag / Pill -->
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span class="px-2.5 py-0.5 sm:py-1 bg-white/15 backdrop-blur-md text-white border border-white/20 rounded-md sm:rounded-lg text-[9px] sm:text-[9.5px] font-black uppercase tracking-wider shadow-sm flex items-center gap-1.5">
-                                    <i class="fas fa-circle text-emerald-400 text-[6.5px] animate-pulse"></i> SMART RESIDENCE DIGITAL
-                                </span>
-                                <span class="text-[10px] sm:text-xs text-indigo-200 font-semibold flex items-center gap-1">
-                                    <i class="fas fa-map-marker-alt text-amber-300"></i> RT 02 / RW 09
-                                </span>
-                            </div>
+                    <!-- Executive Resident Hero Banner -->
+                    @php
+                        $hour = \Carbon\Carbon::now('Asia/Jakarta')->hour;
+                        $greeting = match(true) {
+                            $hour >= 4 && $hour < 11 => 'Selamat Pagi',
+                            $hour >= 11 && $hour < 15 => 'Selamat Siang',
+                            $hour >= 15 && $hour < 18 => 'Selamat Sore',
+                            default => 'Selamat Malam',
+                        };
+                        $isNight = $hour >= 18 || $hour < 6;
+                    @endphp
+                    <div class="bg-gradient-to-br from-[#0c2368] via-[#13389a] to-[#1d54d8] rounded-2xl p-4 sm:p-5 text-white shadow-xl shadow-blue-950/20 mb-3 sm:mb-4 relative overflow-hidden">
+                        <div class="absolute -right-8 -top-8 w-36 h-36 bg-white/10 rounded-full pointer-events-none"></div>
+                        <div class="absolute -left-10 -bottom-14 w-40 h-40 border-[18px] border-white/5 rounded-full pointer-events-none"></div>
 
-                            <!-- Greeting Title -->
-                            <h1 class="text-lg sm:text-2xl lg:text-3xl font-black text-white uppercase tracking-tight">
-                                {{ $greeting }}, {{ $warga->name ?? $user->name }}
-                            </h1>
-
-                            <!-- Deskripsi: Ringkas di Mobile, Lengkap di Layar Lebih Besar -->
-                            <p class="text-xs sm:text-sm text-indigo-100/90 font-normal leading-relaxed max-w-2xl">
-                                <span class="sm:hidden">Portal layanan mandiri warga untuk iuran, surat pengantar, pengumuman, dan komunikasi RT.</span>
-                                <span class="hidden sm:inline">Selamat datang di portal pelayanan mandiri RT. Anda dapat mengecek status tagihan iuran keluarga, membaca pengumuman warga, mengajukan surat pengantar resmi, dan berkomunikasi langsung dengan pengurus RT.</span>
-                            </p>
-
-                            <!-- Mini KK Badge Strip (Ringkas & Rapi di Mobile - Tanpa NIK) -->
-                            <div class="pt-1 flex items-center gap-1.5 sm:gap-3 text-[10.5px] sm:text-xs font-semibold text-indigo-100 flex-wrap">
-                                <span class="px-2 py-0.5 sm:px-2.5 sm:py-1 bg-white/10 backdrop-blur-md rounded-md sm:rounded-lg border border-white/15 flex items-center gap-1.5">
-                                    <i class="fas fa-home text-amber-300"></i> {{ $kk->house_number ?? 'Rumah Warga' }}
+                        <div class="relative z-10 space-y-2.5 sm:space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-white/10 backdrop-blur-md text-white border border-white/20 rounded-full text-[11px] font-semibold">
+                                    <i class="fas fa-shield-alt text-sky-300 text-xs"></i>
+                                    Warga Aktif RT {{ $kk->rt ?? ($user->rt ?? '02') }} / RW {{ $kk->rw ?? ($user->rw ?? '09') }}
                                 </span>
-                                <span class="px-2 py-0.5 sm:px-2.5 sm:py-1 bg-white/10 backdrop-blur-md rounded-md sm:rounded-lg border border-white/15 flex items-center gap-1.5">
-                                    <i class="fas fa-user-check text-emerald-300"></i> {{ $kk->residence_status ?? 'Warga Tetap' }}
+                                <span class="w-8 h-8 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center text-sky-300 text-sm shrink-0">
+                                    <i class="fas {{ $isNight ? 'fa-moon' : 'fa-sun' }}"></i>
                                 </span>
                             </div>
-                        </div>
 
-                        <!-- CTA Actions (Responsif di HP) -->
-                        <div class="flex items-center gap-2 sm:gap-3 relative z-10 flex-wrap lg:flex-col lg:items-end pt-1 lg:pt-0">
-                            <a href="{{ route('portal-warga.tagihan') }}" class="w-full sm:w-auto px-4 sm:px-5 py-2.5 sm:py-3 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 rounded-xl sm:rounded-2xl font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-500/25 transition-all flex items-center justify-center gap-2 active:scale-95">
-                                <i class="fas fa-receipt text-sm"></i> Cek & Bayar Tagihan
+                            <div>
+                                <h1 class="text-lg sm:text-2xl font-bold text-white tracking-tight leading-snug">
+                                    {{ $greeting }}, {{ $warga->name ?? $user->name }}! ??
+                                </h1>
+                                <p class="text-xs sm:text-sm text-blue-100/90 font-normal mt-1 leading-relaxed line-clamp-2">
+                                    Semoga hari Anda menyenangkan. Jangan lupa cek agenda lingkungan RT dan nikmati kemudahan layanan digital Orchid E.
+                                </p>
+                            </div>
+
+                            <a href="{{ route('portal-warga.pengumuman') }}" class="flex items-center justify-between px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 backdrop-blur-md transition-all text-xs">
+                                <span class="flex items-center gap-2 text-white/95 font-medium">
+                                    <i class="fas fa-map-marker-alt text-sky-300"></i>
+                                    Lingkungan Aman & Kondusif
+                                </span>
+                                <span class="text-sky-300 font-semibold shrink-0">Lihat Info &gt;</span>
                             </a>
-                            <div class="flex items-center gap-2 w-full sm:w-auto">
-                                <a href="{{ url('/surat') }}" class="flex-1 sm:flex-none px-3 sm:px-4 py-2 sm:py-2.5 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-xl font-bold text-xs text-white border border-white/20 transition-all flex items-center justify-center gap-1.5" title="Layanan Surat Pengantar">
-                                    <i class="fas fa-file-signature text-indigo-300"></i> Surat
-                                </a>
-                                <a href="{{ route('bagan-pengurus') }}" class="flex-1 sm:flex-none px-3 sm:px-4 py-2 sm:py-2.5 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-xl font-bold text-xs text-white border border-white/20 transition-all flex items-center justify-center gap-1.5" title="Bagan Struktur Pengurus RT">
-                                    <i class="fas fa-sitemap text-amber-300"></i> Pengurus
-                                </a>
-                                <a href="{{ route('portal-warga.profil') }}" class="flex-1 sm:flex-none px-3 sm:px-4 py-2 sm:py-2.5 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-xl font-bold text-xs text-white border border-white/20 transition-all flex items-center justify-center gap-1.5" title="Buka Profil Saya">
-                                    <i class="fas fa-id-card text-emerald-300"></i> Profil
-                                </a>
-                            </div>
                         </div>
-
-                        <!-- Background Ambient Orbs (Navy-Indigo Theme) -->
-                        <div class="absolute -right-16 -bottom-16 w-56 h-56 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
-                        <div class="absolute -left-16 -top-16 w-48 h-48 bg-[#2a2185]/30 rounded-full blur-2xl pointer-events-none"></div>
                     </div>
 
                     <!-- 4 Metric Cards Khusus Warga (2 Kolom Rapi di Mobile, 4 Kolom di Desktop) -->
-                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 mb-5">
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 mb-3 sm:mb-5">
                         
                         <!-- Metric 1: Tagihan Menunggu Pembayaran -->
-                        <div class="p-3 sm:p-5 bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between group hover:border-amber-400 transition-all">
-                            <div class="flex items-start justify-between gap-1 mb-1">
+                        <div class="p-2.5 sm:p-4 bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between group hover:border-amber-400 transition-all">
+                            <div class="flex items-start justify-between gap-1 mb-0.5 sm:mb-1">
                                 <p class="text-[9px] sm:text-[10.5px] font-bold text-slate-400 uppercase tracking-wider leading-tight">Yang Belum Dibayar</p>
-                                <div class="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 flex items-center justify-center text-xs sm:text-base shrink-0">
+                                <div class="w-6 h-6 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 flex items-center justify-center text-xs sm:text-base shrink-0">
                                     <i class="fas fa-receipt"></i>
                                 </div>
                             </div>
@@ -125,10 +105,10 @@
                         </div>
 
                         <!-- Metric 2: Iuran Lunas -->
-                        <div class="p-3 sm:p-5 bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between group hover:border-emerald-400 transition-all">
-                            <div class="flex items-start justify-between gap-1 mb-1">
+                        <div class="p-2.5 sm:p-4 bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between group hover:border-emerald-400 transition-all">
+                            <div class="flex items-start justify-between gap-1 mb-0.5 sm:mb-1">
                                 <p class="text-[9px] sm:text-[10.5px] font-bold text-slate-400 uppercase tracking-wider leading-tight">Status Iuran KK</p>
-                                <div class="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 flex items-center justify-center text-xs sm:text-base shrink-0">
+                                <div class="w-6 h-6 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 flex items-center justify-center text-xs sm:text-base shrink-0">
                                     <i class="fas fa-circle-check"></i>
                                 </div>
                             </div>
@@ -143,10 +123,10 @@
                         </div>
 
                         <!-- Metric 3: Pengumuman RT -->
-                        <div class="p-3 sm:p-5 bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between group hover:border-indigo-400 transition-all">
-                            <div class="flex items-start justify-between gap-1 mb-1">
+                        <div class="p-2.5 sm:p-4 bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between group hover:border-indigo-400 transition-all">
+                            <div class="flex items-start justify-between gap-1 mb-0.5 sm:mb-1">
                                 <p class="text-[9px] sm:text-[10.5px] font-bold text-slate-400 uppercase tracking-wider leading-tight">Pengumuman RT</p>
-                                <div class="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xs sm:text-base shrink-0">
+                                <div class="w-6 h-6 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xs sm:text-base shrink-0">
                                     <i class="fas fa-bullhorn"></i>
                                 </div>
                             </div>
@@ -161,10 +141,10 @@
                         </div>
 
                         <!-- Metric 4: Surat Pengantar -->
-                        <div class="p-3 sm:p-5 bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between group hover:border-cyan-400 transition-all">
-                            <div class="flex items-start justify-between gap-1 mb-1">
+                        <div class="p-2.5 sm:p-4 bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between group hover:border-cyan-400 transition-all">
+                            <div class="flex items-start justify-between gap-1 mb-0.5 sm:mb-1">
                                 <p class="text-[9px] sm:text-[10.5px] font-bold text-slate-400 uppercase tracking-wider leading-tight">Layanan Surat</p>
-                                <div class="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-cyan-50 dark:bg-cyan-950/40 text-cyan-600 dark:text-cyan-400 flex items-center justify-center text-xs sm:text-base shrink-0">
+                                <div class="w-6 h-6 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-cyan-50 dark:bg-cyan-950/40 text-cyan-600 dark:text-cyan-400 flex items-center justify-center text-xs sm:text-base shrink-0">
                                     <i class="fas fa-file-signature"></i>
                                 </div>
                             </div>
@@ -186,7 +166,7 @@
                         <div class="lg:col-span-8 space-y-6">
                             
                             <!-- Section 1: Ringkasan Tagihan Iuran Warga -->
-                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4">
                                 <div class="flex items-center justify-between pb-3 sm:pb-4 mb-3 sm:mb-4 border-b border-slate-100 gap-2">
                                     <div>
                                         <h3 class="text-xs sm:text-sm font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5 sm:gap-2">
@@ -271,7 +251,7 @@
 
 
                             <!-- Section 2: Pengumuman & Agenda RT Terkini -->
-                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4">
                                 <div class="flex items-center justify-between pb-3 sm:pb-4 mb-3 sm:mb-4 border-b border-slate-100 gap-2">
                                     <div>
                                         <h3 class="text-xs sm:text-sm font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5 sm:gap-2">

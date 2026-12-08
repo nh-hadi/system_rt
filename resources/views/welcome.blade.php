@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard Analytics - Sistem RT</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('img/harvest_city.jpg') }}">
 
     <!-- Google Fonts & Font Awesome -->
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -11,6 +12,7 @@
     
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { darkMode: 'class' };</script>
 
     <!-- Chart.js CDN -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -29,26 +31,26 @@
             @include('layouts.topbar')
 
             <!-- Main Content Area (Full Screen Width) -->
-            <main class="content-area p-3.5 sm:p-6 w-full">
-                <div class="w-full pb-24 md:pb-12 space-y-4 sm:space-y-6">
+            <main class="content-area p-2.5 sm:p-6 w-full">
+                <div class="w-full pb-24 md:pb-12 space-y-3 sm:space-y-6">
                     
                     <!-- Modern Executive Welcome Hero Banner -->
-                    <div class="bg-gradient-to-br from-slate-950 via-indigo-950 to-blue-950 rounded-xl p-5 sm:p-7 text-white shadow-xl shadow-indigo-950/20 relative overflow-hidden border border-indigo-900/50">
-                        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+                    <div class="bg-gradient-to-br from-slate-950 via-indigo-950 to-blue-950 rounded-xl p-3.5 sm:p-7 text-white shadow-xl shadow-indigo-950/20 relative overflow-hidden border border-indigo-900/50">
+                        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-5">
                             <div>
-                                <div class="flex items-center gap-2 mb-2 flex-wrap">
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-400/90 text-slate-950 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider shadow-sm">
+                                <div class="flex items-center gap-2 mb-1 sm:mb-2 flex-wrap">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 bg-amber-400/90 text-slate-950 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider shadow-sm">
                                         <span class="w-1.5 h-1.5 rounded-full bg-slate-950 animate-ping"></span>
                                         {{ Auth::user()->isPengurus() || Auth::user()->isAdmin() ? 'PANEL EKSEKUTIF PENGURUS RT' : 'PORTAL LAYANAN WARGA' }}
                                     </span>
-                                    <span class="text-[11px] sm:text-xs text-indigo-200/90 font-medium flex items-center gap-1">
+                                    <span class="text-[10px] sm:text-xs text-indigo-200/90 font-medium flex items-center gap-1">
                                         <i class="fas fa-satellite-dish text-emerald-400 text-[10px]"></i> RT 02 / RW 09 Online
                                     </span>
                                 </div>
-                                <h1 class="text-xl sm:text-2xl lg:text-3xl font-black text-white tracking-tight flex items-center gap-2">
+                                <h1 class="text-base sm:text-2xl lg:text-3xl font-black text-white tracking-tight flex items-center gap-2">
                                     Selamat Datang, {{ Auth::user()->name }} <span class="inline-block animate-wave origin-bottom-right">👋</span>
                                 </h1>
-                                <p class="text-[11px] sm:text-xs text-indigo-200/80 font-normal mt-1.5 max-w-2xl leading-relaxed">
+                                <p class="hidden sm:block text-xs text-indigo-200/80 font-normal mt-1.5 max-w-2xl leading-relaxed">
                                     {{ Auth::user()->isPengurus() || Auth::user()->isAdmin()
                                         ? 'Pusat komando dan monitoring real-time keuangan kas, kependudukan, serta pelayanan administrasi RT 02.' 
                                         : 'Akses cepat pelayanan mandiri warga, pengecekan riwayat iuran, serta pengajuan surat pengantar resmi.' }}
@@ -58,12 +60,12 @@
                             <div class="flex items-center gap-2 relative z-10 flex-wrap w-full md:w-auto">
                                 @if (Auth::user()->isPengurus() || Auth::user()->isAdmin())
                                     @if(Auth::user()->canAccessMenu('warga'))
-                                        <a href="{{ url('/warga/create') }}" class="flex-1 md:flex-none px-4 py-2.5 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-xl font-bold text-xs text-white border border-white/15 shadow-sm transition-all flex items-center justify-center gap-1.5 active:scale-95">
+                                        <a href="{{ url('/warga/create') }}" class="flex-1 md:flex-none px-3 py-2 sm:px-4 sm:py-2.5 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-xl font-bold text-[11px] sm:text-xs text-white border border-white/15 shadow-sm transition-all flex items-center justify-center gap-1.5 active:scale-95">
                                             <i class="fas fa-user-plus text-amber-300"></i> + Warga
                                         </a>
                                     @endif
                                     @if(Auth::user()->canAccessMenu('iuran'))
-                                        <a href="{{ url('/iuran/create') }}" class="flex-1 md:flex-none px-4 py-2.5 bg-gradient-to-r from-amber-400 via-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 rounded-xl font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-500/25 transition-all flex items-center justify-center gap-1.5 active:scale-95">
+                                        <a href="{{ url('/iuran/create') }}" class="flex-1 md:flex-none px-3 py-2 sm:px-4 sm:py-2.5 bg-gradient-to-r from-amber-400 via-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 rounded-xl font-black text-[11px] sm:text-xs uppercase tracking-wider shadow-lg shadow-amber-500/25 transition-all flex items-center justify-center gap-1.5 active:scale-95">
                                             <i class="fas fa-plus-circle"></i> + Iuran Baru
                                         </a>
                                     @endif
@@ -93,10 +95,10 @@
                     </div>
 
                     <!-- 4 Ultra-Modern Metric Cards (2x2 on Mobile, 4 Cols on Desktop) -->
-                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
                         
                         <!-- Metric 1: Total Warga -->
-                        <div class="p-4 sm:p-5 bg-gradient-to-br from-white to-slate-50/80 border border-slate-200/80 hover:border-indigo-300 shadow-sm hover:shadow-md rounded-xl flex flex-col justify-between group transition-all duration-300">
+                        <div class="p-3 sm:p-5 bg-gradient-to-br from-white to-slate-50/80 border border-slate-200/80 hover:border-indigo-300 shadow-sm hover:shadow-md rounded-xl flex flex-col justify-between group transition-all duration-300">
                             <div class="flex items-start justify-between gap-2">
                                 <div>
                                     <p class="text-[9px] sm:text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Kependudukan</p>

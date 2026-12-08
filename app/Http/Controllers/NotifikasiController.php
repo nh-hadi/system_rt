@@ -30,7 +30,7 @@ class NotifikasiController extends Controller
         $this->syncPastIuranPayments();
 
         $user = Auth::user();
-        $isPengurus = $user->isPengurus() || $user->isAdmin();
+        $isPengurus = ($user->isPengurus() || $user->isAdmin()) && session('active_portal_mode', 'pengurus') !== 'warga';
         $selectedUserId = $request->query('user_id');
         $selectedPembayaranId = $request->query('pembayaran_id');
         $filter = $request->query('filter', 'all'); // 'all', 'pending', 'selesai'
@@ -302,14 +302,21 @@ class NotifikasiController extends Controller
                   ->orWhere('target_role', 'Warga');
             })->where('is_read', false)->update(['is_read' => true, 'read_at' => now()]);
 
-            // Tandai pesan chat untuk warga ini sebagai sudah dibaca
-            Message::where(function ($q) use ($user) {
+            // Hitung pesan chat yang belum dibuka oleh warga (hanya ditandai dibaca saat membuka tab Chat)
+            $unreadChatQuery = Message::where(function ($q) use ($user) {
                 $q->where('recipient_id', $user->id)
                   ->orWhere('recipient_role', 'Semua Warga');
-            })->where('is_read', false)->update([
-                'is_read' => true,
-                'read_at' => now(),
-            ]);
+            })->where('is_read', false);
+
+            $wargaUnreadChatCount = (clone $unreadChatQuery)->count();
+
+            if ($request->query('tab') === 'chat') {
+                $unreadChatQuery->update([
+                    'is_read' => true,
+                    'read_at' => now(),
+                ]);
+                $wargaUnreadChatCount = 0;
+            }
 
             // Ambil seluruh percakapan warga dengan Pengurus RT (termasuk pesan iuran keluarga/KK)
             $messages = Message::with(['sender', 'pembayaranIuran.iuran', 'pembayaranIuran.verifier'])
@@ -352,6 +359,113 @@ class NotifikasiController extends Controller
             $pengurusWa = $pengurusContact?->wa_number ?: ($pengurusContact?->phone ? \App\Models\Warga::formatIndonesianPhone($pengurusContact->phone) : null);
             $activeIurans = Iuran::latest()->get();
 
+            // Bangun daftar notifikasi terpadu untuk Warga (Pembayaran, Peringatan Iuran, Pengumuman, AppNotification)
+            $wargaNotifications = collect();
+
+            foreach ($paymentHistory->take(8) as $p) {
+                $iuranTitle = $p->iuran?->title ?? 'Iuran Warga';
+                $nominal = 'Rp ' . number_format($p->amount_paid ?? 0, 0, ',', '.');
+                if ($p->status === 'Lunas') {
+                    $wargaNotifications->push((object)[
+                        'notif_key' => 'pay-' . $p->id . '-lunas',
+                        'title' => "Pembayaran {$iuranTitle} Berhasil",
+                        'message' => "Setoran {$nominal} ({$p->period_month}) telah dikonfirmasi Lunas oleh Bendahara RT.",
+                        'category' => 'Pembayaran',
+                        'icon' => 'fa-circle-check',
+                        'color' => 'emerald',
+                        'target_type' => 'chat',
+                        'pembayaran_id' => $p->id,
+                        'action_url' => '#chat',
+                        'time' => $p->updated_at ?? $p->created_at,
+                    ]);
+                } elseif ($p->status === 'Ditolak') {
+                    $wargaNotifications->push((object)[
+                        'notif_key' => 'pay-' . $p->id . '-ditolak',
+                        'title' => "Pembayaran {$iuranTitle} Ditolak",
+                        'message' => $p->rejection_reason ?: "Bukti transfer {$nominal} perlu diunggah ulang.",
+                        'category' => 'Pembayaran',
+                        'icon' => 'fa-triangle-exclamation',
+                        'color' => 'rose',
+                        'target_type' => 'chat',
+                        'pembayaran_id' => $p->id,
+                        'action_url' => '#chat',
+                        'time' => $p->updated_at ?? $p->created_at,
+                    ]);
+                } else {
+                    $wargaNotifications->push((object)[
+                        'notif_key' => 'pay-' . $p->id . '-pending',
+                        'title' => "Menunggu Verifikasi: {$iuranTitle}",
+                        'message' => "Bukti transfer {$nominal} ({$p->period_month}) sedang ditinjau Pengurus RT.",
+                        'category' => 'Pembayaran',
+                        'icon' => 'fa-clock',
+                        'color' => 'blue',
+                        'target_type' => 'chat',
+                        'pembayaran_id' => $p->id,
+                        'action_url' => '#chat',
+                        'time' => $p->created_at,
+                    ]);
+                }
+            }
+
+            // Peringatan iuran aktif yang belum dibayar
+            $paidOrPendingIds = $paymentHistory->whereIn('status', ['Lunas', 'Pending'])->pluck('iuran_id')->filter()->toArray();
+            foreach ($activeIurans->where('status', 'Aktif') as $ai) {
+                if (!in_array($ai->id, $paidOrPendingIds)) {
+                    $wargaNotifications->push((object)[
+                        'notif_key' => 'iuran-' . $ai->id,
+                        'title' => "Pengingat Tagihan: {$ai->title}",
+                        'message' => "Tagihan sebesar Rp " . number_format($ai->amount, 0, ',', '.') . " belum dibayar. Ketuk untuk bayar sekarang.",
+                        'category' => 'Tagihan',
+                        'icon' => 'fa-bell',
+                        'color' => 'amber',
+                        'target_type' => 'link',
+                        'action_url' => route('portal-warga.tagihan', ['highlight' => 'iuran-' . $ai->id]),
+                        'time' => $ai->updated_at ?? $ai->created_at,
+                    ]);
+                }
+            }
+
+            // Pengumuman terbaru dari RT
+            if (class_exists(\App\Models\Pengumuman::class)) {
+                $recentPengumumans = \App\Models\Pengumuman::latest()->take(5)->get();
+                foreach ($recentPengumumans as $pg) {
+                    $wargaNotifications->push((object)[
+                        'notif_key' => 'pengumuman-' . $pg->id,
+                        'title' => "Pengumuman: {$pg->title}",
+                        'message' => \Illuminate\Support\Str::limit(strip_tags($pg->content ?? $pg->description ?? 'Ada agenda/info baru dari pengurus RT.'), 95),
+                        'category' => 'Pengumuman',
+                        'icon' => 'fa-bullhorn',
+                        'color' => 'indigo',
+                        'target_type' => 'link',
+                        'action_url' => route('portal-warga.pengumuman', ['highlight' => 'pengumuman-' . $pg->id]),
+                        'time' => $pg->created_at,
+                    ]);
+                }
+            }
+
+            // Notifikasi sistem lain (Surat / Umum)
+            $sysNotifs = AppNotification::where(function ($q) use ($user) {
+                $q->where('user_id', $user->id)
+                  ->orWhereIn('target_role', ['Semua', 'Warga']);
+            })->latest()->take(8)->get();
+
+            foreach ($sysNotifs as $sn) {
+                $isChatTarget = str_contains(strtolower($sn->action_url ?? ''), 'notifikasi') || str_contains(strtolower($sn->title ?? ''), 'pembayaran');
+                $wargaNotifications->push((object)[
+                    'notif_key' => 'sys-' . $sn->id,
+                    'title' => $sn->title,
+                    'message' => $sn->message,
+                    'category' => $sn->type ?: 'Info RT',
+                    'icon' => $sn->icon ?: 'fa-bell',
+                    'color' => 'blue',
+                    'target_type' => $isChatTarget ? 'chat' : 'link',
+                    'action_url' => $isChatTarget ? '#chat' : ($sn->action_url ?: route('portal-warga.index')),
+                    'time' => $sn->created_at,
+                ]);
+            }
+
+            $wargaNotifications = $wargaNotifications->sortByDesc('time')->values();
+
             $activeChannel = null;
             $channels = collect();
             $filter = 'all';
@@ -371,6 +485,8 @@ class NotifikasiController extends Controller
                 'pengurusContact',
                 'pengurusWa',
                 'activeIurans',
+                'wargaNotifications',
+                'wargaUnreadChatCount',
                 'activeChannel',
                 'channels',
                 'filter',
@@ -385,7 +501,7 @@ class NotifikasiController extends Controller
     public function sendMessage(Request $request)
     {
         $user = Auth::user();
-        $isPengurus = $user->isPengurus() || $user->isAdmin();
+        $isPengurus = ($user->isPengurus() || $user->isAdmin()) && session('active_portal_mode', 'pengurus') !== 'warga';
 
         $request->validate([
             'body' => 'required_without:attachment|nullable|string',
@@ -831,7 +947,7 @@ class NotifikasiController extends Controller
     public function pollMessages(Request $request, $userId = null)
     {
         $currentUser = Auth::user();
-        $isPengurus = $currentUser->isPengurus() || $currentUser->isAdmin();
+        $isPengurus = ($currentUser->isPengurus() || $currentUser->isAdmin()) && session('active_portal_mode', 'pengurus') !== 'warga';
         $targetUserId = $userId ?: $request->query('user_id');
 
         $query = Message::with(['sender', 'pembayaranIuran.iuran', 'pembayaranIuran.verifier']);
@@ -962,7 +1078,7 @@ class NotifikasiController extends Controller
     public function clearChatHistory(Request $request, $userId = null)
     {
         $currentUser = Auth::user();
-        $isPengurus = $currentUser->isPengurus() || $currentUser->isAdmin();
+        $isPengurus = ($currentUser->isPengurus() || $currentUser->isAdmin()) && session('active_portal_mode', 'pengurus') !== 'warga';
         $targetUserId = $userId ?: $request->input('user_id');
 
         if ($isPengurus && $targetUserId) {
@@ -1204,55 +1320,58 @@ class NotifikasiController extends Controller
                         'created_at' => $p->created_at,
                         'updated_at' => $p->created_at,
                     ]);
+                }
 
-                    // Jika status sudah Lunas, buatkan pesan konfirmasi balasan dari Pengurus
-                    if ($p->status === 'Lunas') {
-                        Message::create([
-                            'sender_id' => $adminUser?->id ?? 1,
-                            'recipient_id' => $payerUser->id,
-                            'recipient_role' => 'Individu',
-                            'category' => 'Iuran',
-                            'subject' => "Konfirmasi Lunas: {$iuranTitle}",
-                            'body' => "Pembayaran {$iuranTitle} ({$p->period_month}) sebesar Rp " . number_format($p->amount_paid, 0, ',', '.') . " telah diverifikasi & disetujui LUNAS oleh Bendahara RT. Kuitansi resmi telah aktif dan tercatat pada Buku Kas RT.",
-                            'message_type' => 'iuran_verification',
-                            'pembayaran_iuran_id' => $p->id,
-                            'meta_data' => [
-                                'amount' => $p->amount_paid,
-                                'period' => $p->period_month,
-                                'iuran_title' => $iuranTitle,
-                                'status' => 'Lunas',
-                                'receipt_no' => 'KWT-RT02-' . str_pad($p->id, 5, '0', STR_PAD_LEFT),
-                                'verified_by_name' => $adminUser?->name ?? 'Bendahara RT',
-                                'verified_at' => $p->updated_at->toDateTimeString(),
-                            ],
-                            'is_read' => true,
-                            'created_at' => $p->updated_at,
-                            'updated_at' => $p->updated_at,
-                        ]);
-                    } elseif ($p->status === 'Ditolak') {
-                        Message::create([
-                            'sender_id' => $adminUser?->id ?? 1,
-                            'recipient_id' => $payerUser->id,
-                            'recipient_role' => 'Individu',
-                            'category' => 'Iuran',
-                            'subject' => "Pembayaran Ditolak: {$iuranTitle}",
-                            'body' => "Pengajuan pembayaran {$iuranTitle} ({$p->period_month}) DITOLAK oleh Pengurus RT. Alasan: " . ($p->rejection_reason ?: 'Bukti transfer tidak valid.'),
-                            'message_type' => 'iuran_rejection',
-                            'pembayaran_iuran_id' => $p->id,
-                            'meta_data' => [
-                                'amount' => $p->amount_paid,
-                                'period' => $p->period_month,
-                                'iuran_title' => $iuranTitle,
-                                'status' => 'Ditolak',
-                                'rejection_reason' => $p->rejection_reason ?: 'Bukti transfer tidak valid.',
-                                'rejected_by_name' => $adminUser?->name ?? 'Pengurus RT',
-                                'rejected_at' => $p->updated_at->toDateTimeString(),
-                            ],
-                            'is_read' => true,
-                            'created_at' => $p->updated_at,
-                            'updated_at' => $p->updated_at,
-                        ]);
-                    }
+                $payerName = $p->warga?->name ?? ($p->kartuKeluarga?->kepalaKeluarga?->name ?? 'Warga');
+                $iuranTitle = $p->iuran?->title ?? 'Iuran RT';
+
+                // Pastikan pesan konfirmasi balasan dari Pengurus selalu ada jika status sudah Lunas / Ditolak
+                if ($p->status === 'Lunas' && !Message::where('pembayaran_iuran_id', $p->id)->where('message_type', 'iuran_verification')->exists()) {
+                    Message::create([
+                        'sender_id' => $adminUser?->id ?? 1,
+                        'recipient_id' => $payerUser->id,
+                        'recipient_role' => 'Individu',
+                        'category' => 'Iuran',
+                        'subject' => "Konfirmasi Lunas: {$iuranTitle}",
+                        'body' => "Pembayaran {$iuranTitle} ({$p->period_month}) sebesar Rp " . number_format($p->amount_paid, 0, ',', '.') . " telah diverifikasi & disetujui LUNAS oleh Bendahara RT. Kuitansi resmi telah aktif dan tercatat pada Buku Kas RT.",
+                        'message_type' => 'iuran_verification',
+                        'pembayaran_iuran_id' => $p->id,
+                        'meta_data' => [
+                            'amount' => $p->amount_paid,
+                            'period' => $p->period_month,
+                            'iuran_title' => $iuranTitle,
+                            'status' => 'Lunas',
+                            'receipt_no' => 'KWT-RT02-' . str_pad($p->id, 5, '0', STR_PAD_LEFT),
+                            'verified_by_name' => $adminUser?->name ?? 'Bendahara RT',
+                            'verified_at' => ($p->updated_at ?? now())->toDateTimeString(),
+                        ],
+                        'is_read' => true,
+                        'created_at' => $p->updated_at ?? now(),
+                        'updated_at' => $p->updated_at ?? now(),
+                    ]);
+                } elseif ($p->status === 'Ditolak' && !Message::where('pembayaran_iuran_id', $p->id)->where('message_type', 'iuran_rejection')->exists()) {
+                    Message::create([
+                        'sender_id' => $adminUser?->id ?? 1,
+                        'recipient_id' => $payerUser->id,
+                        'recipient_role' => 'Individu',
+                        'category' => 'Iuran',
+                        'subject' => "Pembayaran Ditolak: {$iuranTitle}",
+                        'body' => "Pengajuan pembayaran {$iuranTitle} ({$p->period_month}) DITOLAK oleh Pengurus RT. Alasan: " . ($p->rejection_reason ?: 'Bukti transfer tidak valid.'),
+                        'message_type' => 'iuran_rejection',
+                        'pembayaran_iuran_id' => $p->id,
+                        'meta_data' => [
+                            'amount' => $p->amount_paid,
+                            'period' => $p->period_month,
+                            'iuran_title' => $iuranTitle,
+                            'status' => 'Ditolak',
+                            'rejection_reason' => $p->rejection_reason ?: 'Bukti transfer tidak valid.',
+                            'rejected_by_name' => $adminUser?->name ?? 'Pengurus RT',
+                            'rejected_at' => ($p->updated_at ?? now())->toDateTimeString(),
+                        ],
+                        'is_read' => true,
+                        'created_at' => $p->updated_at ?? now(),
+                        'updated_at' => $p->updated_at ?? now(),
+                    ]);
                 }
             }
         } catch (\Throwable $e) {

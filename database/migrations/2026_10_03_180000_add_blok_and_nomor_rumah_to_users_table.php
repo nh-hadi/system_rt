@@ -15,19 +15,20 @@ return new class extends Migration
         // 1. Tambah kolom blok dan nomor_rumah ke tabel users jika belum ada
         Schema::table('users', function (Blueprint $table) {
             if (!Schema::hasColumn('users', 'blok')) {
-                $table->string('blok', 50)->nullable()->after('house_number');
+                $table->string('blok', 50)->nullable();
             }
             if (!Schema::hasColumn('users', 'nomor_rumah')) {
-                $table->string('nomor_rumah', 50)->nullable()->after('blok');
+                $table->string('nomor_rumah', 50)->nullable();
             }
         });
 
         // 2. Normalisasi data users: blok, nomor_rumah (hanya angka/kode), rt (angka murni), rw (angka murni)
         $users = DB::table('users')->get();
         foreach ($users as $u) {
-            $parsed = $this->parseHouseAndBlock($u->house_number ?? '');
+            $houseNumber = $u->house_number ?? '';
+            $parsed = $this->parseHouseAndBlock($houseNumber);
             
-            $blok = $u->blok ?: $parsed['blok'];
+            $blok = ($u->blok ?? null) ?: $parsed['blok'];
             $noRumah = $parsed['nomor_rumah'] ?: ($u->nomor_rumah ?? null);
             if ($noRumah) {
                 $noRumah = preg_replace('/^(?:no\.?|nomor)\s*/i', '', trim($noRumah));
@@ -36,26 +37,24 @@ return new class extends Migration
                 }
             }
 
-            // Normalisasi RT menjadi angka murni (misal: 02, 05)
-            $rt = $u->rt;
-            if (!empty($rt)) {
-                $rtDigits = preg_replace('/\D/', '', $rt);
-                $rt = !empty($rtDigits) ? str_pad($rtDigits, 2, '0', STR_PAD_LEFT) : null;
-            }
-
-            // Normalisasi RW menjadi angka murni (misal: 09)
-            $rw = $u->rw;
-            if (!empty($rw)) {
-                $rwDigits = preg_replace('/\D/', '', $rw);
-                $rw = !empty($rwDigits) ? str_pad($rwDigits, 2, '0', STR_PAD_LEFT) : null;
-            }
-
-            DB::table('users')->where('id', $u->id)->update([
+            $updateData = [
                 'blok' => $blok,
                 'nomor_rumah' => $noRumah,
-                'rt' => $rt,
-                'rw' => $rw,
-            ]);
+            ];
+
+            // Normalisasi RT menjadi angka murni (misal: 02, 05) jika ada kolom rt
+            if (isset($u->rt) && !empty($u->rt)) {
+                $rtDigits = preg_replace('/\D/', '', $u->rt);
+                $updateData['rt'] = !empty($rtDigits) ? str_pad($rtDigits, 2, '0', STR_PAD_LEFT) : null;
+            }
+
+            // Normalisasi RW menjadi angka murni (misal: 09) jika ada kolom rw
+            if (isset($u->rw) && !empty($u->rw)) {
+                $rwDigits = preg_replace('/\D/', '', $u->rw);
+                $updateData['rw'] = !empty($rwDigits) ? str_pad($rwDigits, 2, '0', STR_PAD_LEFT) : null;
+            }
+
+            DB::table('users')->where('id', $u->id)->update($updateData);
         }
 
         // 3. Normalisasi juga di tabel wargas agar selaras (angka murni untuk rt, rw, no rumah)

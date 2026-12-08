@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kelola Iuran Warga - Sistem RT</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('img/harvest_city.jpg') }}">
 
     <!-- Google Fonts & Font Awesome -->
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -11,6 +12,7 @@
     
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { darkMode: 'class' };</script>
 
     <!-- Sidebar Custom CSS -->
     <link rel="stylesheet" href="{{ asset('css/sidebar.css') }}">
@@ -26,50 +28,74 @@
             @include('layouts.topbar')
 
             <!-- Main Content Area -->
-            <main class="content-area p-5 w-full">
-                <div class="w-full pb-12">
+            <main class="content-area px-2.5 py-2.5 sm:p-5 w-full">
+                <div class="w-full pb-24 sm:pb-12">
                     
                     <!-- Distinct Deep Violet Banner Header -->
-                    <div class="bg-gradient-to-r from-purple-900 via-indigo-900 to-slate-950 rounded-2xl p-6 text-white shadow-xl mb-6 relative overflow-hidden">
-                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+                    <div class="bg-gradient-to-br from-[#0c2368] via-[#13389a] to-[#1d54d8] rounded-2xl p-3.5 sm:p-6 text-white shadow-xl mb-4 sm:mb-6 relative overflow-hidden">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-6 relative z-10">
                             <div>
-                                <div class="flex items-center gap-2 mb-2">
-                                    <span class="px-2.5 py-0.5 bg-white/20 text-white rounded-md text-[9px] font-black uppercase tracking-wider border border-white/20 backdrop-blur-md">
-                                        MODUL KEUANGAN RT 02
+                                <div class="flex flex-wrap items-center gap-2 mb-1.5 sm:mb-2">
+                                    <span class="px-2 py-0.5 bg-white/15 text-white rounded-md text-[9px] font-bold uppercase tracking-wider border border-white/20 backdrop-blur-md">
+                                        MODUL KEUANGAN RT
                                     </span>
-                                    <span class="text-xs text-purple-200 font-semibold">• September 2026</span>
+                                    <form method="GET" action="{{ route('iuran.index') }}" class="flex items-center gap-1.5">
+                                        @if(request('search'))
+                                            <input type="hidden" name="search" value="{{ request('search') }}">
+                                        @endif
+                                        @php
+                                            $bulanOptions = [
+                                                'all' => 'Semua Bulan',
+                                                '1' => 'Januari', '2' => 'Februari', '3' => 'Maret', '4' => 'April',
+                                                '5' => 'Mei', '6' => 'Juni', '7' => 'Juli', '8' => 'Agustus',
+                                                '9' => 'September', '10' => 'Oktober', '11' => 'November', '12' => 'Desember',
+                                            ];
+                                            $curMonth = (string) ($selectedMonth ?? date('n'));
+                                            $curYear = (int) ($selectedYear ?? date('Y'));
+                                        @endphp
+                                        <select name="month" onchange="this.form.submit()" class="px-2 py-0.5 bg-white/15 hover:bg-white/25 text-white rounded-md text-[10px] sm:text-xs font-bold border border-white/25 backdrop-blur-md focus:outline-none cursor-pointer [&>option]:text-slate-800">
+                                            @foreach($bulanOptions as $mVal => $mLabel)
+                                                <option value="{{ $mVal }}" {{ $curMonth === (string) $mVal ? 'selected' : '' }}>{{ $mLabel }}</option>
+                                            @endforeach
+                                        </select>
+                                        <select name="year" onchange="this.form.submit()" class="px-2 py-0.5 bg-white/15 hover:bg-white/25 text-white rounded-md text-[10px] sm:text-xs font-bold border border-white/25 backdrop-blur-md focus:outline-none cursor-pointer [&>option]:text-slate-800">
+                                            @for($y = date('Y') - 1; $y <= date('Y') + 1; $y++)
+                                                <option value="{{ $y }}" {{ $curYear === $y ? 'selected' : '' }}>{{ $y }}</option>
+                                            @endfor
+                                        </select>
+                                    </form>
                                 </div>
-                                <h1 class="text-2xl font-black text-white uppercase tracking-tight flex items-center gap-2">
-                                    <i class="fas fa-wallet text-emerald-400"></i> Manajemen Iuran & Dana Warga
+                                <h1 class="text-base sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-2">
+                                    <i class="fas fa-wallet text-emerald-400 text-sm sm:text-xl"></i> Manajemen Iuran & Dana Warga
                                 </h1>
-                                <p class="text-xs text-purple-100 font-medium mt-1">Kelola iuran rutin bulanan, harian, mingguan, dan dana insidental secara transparan</p>
+                                <p class="hidden sm:block text-xs text-blue-100/90 font-medium mt-1">Kelola iuran rutin bulanan, harian, mingguan, dan dana insidental secara transparan</p>
                             </div>
 
-                            <div class="flex items-center gap-3">
-                                <a href="{{ url('/iuran/create') }}" class="px-5 py-2.5 bg-emerald-400 hover:bg-emerald-300 text-slate-950 rounded-xl font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-emerald-400/20 transition-all flex items-center gap-2 active:scale-95">
-                                    <i class="fas fa-plus-circle text-sm"></i> Buat Program Iuran
+                            <div class="flex items-center gap-2">
+                                <a href="{{ url('/iuran/create') }}" class="w-full sm:w-auto px-4 py-2 sm:px-5 sm:py-2.5 bg-emerald-400 hover:bg-emerald-300 text-slate-950 rounded-xl font-extrabold text-[11px] sm:text-xs uppercase tracking-wider shadow-lg shadow-emerald-400/20 transition-all flex items-center justify-center gap-2 active:scale-95">
+                                    <i class="fas fa-plus-circle text-xs sm:text-sm"></i> Buat Program Iuran
                                 </a>
                             </div>
                         </div>
 
 
                         <!-- Mini Stats Grid inside Banner -->
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/10 relative z-10">
-                            <div class="p-3 bg-white/10 backdrop-blur-md rounded-xl border border-white/10">
-                                <p class="text-[9px] font-bold text-indigo-200 uppercase tracking-wider">Total Dana Terkumpul</p>
-                                <h3 class="text-base font-black text-emerald-400 mt-0.5 font-mono">Rp {{ number_format($totalTerkumpul ?? 0, 0, ',', '.') }}</h3>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mt-3.5 sm:mt-6 pt-3.5 sm:pt-5 border-t border-white/10 relative z-10">
+                            <div class="p-2.5 sm:p-3 bg-white/10 backdrop-blur-md rounded-xl border border-white/10">
+                                <p class="text-[9px] font-bold text-blue-100 uppercase tracking-wider truncate">Total Terkumpul</p>
+                                <h3 class="text-sm sm:text-base font-black text-emerald-300 mt-0.5 font-mono truncate">Rp {{ number_format($totalTerkumpul ?? 0, 0, ',', '.') }}</h3>
                             </div>
-                            <div class="p-3 bg-white/10 backdrop-blur-md rounded-xl border border-white/10">
-                                <p class="text-[9px] font-bold text-indigo-200 uppercase tracking-wider">Tingkat Pelunasan Warga</p>
-                                <h3 class="text-base font-black text-amber-300 mt-0.5">{{ $totalKk > 0 ? round(($totalLunasKk / $totalKk) * 100) : 0 }}% <span class="text-[10px] font-normal text-indigo-200">({{ $totalLunasKk }}/{{ $totalKk }} KK)</span></h3>
+                            <div class="p-2.5 sm:p-3 bg-white/10 backdrop-blur-md rounded-xl border border-white/10">
+                                <p class="text-[9px] font-bold text-blue-100 uppercase tracking-wider truncate">Pelunasan</p>
+                                <h3 class="text-sm sm:text-base font-black text-amber-300 mt-0.5 truncate">{{ $totalKk > 0 ? round(($totalLunasKk / $totalKk) * 100) : 0 }}% <span class="text-[10px] font-normal text-blue-100">({{ $totalLunasKk }}/{{ $totalKk }} KK)</span></h3>
                             </div>
-                            <div class="p-3 bg-white/10 backdrop-blur-md rounded-xl border border-white/10">
-                                <p class="text-[9px] font-bold text-indigo-200 uppercase tracking-wider">Iuran Belum Lunas</p>
-                                <h3 class="text-base font-black text-rose-300 mt-0.5">{{ $totalBelumLunas }} KK</h3>
+                            <div class="p-2.5 sm:p-3 bg-white/10 backdrop-blur-md rounded-xl border border-white/10">
+                                <p class="text-[9px] font-bold text-blue-100 uppercase tracking-wider truncate">Belum Lunas</p>
+                                <h3 class="text-sm sm:text-base font-black text-rose-300 mt-0.5">{{ $totalBelumLunas }} KK</h3>
                             </div>
-                            <div class="p-3 bg-white/10 backdrop-blur-md rounded-xl border border-white/10">
-                                <p class="text-[9px] font-bold text-indigo-200 uppercase tracking-wider">Program Aktif</p>
-                                <h3 class="text-base font-black text-white mt-0.5">{{ $iurans->count() }} Program</h3>
+                            <div class="p-2.5 sm:p-3 bg-white/10 backdrop-blur-md rounded-xl border border-white/10">
+                                <p class="text-[9px] font-bold text-blue-100 uppercase tracking-wider truncate">Program Aktif</p>
+                                <h3 class="text-sm sm:text-base font-black text-white mt-0.5">{{ $iurans->count() }} Program</h3>
                             </div>
                         </div>
 
@@ -146,10 +172,10 @@
                                                 <a href="{{ route('iuran.show', $iuran->id) }}" title="Lihat Status Bayar Warga" class="w-7 h-7 rounded-lg bg-slate-100 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 flex items-center justify-center text-xs transition-colors">
                                                     <i class="fas fa-eye"></i>
                                                 </a>
-                                                <form action="{{ route('iuran.destroy', $iuran->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus program iuran ini?')">
+                                                <form action="{{ route('iuran.destroy', $iuran->id) }}" method="POST" id="form-delete-iuran-{{ $iuran->id }}" class="inline">
                                                     @csrf
                                                     @method('DELETE')
-                                                    <button type="submit" title="Hapus Program Iuran" class="w-7 h-7 rounded-lg bg-slate-100 text-slate-500 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center text-xs transition-colors">
+                                                    <button type="button" onclick="confirmDeleteIuran({{ $iuran->id }}, '{{ addslashes($iuran->title) }}')" title="Hapus Program Iuran" class="w-7 h-7 rounded-lg bg-slate-100 text-slate-500 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center text-xs transition-colors">
                                                         <i class="fas fa-trash-alt"></i>
                                                     </button>
                                                 </form>
@@ -195,6 +221,33 @@
     <!-- SweetAlert2 CDN -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
+        function confirmDeleteIuran(id, name) {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: 'Hapus Program Iuran?',
+                    text: `Apakah Anda yakin ingin menghapus program "${name}"? Seluruh data riwayat pembayaran terkait akan dibersihkan.`,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#ef4444',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: '<i class="fas fa-trash"></i> Ya, Hapus',
+                    cancelButtonText: 'Batal',
+                    reverseButtons: true,
+                    customClass: { popup: 'rounded-2xl shadow-xl' }
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        const form = document.getElementById('form-delete-iuran-' + id);
+                        if (form) form.submit();
+                    }
+                });
+            } else {
+                if (confirm(`Hapus program "${name}"?`)) {
+                    const form = document.getElementById('form-delete-iuran-' + id);
+                    if (form) form.submit();
+                }
+            }
+        }
+
         function batalkanIuran(id, name) {
             Swal.fire({
                 title: 'Konfirmasi Pembatalan Iuran',

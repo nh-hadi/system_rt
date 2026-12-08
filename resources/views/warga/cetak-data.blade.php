@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DATA KEPENDUDUKAN & KARTU KELUARGA WARGA - CLUSTER ORCHID E</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('img/harvest_city.jpg') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         * {
             box-sizing: border-box;
@@ -641,6 +643,111 @@
             margin-left: 2cm;
             margin-right: 2cm;
         }
+        @media screen and (max-width: 768px) {
+            body {
+                padding: 10px 8px 80px;
+            }
+            .action-bar {
+                width: 100%;
+                max-width: 100%;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+                margin-bottom: 10px;
+            }
+            .action-bar > div {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+                width: 100%;
+            }
+            .btn {
+                justify-content: center;
+                padding: 9px 10px;
+                font-size: 11px;
+                border-radius: 9px;
+            }
+            .kertas-dokumen {
+                width: 100%;
+                max-width: 100%;
+                min-height: auto;
+                padding: 14px 10px;
+                border-radius: 10px;
+                box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+            }
+            .header-kop {
+                gap: 8px;
+                margin-bottom: 6px;
+            }
+            .logo-kop {
+                width: 38px !important;
+                height: 38px !important;
+            }
+            .header-text h3 {
+                font-size: 11px !important;
+                margin: 0;
+            }
+            .header-text h1 {
+                font-size: 10px !important;
+                margin: 1px 0;
+            }
+            .header-text p {
+                font-size: 7.5px !important;
+                margin: 0;
+            }
+            .judul-laporan {
+                font-size: 12px;
+                margin-bottom: 10px;
+            }
+            .summary-container {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 6px;
+                margin-bottom: 10px;
+            }
+            .kpi-card {
+                padding: 7px 6px;
+            }
+            .kpi-num {
+                font-size: 15px !important;
+            }
+            .kpi-label {
+                font-size: 8px !important;
+            }
+            .filter-panel {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 6px;
+                padding: 8px;
+            }
+            .filter-group {
+                width: 100%;
+                justify-content: space-between;
+            }
+            .filter-control {
+                flex: 1;
+                min-width: 0;
+                font-size: 10.5px;
+            }
+            .table-responsive {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            .table-warga th {
+                font-size: 9px;
+                padding: 5px 3px;
+                white-space: nowrap;
+            }
+            .table-warga td {
+                font-size: 9.5px;
+                padding: 4px 3px;
+            }
+            .rt-section-header {
+                font-size: 10px;
+                padding: 6px 8px;
+            }
+        }
+
         @media print {
             html, body {
                 background: #ffffff !important;
@@ -753,30 +860,16 @@
 </head>
 <body>
 
-    <!-- ACTION BAR ATAS -->
-    <div class="action-bar">
-        <div style="display: flex; align-items: center; gap: 10px;">
-            <button type="button" class="btn btn-sidebar-toggle" onclick="toggleSidebar()" title="Buka Daftar Laporan / Dokumen PDF">
-                ☰ Daftar Laporan (PDF)
-            </button>
-            <div style="font-size: 12px; font-weight: bold; color: #475569;">
-                📋 Master Data Kependudukan Warga RT 02, RT 04, RT 05 RW 09
-            </div>
-        </div>
-        <div style="display: flex; gap: 8px;">
-            <a href="{{ route('dashboard') }}" class="btn btn-outline">
-                ← Kembali ke Dashboard
-            </a>
-            <button class="btn" onclick="window.print()">
-                🖨️ Cetak / Print Data Warga
-            </button>
-        </div>
-    </div>
+    @include('layouts.pdf-action-bar', [
+        'title' => 'DATA KEPENDUDUKAN WARGA',
+        'subtitle' => 'Cluster Orchid E • RT 02, RT 04, RT 05 RW 09',
+        'icon' => 'fa-users',
+        'backUrl' => route('warga.index'),
+        'targetSelector' => '.kertas-dokumen',
+        'filename' => 'Data-Kependudukan-Orchid-E.pdf',
+    ])
 
-    <!-- TOMBOL FLOATING SIDEBAR (AKSES CEPAT) -->
-    <button type="button" class="floating-sidebar-btn" onclick="toggleSidebar()" title="Buka Daftar Laporan / Dokumen PDF">
-        📑 Daftar Laporan PDF
-    </button>
+
 
     <!-- SIDEBAR DRAWER DAFTAR LAPORAN PDF -->
     <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
@@ -879,8 +972,7 @@
 
         <!-- JUDUL LAPORAN -->
         <div class="judul-laporan">
-            DATA KEPENDUDUKAN & KARTU KELUARGA WARGA<br>
-            <span style="font-size: 12px; font-weight: 600; color: #475569;">WILAYAH RT 02, RT 04, DAN RT 05 RW 09 - CLUSTER ORCHID E</span>
+            DATA KEPENDUDUKAN
         </div>
 
         <!-- KPI SUMMARY CARDS (RINGKASAN EKSEKUTIF) -->
@@ -981,7 +1073,7 @@
             // Ekstrak nomor RT
             $rt = '02';
             if ($kk->rt) {
-                if (preg_match('/(?:RT\.?\s*0*(\d+))/i', $kk->rt, $m)) {
+                if (preg_match('/(?:RT\.?\s*)?0*(\d+)/i', $kk->rt, $m)) {
                     $rt = str_pad($m[1], 2, '0', STR_PAD_LEFT);
                 }
             } elseif ($kk->rt_rw && preg_match('/(?:RT\.?\s*0*(\d+))/i', $kk->rt_rw, $m)) {
@@ -1198,9 +1290,10 @@
                         <th style="width: 60px;">BLOK</th>
                         <th style="width: 50px;">N.R</th>
                         <th class="rata-kiri">NAMA KEPALA KELUARGA</th>
-                        <th style="width: 45px;">JK</th>
+                        <th style="width: 45px;">L/P</th>
                     </tr>
                 `;
+            } else {
                 theadHtml = `
                     <tr>
                         <th style="width: 32px;">NO</th>
@@ -1208,7 +1301,7 @@
                         <th style="width: 60px;">BLOK</th>
                         <th style="width: 50px;">N.R</th>
                         <th class="rata-kiri">NAMA LENGKAP WARGA</th>
-                        <th style="width: 45px;">JK</th>
+                        <th style="width: 45px;">L/P</th>
                     </tr>
                 `;
             }

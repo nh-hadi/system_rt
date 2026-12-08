@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Riwayat Kas & Laporan Keuangan RT - Sistem RT</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('img/harvest_city.jpg') }}">
 
     <!-- Google Fonts & Font Awesome -->
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -11,6 +12,7 @@
     
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { darkMode: 'class' };</script>
 
     <!-- Sidebar Custom CSS -->
     <link rel="stylesheet" href="{{ asset('css/sidebar.css') }}">
@@ -26,7 +28,7 @@
             @include('layouts.topbar')
 
             <!-- Main Content Area (Full Width) -->
-            <main class="content-area p-3.5 sm:p-5 w-full">
+            <main class="content-area px-2.5 py-2.5 sm:p-5 w-full">
                 <div class="w-full pb-24 md:pb-12">
                     @php
                         $activeCleanParams = [];
@@ -47,7 +49,7 @@
                     @endphp
                     
                     <!-- Kas RT Modern Executive Banner -->
-                    <div class="relative bg-gradient-to-br from-indigo-700 via-indigo-800 to-purple-900 rounded-2xl p-4 sm:p-6 text-white mb-4 sm:mb-6" style="box-shadow:0 20px 60px -10px rgba(79,70,229,0.45)">
+                    <div class="relative bg-gradient-to-br from-[#0c2368] via-[#13389a] to-[#1d54d8] rounded-2xl p-3.5 sm:p-6 text-white mb-3.5 sm:mb-6" style="box-shadow:0 20px 60px -10px rgba(29,84,216,0.35)">
                         <!-- Decorative Background -->
                         <div class="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none">
                             <div class="absolute -top-16 -right-16 w-72 h-72 bg-violet-500/20 rounded-full blur-3xl"></div>
@@ -56,10 +58,10 @@
                         </div>
 
                         <!-- Card Top Bar: Icon, Title & Cetak PDF -->
-                        <div class="relative z-[100] flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-                            <div class="flex items-center gap-3.5">
-                                <div class="w-11 h-11 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-white shadow-inner shrink-0 backdrop-blur-sm">
-                                    <i class="fas fa-wallet text-amber-300 text-lg"></i>
+                        <div class="relative z-[100] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 mb-3.5 sm:mb-5">
+                            <div class="flex items-center gap-2.5 sm:gap-3.5">
+                                <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-white shadow-inner shrink-0 backdrop-blur-sm">
+                                    <i class="fas fa-wallet text-amber-300 text-sm sm:text-lg"></i>
                                 </div>
                                 <div>
                                     <h2 class="text-sm sm:text-base font-black text-white tracking-tight flex items-center gap-2 flex-wrap">
@@ -68,7 +70,7 @@
                                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>Realtime
                                         </span>
                                     </h2>
-                                    <p class="text-[11px] text-indigo-200/80 font-medium mt-0.5">Pencatatan arus kas masuk, pengeluaran operasional, & mutasi saldo kas RT</p>
+                                    <p class="hidden sm:block text-[11px] text-indigo-200/80 font-medium mt-0.5">Pencatatan arus kas masuk, pengeluaran operasional, & mutasi saldo kas RT</p>
                                 </div>
                             </div>
 
@@ -81,7 +83,7 @@
                                 </button>
 
                                 <!-- Dropdown Menu Options -->
-                                <div id="dropdown-cetak-menu" class="hidden absolute right-0 top-full mt-2 w-72 sm:w-80 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl z-[99999] overflow-hidden py-1.5 text-slate-100 ring-1 ring-white/10 animate-fadeIn">
+                                <div id="dropdown-cetak-menu" class="hidden absolute left-0 sm:left-auto sm:right-0 top-full mt-2 w-72 sm:w-80 max-w-[calc(100vw-2rem)] bg-slate-900 border border-slate-800 rounded-xl shadow-2xl z-[99999] overflow-hidden py-1.5 text-slate-100 ring-1 ring-white/10 animate-fadeIn">
                                     <div class="px-4 py-2 border-b border-slate-800 text-[10px] font-black uppercase text-slate-400 tracking-wider flex items-center justify-between bg-slate-950">
                                         <span>Pilihan Dokumen Cetak</span>
                                         <i class="fas fa-file-lines text-slate-500"></i>
@@ -113,11 +115,11 @@
                                         </div>
                                         <div>
                                             <span class="block leading-tight font-extrabold text-amber-300">3. Rekapitulasi Iuran (12 Bulan)</span>
-                                            <span class="text-[10px] font-normal text-amber-200/70">Grid A4 Landscape Jan - Des</span>
+                                            <span class="text-[10px] font-normal text-amber-200/70">Januari-December
                                         </div>
                                     </a>
 
-                                    <a href="{{ route('warga.cetak-data') }}" target="_blank" class="flex items-center gap-3 px-4 py-2.5 text-xs font-bold hover:bg-blue-500/10 transition-colors text-slate-200 hover:text-blue-200 border-t border-slate-800">
+                                    <!-- <a href="{{ route('warga.cetak-data') }}" target="_blank" class="flex items-center gap-3 px-4 py-2.5 text-xs font-bold hover:bg-blue-500/10 transition-colors text-slate-200 hover:text-blue-200 border-t border-slate-800">
                                         <div class="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-300 border border-blue-500/30 flex items-center justify-center text-sm shrink-0">
                                             <i class="fas fa-id-card"></i>
                                         </div>
@@ -125,7 +127,7 @@
                                             <span class="block leading-tight font-extrabold text-blue-300">4. Data Kependudukan & Kas Warga</span>
                                             <span class="text-[10px] font-normal text-blue-200/70">Master data warga lengkap & KPI</span>
                                         </div>
-                                    </a>
+                                    </a> -->
                                 </div>
                             </div>
                         </div>
@@ -411,6 +413,11 @@
                                                 </td>
                                                 <td class="py-3.5 px-6 text-center">
                                                     <div class="flex items-center justify-center gap-1.5">
+                                                        @if($kas->type == 'Pengeluaran')
+                                                            <a href="{{ route('riwayat-kas.cetak-bkk', $kas->id) }}" target="_blank" title="Cetak Bukti Kas Keluar (BKK)" class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 hover:text-amber-700 hover:bg-amber-100 flex items-center justify-center text-xs transition-colors border border-amber-200/60 shadow-xs">
+                                                                <i class="fas fa-print"></i>
+                                                            </a>
+                                                        @endif
                                                         <button type="button" 
                                                                 data-id="{{ $kas->id }}"
                                                                 data-type="{{ $kas->type }}"
@@ -493,6 +500,11 @@
                                         </span>
 
                                         <div class="flex items-center gap-1.5">
+                                            @if($kas->type == 'Pengeluaran')
+                                                <a href="{{ route('riwayat-kas.cetak-bkk', $kas->id) }}" target="_blank" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold flex items-center gap-1 active:scale-95 transition-all border border-amber-200/50">
+                                                    <i class="fas fa-print text-[8.5px]"></i> BKK
+                                                </a>
+                                            @endif
                                             <button type="button" 
                                                     data-id="{{ $kas->id }}"
                                                     data-type="{{ $kas->type }}"

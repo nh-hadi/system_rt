@@ -339,6 +339,17 @@ class RiwayatKasController extends Controller
     }
 
     /**
+     * Cetak Bukti Kas Keluar (BKK / Voucher Pengeluaran Kas RT)
+     */
+    public function cetakBkk($id)
+    {
+        $kas = RiwayatKas::with(['creator', 'pembayaranIuran.kartuKeluarga.kepalaKeluarga'])->findOrFail($id);
+        $rtProfile = $this->getRtProfile();
+
+        return view('riwayat-kas.print-bkk', compact('kas', 'rtProfile'));
+    }
+
+    /**
      * Simpan transaksi kas manual (Pemasukan / Pengeluaran)
      */
     public function store(Request $request)
@@ -364,6 +375,7 @@ class RiwayatKasController extends Controller
             'transaction_date' => $request->transaction_date,
             'description' => $request->description,
             'proof_file' => $proofPath,
+            'created_by' => auth()->id() ?? 1,
         ]);
 
         return redirect()->route('riwayat-kas.index')->with('success', 'Transaksi kas berhasil dicatat.');
@@ -401,13 +413,26 @@ class RiwayatKasController extends Controller
     }
 
     /**
-     * Hapus transaksi kas
+     * Hapus transaksi kas dengan penanganan integritas iuran
      */
     public function destroy($id)
     {
         $kas = RiwayatKas::findOrFail($id);
-        $kas->delete();
 
-        return redirect()->route('riwayat-kas.index')->with('success', 'Catatan transaksi kas berhasil dihapus.');
+        DB::transaction(function () use ($kas) {
+            // Jika transaksi kas terhubung ke pembayaran iuran, update status iuran jika perlu
+            if ($kas->iuran_payment_id) {
+                $pembayaran = PembayaranIuran::find($kas->iuran_payment_id);
+                if ($pembayaran) {
+                    $pembayaran->update([
+                        'status' => 'Pending',
+                        'note' => ($pembayaran->note ? $pembayaran->note . ' | ' : '') . 'Catatan kas dihapus/dibatalkan oleh pengurus pada ' . now()->format('d/m/Y H:i')
+                    ]);
+                }
+            }
+            $kas->delete();
+        });
+
+        return redirect()->route('riwayat-kas.index')->with('success', 'Catatan transaksi kas berhasil dihapus dan status iuran terkait telah disesuaikan.');
     }
 }

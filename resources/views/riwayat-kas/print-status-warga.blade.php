@@ -323,26 +323,18 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
 
-    <!-- TOOLBAR ATAS (TOMBOL CETAK & KEMBALI) -->
-    <div class="no-print-toolbar">
-        <div class="toolbar-title">
-            📊 Rekapitulasi Iuran (IPL) Warga Blok Orchid E {{ date('Y') }}
-        </div>
-        <div class="toolbar-actions">
-            <a href="{{ route('riwayat-kas.index') }}" class="btn btn-outline">
-                ← Kembali ke Buku Kas
-            </a>
-            <a href="{{ route('warga.cetak-data') }}" class="btn btn-outline">
-                Data Warga
-            </a>
-            <button type="button" class="btn btn-primary" onclick="window.print()">
-                🖨️ Cetak / Print Laporan (A4 Landscape)
-            </button>
-        </div>
-    </div>
+    @include('layouts.pdf-action-bar', [
+        'title' => 'REKAPITULASI IURAN WARGA ' . date('Y'),
+        'subtitle' => 'Cluster Orchid E • Harvest City',
+        'icon' => 'fa-table-list',
+        'backUrl' => route('riwayat-kas.index'),
+        'targetSelector' => '.kertas-dokumen',
+        'filename' => 'Rekap-Iuran-Warga-' . date('Y') . '.pdf',
+    ])
 
 
     @php
@@ -445,16 +437,36 @@
                 <tbody>
                     @foreach($pageKks as $kk)
                         @php
-                            $house = $kk->house_number ?? '';
+                            $house = trim($kk->house_number ?? '');
+                            $nomorRaw = trim($kk->nomor_rumah ?? ($kk->kepalaKeluarga?->nomor_rumah ?? ''));
+                            $blokRaw = trim($kk->blok ?? ($kk->kepalaKeluarga?->blok ?? ''));
+
                             $blok = 'OE';
                             $nr = '-';
-                            if ($house) {
-                                $parts = preg_split('/[\s\/\-]+/', $house);
-                                if (count($parts) >= 2) {
-                                    $blok = $parts[0];
-                                    $nr = $parts[1];
-                                } else {
-                                    $nr = $house;
+
+                            // 1. Ekstrak Nomor Rumah (NR) - murni angka
+                            if (!empty($nomorRaw)) {
+                                $cleanNr = preg_replace('/^(?:no\.?|nomor)\s*/i', '', $nomorRaw);
+                                $nr = trim($cleanNr) ?: '-';
+                            } elseif (!empty($house)) {
+                                if (preg_match('/(?:no\.?|nomor)\s*([0-9A-Za-z\-]+)/i', $house, $mNr)) {
+                                    $nr = trim($mNr[1]);
+                                } elseif (preg_match('/[\/\s\-]+([0-9]+[A-Za-z]?)$/i', $house, $mNr)) {
+                                    $nr = trim($mNr[1]);
+                                }
+                            }
+
+                            // 2. Ekstrak Blok
+                            if (!empty($blokRaw)) {
+                                $cleanBlok = preg_replace('/^Blok\s+/i', '', $blokRaw);
+                                $blok = trim($cleanBlok) ?: 'OE';
+                            } elseif (!empty($house)) {
+                                $cleaned = preg_replace('/\s*(?:no\.?|nomor).*$/i', '', $house);
+                                $cleaned = preg_replace('/^Blok\s+/i', '', $cleaned);
+                                $parts = preg_split('/[\s\/\-]+/', trim($cleaned));
+                                $b = !empty($parts[0]) ? trim($parts[0]) : trim($cleaned);
+                                if (!empty($b) && !in_array(strtolower($b), ['no', 'nomor'])) {
+                                    $blok = $b;
                                 }
                             }
                             $namaKepala = $kk->kepalaKeluarga?->name ?? ($kk->wargas->first()?->name ?? 'Warga RT');

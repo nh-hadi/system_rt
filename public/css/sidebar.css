@@ -289,12 +289,14 @@ body {
 /* =============== Topbar & Content ================ */
 #content {
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
     min-height: 100vh;
     background: var(--bg-body);
     transition: all 0.3s;
     display: flex;
     flex-direction: column;
-    flex-grow: 1;
+    flex: 1 1 0%;
 }
 
 .topbar {

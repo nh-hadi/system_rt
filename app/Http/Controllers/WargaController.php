@@ -488,46 +488,68 @@ class WargaController extends Controller
      */
     public function destroy($id)
     {
-        // 1. Coba cari di tabel Warga terlebih dahulu
-        $warga = Warga::find($id);
+        try {
+            return \Illuminate\Support\Facades\DB::transaction(function () use ($id) {
+                // 1. Cek apakah ID merujuk ke KartuKeluarga (dipanggil dari daftar KK)
+                $kk = KartuKeluarga::find($id);
+                if ($kk) {
+                    $allWargaIds = $kk->wargas()->pluck('id');
+                    User::whereIn('warga_id', $allWargaIds)->update(['warga_id' => null]);
+                    
+                    // Bersihkan relasi anak
+                    if (Schema::hasTable('pembayaran_iurans')) {
+                        \App\Models\PembayaranIuran::where('kartu_keluarga_id', $kk->id)->orWhereIn('warga_id', $allWargaIds)->delete();
+                    }
+                    if (Schema::hasTable('surats')) {
+                        \App\Models\Surat::whereIn('warga_id', $allWargaIds)->delete();
+                    }
+                    if (Schema::hasTable('penguruses')) {
+                        \App\Models\Pengurus::whereIn('warga_id', $allWargaIds)->delete();
+                    }
 
-        if ($warga) {
-            $kkId = $warga->kartu_keluarga_id;
-            $isHead = $warga->is_head_of_family;
+                    $kk->wargas()->delete();
+                    $kk->delete();
 
-            // Lepaskan tautan user account jika ada
-            User::where('warga_id', $warga->id)->update(['warga_id' => null]);
+                    return redirect()->route('warga.index')->with('success', 'Data Kartu Keluarga dan seluruh anggotanya berhasil dihapus.');
+                }
 
-            // Jika Kepala Keluarga atau anggota tunggal, hapus seluruh KK
-            if ($isHead || Warga::where('kartu_keluarga_id', $kkId)->count() <= 1) {
-                // Hapus semua anggota keluarga dalam KK ini dan detach user
-                $allWargaIds = Warga::where('kartu_keluarga_id', $kkId)->pluck('id');
-                User::whereIn('warga_id', $allWargaIds)->update(['warga_id' => null]);
-                Warga::where('kartu_keluarga_id', $kkId)->delete();
+                // 2. Jika bukan KK, cek di tabel Warga (hapus individu warga)
+                $warga = Warga::find($id);
+                if ($warga) {
+                    $kkId = $warga->kartu_keluarga_id;
+                    $isHead = $warga->is_head_of_family;
 
-                // Hapus KK
-                KartuKeluarga::destroy($kkId);
+                    User::where('warga_id', $warga->id)->update(['warga_id' => null]);
 
-                return redirect()->route('warga.index')->with('success', 'Data Kartu Keluarga dan seluruh anggotanya berhasil dihapus.');
-            }
+                    if ($isHead || Warga::where('kartu_keluarga_id', $kkId)->count() <= 1) {
+                        $allWargaIds = Warga::where('kartu_keluarga_id', $kkId)->pluck('id');
+                        User::whereIn('warga_id', $allWargaIds)->update(['warga_id' => null]);
 
-            // Hapus anggota biasa
-            $warga->delete();
-            return redirect()->route('warga.show', $kkId)->with('success', 'Anggota keluarga berhasil dihapus.');
+                        if (Schema::hasTable('pembayaran_iurans')) {
+                            \App\Models\PembayaranIuran::where('kartu_keluarga_id', $kkId)->orWhereIn('warga_id', $allWargaIds)->delete();
+                        }
+                        if (Schema::hasTable('surats')) {
+                            \App\Models\Surat::whereIn('warga_id', $allWargaIds)->delete();
+                        }
+                        if (Schema::hasTable('penguruses')) {
+                            \App\Models\Pengurus::whereIn('warga_id', $allWargaIds)->delete();
+                        }
+
+                        Warga::where('kartu_keluarga_id', $kkId)->delete();
+                        KartuKeluarga::destroy($kkId);
+
+                        return redirect()->route('warga.index')->with('success', 'Data Kartu Keluarga dan seluruh anggotanya berhasil dihapus.');
+                    }
+
+                    $warga->delete();
+                    return redirect()->route('warga.show', $kkId)->with('success', 'Anggota keluarga berhasil dihapus.');
+                }
+
+                return redirect()->route('warga.index')->with('error', 'Data warga atau Kartu Keluarga tidak ditemukan.');
+            });
+        } catch (\Throwable $e) {
+            return redirect()->route('warga.index')->with('error', 'Gagal menghapus data: ' . $e->getMessage());
         }
-
-        // 2. Jika tidak ditemukan di Warga, coba cari langsung di tabel KartuKeluarga (Hapus KK by KK ID)
-        $kk = KartuKeluarga::find($id);
-        if ($kk) {
-            $allWargaIds = $kk->wargas()->pluck('id');
-            User::whereIn('warga_id', $allWargaIds)->update(['warga_id' => null]);
-            $kk->wargas()->delete();
-            $kk->delete();
-
-            return redirect()->route('warga.index')->with('success', 'Data Kartu Keluarga dan seluruh anggotanya berhasil dihapus.');
-        }
-
-        return redirect()->route('warga.index')->with('error', 'Data warga atau Kartu Keluarga tidak ditemukan.');
     }
 
     /**
@@ -593,6 +615,12 @@ class WargaController extends Controller
         $monthlyCards = [];
         $totalAllBulanan = 0;
 
+        $englishMonths = [
+            1 => 'January', 2 => 'February', 3 => 'March', 4 => 'April',
+            5 => 'May', 6 => 'June', 7 => 'July', 8 => 'August',
+            9 => 'September', 10 => 'October', 11 => 'November', 12 => 'December'
+        ];
+
         foreach ($bulananIurans as $bIuran) {
             $kartuBulan = [];
             $totalBayar = 0;
@@ -601,17 +629,20 @@ class WargaController extends Controller
             $nominalStandar = $bIuran->amount > 0 ? $bIuran->amount : 50000;
 
             foreach ($namaBulan as $mNum => $mName) {
-                // Match pembayaran untuk iuran bulanan ini
-                $matchPem = $pembayarans->first(function ($p) use ($bIuran, $mNum, $mName, $year) {
+                $engName = $englishMonths[$mNum];
+                // Match pembayaran untuk iuran bulanan ini (dukung nama bulan ID & EN)
+                $matchPem = $pembayarans->first(function ($p) use ($bIuran, $mNum, $mName, $engName, $year) {
                     $pMonth = strtolower($p->period_month ?? '');
-                    $nameMatch = str_contains($pMonth, strtolower($mName)) && str_contains($pMonth, (string)$year);
-                    
+                    $hasYear = str_contains($pMonth, (string)$year);
+                    $nameMatch = $hasYear && (str_contains($pMonth, strtolower($mName)) || str_contains($pMonth, strtolower($engName)));
+
                     $dateMatch = false;
-                    if ($p->payment_date) {
-                        $cDate = Carbon::parse($p->payment_date);
+                    $refDate = $p->payment_date ?: $p->created_at;
+                    if ($refDate) {
+                        $cDate = Carbon::parse($refDate);
                         $dateMatch = ((int)$cDate->format('n') === $mNum && (int)$cDate->format('Y') === $year);
                     }
-                    
+
                     $isForThisIuran = ($p->iuran_id == $bIuran->id) || is_null($p->iuran_id);
                     return ($nameMatch || $dateMatch) && $isForThisIuran;
                 });

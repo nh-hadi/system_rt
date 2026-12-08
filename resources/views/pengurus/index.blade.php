@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Struktur Pengurus RT - Sistem RT</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('img/harvest_city.jpg') }}">
 
     <!-- Google Fonts & Font Awesome -->
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -11,6 +12,7 @@
     
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { darkMode: 'class' };</script>
 
     <!-- Sidebar Custom CSS -->
     <link rel="stylesheet" href="{{ asset('css/sidebar.css') }}">
@@ -26,36 +28,36 @@
             @include('layouts.topbar')
 
             <!-- Main Content Area -->
-            <main class="content-area p-5 w-full">
-                <div class="w-full pb-12">
+            <main class="content-area px-2.5 py-2.5 sm:p-5 w-full">
+                <div class="w-full pb-20 sm:pb-12">
                     
-                    <!-- Harmonized Header Banner (Simple & No Icon) -->
-                    <div class="bg-gradient-to-r from-indigo-700 via-indigo-800 to-purple-900 rounded-2xl p-6 text-white shadow-lg mb-6 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
+                    <!-- Harmonized Header Banner -->
+                    <div class="bg-gradient-to-br from-[#0c2368] via-[#13389a] to-[#1d54d8] rounded-2xl p-3.5 sm:p-6 text-white shadow-lg mb-4 sm:mb-6 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-6 relative overflow-hidden">
                         <div class="relative z-10">
-                            <div class="flex items-center gap-2 mb-2">
-                                <span class="px-2.5 py-0.5 bg-white/20 text-white rounded-md text-[9px] font-bold uppercase tracking-wider border border-white/20 backdrop-blur-md">
+                            <div class="flex items-center gap-2 mb-1 sm:mb-2">
+                                <span class="px-2 py-0.5 bg-white/15 text-white rounded-md text-[9px] font-bold uppercase tracking-wider border border-white/20 backdrop-blur-md">
                                     ORGANISASI RT 02 / RW 09
                                 </span>
-                                <span class="text-xs text-indigo-200 font-medium">• Masa Bakti 2026 - 2029</span>
+                                <span class="text-[10.5px] sm:text-xs text-blue-100 font-medium">&bull; Masa Bakti 2026 - 2029</span>
                             </div>
-                            <h1 class="text-2xl font-bold text-white uppercase tracking-tight">
+                            <h1 class="text-base sm:text-2xl font-bold text-white uppercase tracking-tight leading-snug">
                                 Struktur Eksekutif Pengurus RT 02
                             </h1>
-                            <p class="text-xs text-indigo-200 font-normal mt-1">Daftar pejabat eksekutif & pengelola lingkungan Rukun Tetangga</p>
+                            <p class="hidden sm:block text-xs text-blue-100/90 font-normal mt-1">Daftar pejabat eksekutif & pengelola lingkungan Rukun Tetangga</p>
                         </div>
 
-                        <div class="flex items-center gap-2.5 relative z-10 flex-wrap">
-                            <form action="{{ route('pengurus.sync-roles') }}" method="POST" class="inline">
+                        <div class="grid grid-cols-2 sm:flex items-center gap-2 relative z-10">
+                            <form action="{{ route('pengurus.sync-roles') }}" method="POST" class="contents sm:inline">
                                 @csrf
-                                <button type="submit" class="px-4 py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl font-bold text-xs uppercase tracking-wider backdrop-blur-md transition-all border border-white/20 shadow-sm active:scale-95 flex items-center gap-1.5" title="Sinkronkan role akun user dengan status pengurus aktif saat ini">
-                                    <i class="fas fa-sync-alt"></i> Sinkronkan Akun
+                                <button type="submit" class="px-3 py-2 sm:px-4 sm:py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl font-bold text-[11px] sm:text-xs backdrop-blur-md transition-all border border-white/20 shadow-sm active:scale-95 flex items-center justify-center gap-1.5" title="Sinkronkan role akun user dengan status pengurus aktif saat ini">
+                                    <i class="fas fa-sync-alt"></i> Sinkronkan
                                 </button>
                             </form>
-                            <a href="{{ route('bagan-pengurus') }}" class="px-4 py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl font-bold text-xs uppercase tracking-wider backdrop-blur-md transition-all border border-white/20 shadow-sm active:scale-95">
-                                Lihat Bagan Struktur
+                            <a href="{{ route('bagan-pengurus') }}" class="px-3 py-2 sm:px-4 sm:py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl font-bold text-[11px] sm:text-xs backdrop-blur-md transition-all border border-white/20 shadow-sm active:scale-95 text-center flex items-center justify-center gap-1.5">
+                                <i class="fas fa-sitemap"></i> Bagan
                             </a>
-                            <a href="{{ url('/pengurus/create') }}" class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs uppercase tracking-wider shadow-md transition-all active:scale-95 border border-slate-700">
-                                Tambah Pengurus
+                            <a href="{{ url('/pengurus/create') }}" class="col-span-2 sm:col-span-1 px-4 py-2 sm:px-5 sm:py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-[11px] sm:text-xs shadow-md transition-all active:scale-95 border border-slate-700 text-center flex items-center justify-center gap-1.5">
+                                <i class="fas fa-plus"></i> Tambah Pengurus
                             </a>
                         </div>
 

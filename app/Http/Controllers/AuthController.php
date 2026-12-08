@@ -272,8 +272,12 @@ class AuthController extends Controller
         // Catat Audit Keamanan
         $this->logSecurityAttempt($user->id, $user->email, $request->ip(), $request->userAgent(), 'SUCCESS', 'Warga account registered (Pending approval)');
 
-        // Akun belum disetujui tidak boleh langsung masuk - arahkan ke halaman login
+        // Akun belum disetujui tidak boleh langsung masuk - arahkan ke halaman login dengan SweetAlert info
         return redirect()->route('login')
+            ->with('account_pending', true)
+            ->with('pending_email', $user->email)
+            ->with('pending_name', $user->name)
+            ->with('pending_house', $user->house_number ?? ($blokVal ? $blokVal . ' No. ' . $noRumahVal : ''))
             ->with('success', "Pendaftaran berhasil! Akun Anda ({$user->email}) sedang menunggu verifikasi dan persetujuan Pengurus RT sebelum dapat digunakan untuk masuk.");
     }
 
@@ -387,8 +391,12 @@ class AuthController extends Controller
 
                 return back()
                     ->withInput($request->except('password', 'captcha', 'website_rt_check'))
+                    ->with('account_pending', true)
+                    ->with('pending_email', $user->email)
+                    ->with('pending_name', $user->name)
+                    ->with('pending_house', $user->house_number ?? '')
                     ->withErrors([
-                        'email' => 'Akun Anda belum disetujui oleh Pengurus RT. Silakan tunggu hingga admin memverifikasi pendaftaran Anda.'
+                        'email' => 'Akun Anda sedang dalam proses peninjauan oleh Pengurus RT. Silakan hubungi Pengurus RT untuk aktivasi.'
                     ]);
             }
 
@@ -542,79 +550,7 @@ class AuthController extends Controller
                 });
             }
 
-            // 3. Akun Pengurus / Admin RT
-            $admin = User::where('email', 'admin@rt-smart.id')->first();
-            if (!$admin) {
-                $admin = new User();
-                $admin->name = 'Pengurus RT 02';
-                $admin->email = 'admin@rt-smart.id';
-                $admin->password = 'admin123';
-                if (Schema::hasColumn('users', 'role')) {
-                    $admin->role = 'Pengurus';
-                }
-                $admin->save();
-            }
-
-            // 4. Akun Warga
-            $warga = User::where('email', 'warga@rt-smart.id')->first();
-            if (!$warga) {
-                $warga = new User();
-                $warga->name = 'Bapak Budi Santoso (Warga RT 02)';
-                $warga->email = 'warga@rt-smart.id';
-                $warga->password = 'warga123';
-                if (Schema::hasColumn('users', 'role')) {
-                    $warga->role = 'Warga';
-                }
-                $warga->save();
-            }
-
-            // 5. Pastikan Data Kependudukan KK & Warga Terhubung ke Akun Warga
-            if (Schema::hasTable('kartu_keluargas') && Schema::hasTable('wargas')) {
-                $kk = \App\Models\KartuKeluarga::first();
-                if (!$kk) {
-                    $kk = \App\Models\KartuKeluarga::create([
-                        'residence_status' => 'Tetap',
-                        'house_number' => 'Blok B2 No. 08',
-                        'address' => 'Jl. Mawar Melati Indah No. 8',
-                        'rt_rw' => 'RT 02 / RW 09',
-                    ]);
-                }
-
-                $wargaRecord = \App\Models\Warga::where('kartu_keluarga_id', $kk->id)->where('is_head_of_family', true)->first();
-                if (!$wargaRecord) {
-                    $wargaRecord = \App\Models\Warga::create([
-                        'kartu_keluarga_id' => $kk->id,
-                        'nik' => '3273010101800001',
-                        'name' => 'Budi Santoso',
-                        'gender' => 'L',
-                        'birthdate' => '1982-05-15',
-                        'religion' => 'Islam',
-                        'job' => 'Karyawan Swasta',
-                        'phone' => '081234567890',
-                        'relation' => 'Kepala Keluarga',
-                        'is_head_of_family' => true,
-                    ]);
-
-                    // Tambah anggota keluarga istri
-                    \App\Models\Warga::create([
-                        'kartu_keluarga_id' => $kk->id,
-                        'nik' => '3273010101850002',
-                        'name' => 'Siti Aminah',
-                        'gender' => 'P',
-                        'birthdate' => '1985-08-20',
-                        'religion' => 'Islam',
-                        'job' => 'Ibu Rumah Tangga',
-                        'phone' => '081298765432',
-                        'relation' => 'Istri',
-                        'is_head_of_family' => false,
-                    ]);
-                }
-
-                if (empty($warga->warga_id) && Schema::hasColumn('users', 'warga_id')) {
-                    $warga->warga_id = $wargaRecord->id;
-                    $warga->save();
-                }
-            }
+            // Selesai auto-healing skema dasar
 
             // 6. Pastikan Master Iuran Dasar Tersedia
             if (Schema::hasTable('iurans') && \App\Models\Iuran::count() === 0) {

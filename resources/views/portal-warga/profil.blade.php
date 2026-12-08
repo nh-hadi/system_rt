@@ -11,6 +11,7 @@
     
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { darkMode: 'class' };</script>
 
     <!-- Sidebar Custom CSS -->
     <link rel="stylesheet" href="{{ asset('css/sidebar.css') }}">
@@ -107,8 +108,177 @@
                 <div class="w-full pb-24 lg:pb-12">
                     
 
-                    <!-- ================= HERO PROFILE BANNER (CLEAN & ELEGANT) ================= -->
-                    <div class="rounded-xl bg-[#2a2185] p-5 sm:p-7 text-white shadow-lg mb-6">
+                    <!-- ================= MOBILE APP PROFILE VIEW ================= -->
+                    <div id="mobile-profile-home" class="md:hidden space-y-4">
+                        @php
+                            $nikRaw = $warga?->nik ?? ($user->nik ?? '');
+                            $nikMasked = strlen($nikRaw) >= 10 ? substr($nikRaw, 0, 4) . '********' . substr($nikRaw, -4) : ($nikRaw ?: '-');
+                            $blokLabel = $kk?->blok ?: ($user->blok ?: '-');
+                            $nomorRumahLabel = $kk?->nomor_rumah ?: ($user->nomor_rumah ?: '');
+                            $hunianLabel = 'Blok ' . $blokLabel . ($nomorRumahLabel ? ' No. ' . $nomorRumahLabel : '');
+                        @endphp
+
+                        <!-- Avatar + Nama + Blok -->
+                        <div class="flex flex-col items-center text-center pt-2">
+                            <div class="relative mb-3">
+                                <button type="button" onclick="openPhotoModal()" class="w-24 h-24 rounded-full p-1 bg-white shadow-lg ring-2 ring-slate-200/80 overflow-hidden block">
+                                    @if($warga && $warga->photo)
+                                        <img src="{{ asset('storage/' . $warga->photo) }}" alt="{{ $warga->name }}" class="w-full h-full object-cover rounded-full">
+                                    @else
+                                        <div class="w-full h-full rounded-full bg-gradient-to-br from-[#0c2368] via-[#13389a] to-[#1d54d8] flex items-center justify-center text-white text-3xl">
+                                            <i class="fas fa-user"></i>
+                                        </div>
+                                    @endif
+                                </button>
+                                <span class="absolute bottom-0.5 right-0.5 w-6 h-6 rounded-full bg-emerald-500 border-2 border-white text-white flex items-center justify-center text-[10px] shadow">
+                                    <i class="fas fa-check"></i>
+                                </span>
+                            </div>
+
+                            <h1 class="text-lg font-extrabold text-slate-900 tracking-tight">
+                                {{ $warga->name ?? $user->name }}
+                            </h1>
+                            <div class="flex items-center justify-center gap-2 mt-1 text-xs text-slate-500 font-medium">
+                                <span class="flex items-center gap-1"><i class="fas fa-home text-slate-400"></i> {{ $hunianLabel }}</span>
+                                <span>&bull;</span>
+                                <span class="px-2 py-0.5 rounded-md bg-blue-50 text-[#1d54d8] font-bold text-[11px]">
+                                    {{ $warga?->relation ?? ($user->isAdmin() ? 'Administrator' : 'Kepala Keluarga') }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- 3-Column Summary Card -->
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm grid grid-cols-3 divide-x divide-slate-100 py-3">
+                            <div class="text-center px-2">
+                                <i class="fas fa-users text-[#1d54d8] text-xs mb-1 block"></i>
+                                <p class="text-xs font-extrabold text-slate-900">{{ count($familyMembers) }} Jiwa</p>
+                                <span class="text-[10px] text-slate-400">Anggota KK</span>
+                            </div>
+                            <div class="text-center px-2">
+                                <i class="far fa-check-circle text-emerald-500 text-xs mb-1 block"></i>
+                                <p class="text-xs font-extrabold text-slate-900">{{ ($stats['total_iuran_lunas'] ?? 0) > 0 ? 'Lunas' : 'Aktif' }}</p>
+                                <span class="text-[10px] text-slate-400">Iuran {{ \Carbon\Carbon::now('Asia/Jakarta')->translatedFormat('M') }}</span>
+                            </div>
+                            <div class="text-center px-2">
+                                <i class="far fa-envelope text-amber-500 text-xs mb-1 block"></i>
+                                <p class="text-xs font-extrabold text-slate-900">{{ $stats['total_surat'] ?? 0 }} Surat</p>
+                                <span class="text-[10px] text-slate-400">Pengajuan</span>
+                            </div>
+                        </div>
+
+                        <!-- DOKUMEN & TEMPAT TINGGAL -->
+                        <div class="space-y-2">
+                            <p class="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider px-1">Dokumen & Tempat Tinggal</p>
+
+                            <button type="button" onclick="openMobileSection('tab-biodata')" class="w-full bg-white rounded-2xl border border-slate-200/80 shadow-sm px-3.5 py-3 flex items-center justify-between gap-3 text-left active:scale-[0.99] transition-transform">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm shrink-0">
+                                        <i class="fas fa-id-card"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-bold text-slate-800 truncate">Kartu Tanda Warga (KTW)</p>
+                                        <p class="text-[10.5px] text-slate-400 truncate">NIK: {{ $nikMasked }} &bull; Aktif</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-semibold text-[#1d54d8] shrink-0">Lihat &gt;</span>
+                            </button>
+
+                            <button type="button" onclick="openMobileSection('tab-edit', 'edit-group-identitas')" class="w-full bg-white rounded-2xl border border-slate-200/80 shadow-sm px-3.5 py-3 flex items-center justify-between gap-3 text-left active:scale-[0.99] transition-transform">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-9 h-9 rounded-xl bg-blue-50 text-[#1d54d8] flex items-center justify-center text-sm shrink-0">
+                                        <i class="fas fa-house-user"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-bold text-slate-800 truncate">Hunian & Alamat Blok</p>
+                                        <p class="text-[10.5px] text-slate-400 truncate">{{ $hunianLabel }} &bull; {{ $kk->residence_status ?? 'Tetap' }}</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-semibold text-[#1d54d8] shrink-0">Detail &gt;</span>
+                            </button>
+
+                            <button type="button" onclick="openMobileSection('tab-keluarga')" class="w-full bg-white rounded-2xl border border-slate-200/80 shadow-sm px-3.5 py-3 flex items-center justify-between gap-3 text-left active:scale-[0.99] transition-transform">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-sm shrink-0">
+                                        <i class="fas fa-people-roof"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-bold text-slate-800 truncate">Daftar Anggota Keluarga</p>
+                                        <p class="text-[10.5px] text-slate-400 truncate">{{ count($familyMembers) }} Orang Terdaftar (Kartu Keluarga)</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-semibold text-[#1d54d8] shrink-0">Lihat &gt;</span>
+                            </button>
+
+                            <button type="button" onclick="openMobileSection('tab-edit', 'edit-group-kontak')" class="w-full bg-white rounded-2xl border border-slate-200/80 shadow-sm px-3.5 py-3 flex items-center justify-between gap-3 text-left active:scale-[0.99] transition-transform">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm shrink-0">
+                                        <i class="fas fa-phone"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-bold text-slate-800 truncate">Kontak & Data Pribadi</p>
+                                        <p class="text-[10.5px] text-slate-400 truncate">{{ $warga->phone ?? ($user->phone ?? 'Belum diisi') }}</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-semibold text-[#1d54d8] shrink-0">Kelola &gt;</span>
+                            </button>
+                        </div>
+
+                        <!-- PREFERENSI & SISTEM -->
+                        <div class="space-y-2">
+                            <p class="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider px-1">Preferensi & Sistem</p>
+
+                            <button type="button" onclick="openMobileSection('tab-keamanan')" class="w-full bg-white rounded-2xl border border-slate-200/80 shadow-sm px-3.5 py-3 flex items-center justify-between gap-3 text-left active:scale-[0.99] transition-transform">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-sm shrink-0">
+                                        <i class="fas fa-lock"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-bold text-slate-800 truncate">Ganti PIN & Kata Sandi</p>
+                                        <p class="text-[10.5px] text-slate-400 truncate">Pengamanan akun digital warga</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-semibold text-slate-400 shrink-0">&gt;</span>
+                            </button>
+
+                            <a href="{{ route('bagan-pengurus') }}" class="w-full bg-white rounded-2xl border border-slate-200/80 shadow-sm px-3.5 py-3 flex items-center justify-between gap-3 text-left active:scale-[0.99] transition-transform">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center text-sm shrink-0">
+                                        <i class="fas fa-headset"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-bold text-slate-800 truncate">Kontak Pengurus RT & Satpam</p>
+                                        <p class="text-[10.5px] text-slate-400 truncate">Struktur pengurus & layanan darurat</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-semibold text-slate-400 shrink-0">&gt;</span>
+                            </a>
+                        </div>
+
+                        @if(Auth::user()->isPengurus() || Auth::user()->isAdmin())
+                            @php $inWargaMode = session('active_portal_mode', 'pengurus') === 'warga'; @endphp
+                            <a href="{{ route('switch-mode', $inWargaMode ? 'pengurus' : 'warga') }}" class="w-full py-3 rounded-2xl {{ $inWargaMode ? 'bg-blue-50 border-blue-200 text-[#1d54d8]' : 'bg-amber-50 border-amber-200 text-amber-800' }} border font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-95">
+                                <i class="fas fa-repeat"></i> {{ $inWargaMode ? 'Beralih ke Mode Pengurus' : 'Beralih ke Mode Warga' }}
+                            </a>
+                        @endif
+
+                        <!-- Keluar Akun -->
+                        <form action="{{ route('logout') }}" method="POST" class="pt-1">
+                            @csrf
+                            <button type="submit" class="w-full py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-95">
+                                <i class="fas fa-sign-out-alt"></i> Keluar Akun
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Tombol Kembali (Mobile Detail View) -->
+                    <div id="mobile-profile-back" class="hidden md:hidden mb-3">
+                        <button type="button" onclick="closeMobileSection()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 shadow-sm">
+                            <i class="fas fa-arrow-left text-[#1d54d8]"></i> Kembali ke Profil
+                        </button>
+                    </div>
+
+                    <!-- ================= HERO PROFILE BANNER (DESKTOP) ================= -->
+                    <div class="hidden md:block rounded-xl bg-[#2a2185] p-5 sm:p-7 text-white shadow-lg mb-6">
                         <div class="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-4 sm:gap-5">
                             
                             <!-- Avatar -->
@@ -168,8 +338,8 @@
                     </div>
 
 
-                    <!-- ================= TAB NAVIGATION ================= -->
-                    <div class="flex items-center gap-2 overflow-x-auto pb-2 mb-6 border-b border-slate-200 no-scrollbar">
+                    <!-- ================= TAB NAVIGATION (DESKTOP) ================= -->
+                    <div class="hidden md:flex items-center gap-2 overflow-x-auto pb-2 mb-6 border-b border-slate-200 no-scrollbar">
                         <button type="button" onclick="switchTab('tab-biodata')" id="btn-tab-biodata" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap transition-all bg-[#2a2185] text-white shadow-md">
                             <i class="fas fa-user-check mr-1.5"></i> Biodata Lengkap
                         </button>
@@ -185,26 +355,17 @@
                     </div>
 
                     <!-- ================= TAB 1: BIODATA LENGKAP & KTW DIGITAL ================= -->
+                    <div id="profile-tabs-wrapper" class="hidden md:block">
                     <div id="tab-biodata" class="tab-content">
                         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start w-full">
                             
                             <!-- Left Column: KARTU TANDA WARGA DIGITAL (KTW VIP EDITION) -->
                             <div class="lg:col-span-5 xl:col-span-5 space-y-4">
-                                <div id="ktw-section" class="bg-white rounded-xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
-                                    <div class="flex items-center justify-between gap-3 mb-5 pb-3.5 border-b border-slate-100">
-                                        <div>
-                                            <div class="flex items-center gap-2 mb-1">
-                                                <span class="px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-100 text-amber-900 border border-amber-300 uppercase tracking-wider flex items-center gap-1">
-                                                    <i class="fas fa-crown text-amber-600"></i> PREMIER EDITION
-                                                </span>
-                                            </div>
-                                            <h3 class="text-base font-black text-slate-800 flex items-center gap-1.5">
-                                                <i class="fas fa-id-card text-[#2a2185]"></i> Kartu Digital (KTW)
-                                            </h3>
-                                        </div>
-                                        <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 text-xs font-black shadow-md shadow-amber-500/20 transition-all flex items-center gap-1.5 active:scale-95 shrink-0">
-                                            <i class="fas fa-print"></i> Cetak KTW
-                                        </button>
+                                <div id="ktw-section" class="md:bg-white md:rounded-xl md:p-6 md:border md:border-slate-200/80 md:shadow-sm">
+                                    <div class="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+                                        <h3 class="text-sm sm:text-base font-extrabold text-slate-800 flex items-center gap-2">
+                                            <i class="fas fa-id-card text-[#1d54d8]"></i> Kartu Digital (KTW)
+                                        </h3>
                                     </div>
 
                                     <!-- Ultra-Luxury VIP Digital Card Container -->
@@ -328,7 +489,7 @@
 
                             <!-- Right Column: DETAIL BIODATA LENGKAP -->
                             <div class="lg:col-span-7 xl:col-span-7 space-y-4">
-                                <div class="bg-white rounded-xl p-5 sm:p-7 border border-slate-200/80 shadow-sm h-full">
+                                <div class="md:bg-white md:rounded-xl md:p-7 md:border md:border-slate-200/80 md:shadow-sm h-full">
                                     <div class="flex items-center justify-between mb-5 pb-3.5 border-b border-slate-100">
                                         <div>
                                             <h3 class="text-base sm:text-lg font-black text-slate-800 flex items-center gap-2">
@@ -336,14 +497,19 @@
                                             </h3>
                                             <p class="text-xs text-slate-500 mt-0.5">Informasi kependudukan resmi yang tercatat di database RT 02 Orchid E.</p>
                                         </div>
-                                        <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold flex items-center gap-1 shrink-0">
-                                            <i class="fas fa-circle-check text-emerald-500 text-xs"></i> Terverifikasi
-                                        </span>
+                                        <div class="flex items-center gap-2 shrink-0">
+                                            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold flex items-center gap-1">
+                                                <i class="fas fa-circle-check text-emerald-500 text-xs"></i> Terverifikasi
+                                            </span>
+                                            <button type="button" onclick="switchTab('tab-edit')" class="px-3 py-1 rounded-full bg-blue-50 hover:bg-blue-100 text-[#1d54d8] border border-blue-200 text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer">
+                                                <i class="fas fa-pen text-[10px]"></i> Edit
+                                            </button>
+                                        </div>
                                     </div>
 
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs sm:text-sm">
                                         
-                                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+                                        <div class="p-3.5 rounded-2xl bg-white md:bg-slate-50 border border-slate-200/80 md:border-slate-100 shadow-sm md:shadow-none space-y-1">
                                             <span class="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider block">Nomor Induk Kependudukan (NIK)</span>
                                             <div class="flex items-center justify-between">
                                                 <span id="nik-display" class="font-mono font-black text-slate-800 text-sm">
@@ -357,21 +523,21 @@
                                             </div>
                                         </div>
 
-                                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+                                        <div class="p-3.5 rounded-2xl bg-white md:bg-slate-50 border border-slate-200/80 md:border-slate-100 shadow-sm md:shadow-none space-y-1">
                                             <span class="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider block">Nama Lengkap (KTP)</span>
                                             <span class="font-black text-slate-800 text-sm block truncate">
                                                 {{ $user->name }}
                                             </span>
                                         </div>
 
-                                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+                                        <div class="p-3.5 rounded-2xl bg-white md:bg-slate-50 border border-slate-200/80 md:border-slate-100 shadow-sm md:shadow-none space-y-1">
                                             <span class="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider block">No. Rumah & Blok</span>
                                             <span class="font-bold text-slate-800 block font-mono">
                                                 <i class="fas fa-home text-indigo-600 mr-1"></i> {{ $kk?->house_number ?? ($user->house_number ?? '-') }}
                                             </span>
                                         </div>
 
-                                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+                                        <div class="p-3.5 rounded-2xl bg-white md:bg-slate-50 border border-slate-200/80 md:border-slate-100 shadow-sm md:shadow-none space-y-1">
                                             <span class="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider block">Tempat, Tgl Lahir & Usia</span>
                                             <span class="font-bold text-slate-800 block">
                                                 @if($warga?->birthplace || $warga?->birthdate)
@@ -385,7 +551,7 @@
                                             </span>
                                         </div>
 
-                                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+                                        <div class="p-3.5 rounded-2xl bg-white md:bg-slate-50 border border-slate-200/80 md:border-slate-100 shadow-sm md:shadow-none space-y-1">
                                             <span class="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider block">Jenis Kelamin</span>
                                             <span class="font-bold text-slate-800 block">
                                                 <i class="fas {{ ($warga?->gender == 'Laki-laki' || $warga?->gender == 'L') ? 'fa-mars text-blue-500' : 'fa-venus text-pink-500' }} mr-1"></i>
@@ -393,35 +559,35 @@
                                             </span>
                                         </div>
 
-                                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+                                        <div class="p-3.5 rounded-2xl bg-white md:bg-slate-50 border border-slate-200/80 md:border-slate-100 shadow-sm md:shadow-none space-y-1">
                                             <span class="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider block">Agama</span>
                                             <span class="font-bold text-slate-800 block">
                                                 {{ $warga?->religion ?? 'Islam' }}
                                             </span>
                                         </div>
 
-                                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+                                        <div class="p-3.5 rounded-2xl bg-white md:bg-slate-50 border border-slate-200/80 md:border-slate-100 shadow-sm md:shadow-none space-y-1">
                                             <span class="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider block">Pekerjaan</span>
                                             <span class="font-bold text-slate-800 block truncate">
                                                 <i class="fas fa-briefcase text-slate-400 mr-1"></i> {{ $warga?->job ?? 'Karyawan Swasta' }}
                                             </span>
                                         </div>
 
-                                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+                                        <div class="p-3.5 rounded-2xl bg-white md:bg-slate-50 border border-slate-200/80 md:border-slate-100 shadow-sm md:shadow-none space-y-1">
                                             <span class="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider block">Hubungan Keluarga</span>
                                             <span class="font-bold text-indigo-600 block">
                                                 {{ $warga?->relation ?? ($warga?->is_head_of_family ? 'Kepala Keluarga' : 'Anggota Keluarga') }}
                                             </span>
                                         </div>
 
-                                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+                                        <div class="p-3.5 rounded-2xl bg-white md:bg-slate-50 border border-slate-200/80 md:border-slate-100 shadow-sm md:shadow-none space-y-1">
                                             <span class="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider block">Status Tempat Tinggal</span>
                                             <span class="font-bold text-emerald-600 block">
                                                 <i class="fas fa-shield text-emerald-500 mr-1"></i> {{ $kk?->residence_status ?? 'Warga Tetap' }}
                                             </span>
                                         </div>
 
-                                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1 sm:col-span-2">
+                                        <div class="p-3.5 rounded-2xl bg-white md:bg-slate-50 border border-slate-200/80 md:border-slate-100 shadow-sm md:shadow-none space-y-1 sm:col-span-2">
                                             <span class="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider block">Alamat Domisili Lengkap</span>
                                             <span class="font-bold text-slate-800 block leading-relaxed">
                                                 {{ $kk?->address ?? 'Cluster Orchid E' }}, {{ $kk?->house_number ?? ($user->house_number ?? 'Blok B2 No. 08') }}, RT 02 / RW 09, Harvest City.
@@ -437,29 +603,29 @@
 
                     <!-- ================= TAB 2: ANGGOTA KELUARGA ================= -->
                     <div id="tab-keluarga" class="tab-content space-y-6 hidden">
-                        <div class="bg-white rounded-xl p-5 sm:p-7 border border-slate-200/80 shadow-sm w-full">
-                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
+                        <div class="md:bg-white md:rounded-xl md:p-7 md:border md:border-slate-200/80 md:shadow-sm w-full">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-200/70">
                                 <div>
-                                    <h3 class="text-base sm:text-lg font-black text-slate-800 flex items-center gap-2">
-                                        <i class="fas fa-people-roof text-indigo-600"></i> Anggota Keluarga Saya
+                                    <h3 class="text-sm sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                                        <i class="fas fa-people-roof text-[#1d54d8]"></i> Anggota Keluarga Saya
                                     </h3>
-                                    <p class="text-xs text-slate-500 mt-0.5">Daftar anggota keluarga yang terdaftar tinggal di unit rumah <strong class="text-slate-800">{{ $kk?->house_number ?? ($user->house_number ?? 'ini') }}</strong>.</p>
+                                    <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">Unit rumah <strong class="text-slate-800">{{ $kk?->house_number ?? ($user->house_number ?? '-') }}</strong></p>
                                 </div>
                                 <div class="flex items-center gap-2 shrink-0">
-                                    <div class="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-bold">
-                                        Total: {{ $familyMembers->count() }} Jiwa
-                                    </div>
-                                    <button type="button" onclick="openAddMemberModal()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 text-xs font-black shadow-md shadow-amber-500/20 transition-all flex items-center gap-1.5 active:scale-95">
+                                    <span class="px-2.5 py-1 rounded-xl bg-blue-50 border border-blue-100 text-[#1d54d8] text-xs font-bold">
+                                        {{ $familyMembers->count() }} Jiwa
+                                    </span>
+                                    <button type="button" onclick="openAddMemberModal()" class="px-3.5 py-2 rounded-xl bg-[#1d54d8] hover:bg-[#13389a] text-white text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 active:scale-95">
                                         <i class="fas fa-plus"></i> Tambah Anggota
                                     </button>
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4.5">
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                                 @forelse($familyMembers as $m)
                                     @if($m)
-                                    <div class="p-4 rounded-2xl border {{ ($m->id ?? 0) === ($warga?->id ?? 0) ? 'border-[#2a2185] bg-indigo-50/40 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300' }} flex items-start gap-3.5 transition-all relative group">
-                                        <div class="w-12 h-12 rounded-2xl {{ ($m->is_head_of_family ?? false) ? 'bg-gradient-to-tr from-amber-400 to-amber-500 text-slate-950' : 'bg-slate-100 text-slate-600' }} flex items-center justify-center font-black text-base shrink-0 shadow-sm overflow-hidden">
+                                    <div class="p-3.5 sm:p-4 rounded-2xl bg-white border {{ ($m->id ?? 0) === ($warga?->id ?? 0) ? 'border-[#1d54d8]/50 ring-1 ring-[#1d54d8]/20' : 'border-slate-200/80' }} shadow-sm flex items-center gap-3.5 transition-all">
+                                        <div class="w-12 h-12 rounded-full {{ ($m->is_head_of_family ?? false) ? 'bg-gradient-to-br from-[#0c2368] to-[#1d54d8] text-white' : 'bg-blue-50 text-[#1d54d8]' }} flex items-center justify-center font-bold text-base shrink-0 shadow-sm overflow-hidden">
                                             @if($m->photo)
                                                 <img src="{{ asset('storage/' . $m->photo) }}" alt="{{ $m->name }}" class="w-full h-full object-cover">
                                             @else
@@ -469,19 +635,19 @@
 
                                         <div class="flex-1 min-w-0">
                                             <div class="flex items-center justify-between gap-2">
-                                                <h4 class="text-sm font-black text-slate-900 truncate">
+                                                <h4 class="text-sm font-bold text-slate-900 truncate">
                                                     {{ $m->name ?? '-' }}
                                                 </h4>
                                                 <div class="flex items-center gap-1.5 shrink-0">
                                                     @if(($m->id ?? 0) === ($warga?->id ?? 0))
-                                                        <span class="px-2 py-0.5 rounded-full text-[9px] font-black bg-[#2a2185] text-white">
+                                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-[#1d54d8]">
                                                             Anda
                                                         </span>
                                                     @elseif(!($m->is_head_of_family ?? false))
-                                                        <form action="{{ route('portal-warga.anggota.destroy', $m->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data anggota keluarga ini?')" class="inline m-0">
+                                                        <form id="form-delete-member-{{ $m->id }}" action="{{ route('portal-warga.anggota.destroy', $m->id) }}" method="POST" class="inline m-0">
                                                             @csrf
                                                             @method('DELETE')
-                                                            <button type="submit" class="w-6 h-6 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center text-[10px] transition-colors" title="Hapus Anggota Keluarga">
+                                                            <button type="button" onclick="confirmDeleteAnggota({{ $m->id }}, '{{ addslashes($m->name) }}')" class="w-7 h-7 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center text-xs transition-colors cursor-pointer" title="Hapus Anggota Keluarga">
                                                                 <i class="fas fa-trash-can"></i>
                                                             </button>
                                                         </form>
@@ -490,7 +656,7 @@
                                             </div>
 
                                             <div class="flex flex-wrap items-center gap-1.5 my-1">
-                                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold {{ ($m->is_head_of_family ?? false) ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700' }}">
+                                                <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold {{ ($m->is_head_of_family ?? false) ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-[#1d54d8]' }}">
                                                     {{ $m->relation ?? (($m->is_head_of_family ?? false) ? 'Kepala Keluarga' : 'Anggota') }}
                                                 </span>
                                                 <span class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 text-slate-600">
@@ -503,14 +669,14 @@
                                                 @endif
                                             </div>
 
-                                            <div class="text-[11px] text-slate-500 font-mono">
+                                            <div class="text-[11px] text-slate-400 font-mono">
                                                 NIK: {{ !empty($m->nik) ? substr($m->nik, 0, 6) . '******' . substr($m->nik, -4) : '-' }}
                                             </div>
                                         </div>
                                     </div>
                                     @endif
                                 @empty
-                                    <div class="col-span-full p-8 text-center bg-slate-50 rounded-2xl text-slate-400 text-xs">
+                                    <div class="col-span-full p-8 text-center bg-white rounded-2xl border border-slate-200/80 text-slate-400 text-xs">
                                         Belum ada data anggota keluarga lain yang terdaftar.
                                     </div>
                                 @endforelse
@@ -520,7 +686,7 @@
 
                     <!-- ================= TAB 3: EDIT DATA PROFIL ================= -->
                     <div id="tab-edit" class="tab-content space-y-6 hidden">
-                        <div class="bg-white rounded-xl p-4 sm:p-7 lg:p-8 border border-slate-200/80 shadow-sm w-full">
+                        <div class="md:bg-white md:rounded-xl md:p-7 lg:p-8 md:border md:border-slate-200/80 md:shadow-sm w-full">
                             
                             <!-- Header Form -->
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-slate-100">
@@ -542,7 +708,7 @@
                                 @csrf
 
                                 <!-- Group 1: Informasi Identitas & Tempat Tinggal -->
-                                <div class="bg-slate-50/60 rounded-2xl p-4 sm:p-5 border border-slate-100 space-y-4">
+                                <div id="edit-group-identitas" class="bg-white md:bg-slate-50/60 rounded-2xl p-4 sm:p-5 border border-slate-200/80 md:border-slate-100 shadow-sm md:shadow-none space-y-4">
                                     <div class="flex items-center gap-2 text-xs font-black text-slate-800 uppercase tracking-wider pb-2 border-b border-slate-200/60">
                                         <i class="fas fa-id-card text-indigo-600"></i> Identitas & Tempat Tinggal
                                     </div>
@@ -561,16 +727,30 @@
                                             </div>
                                         </div>
 
-                                        <!-- Nomor Rumah & Blok -->
-                                        <div class="space-y-1.5">
-                                            <label class="text-xs font-bold text-slate-700 flex items-center justify-between">
-                                                <span>No. Rumah & Blok <span class="text-rose-500">*</span></span>
-                                            </label>
-                                            <div class="relative">
-                                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 text-xs">
-                                                    <i class="fas fa-home text-amber-500"></i>
-                                                </div>
-                                                <input type="text" name="house_number" value="{{ old('house_number', $kk?->house_number ?? $user->house_number) }}" placeholder="Contoh: Blok B2 No. 08" class="w-full pl-10 pr-4 py-2.5 sm:py-3 rounded-xl border border-slate-300 focus:border-[#2a2185] focus:ring-2 focus:ring-[#2a2185]/20 text-xs sm:text-sm font-semibold text-slate-800 bg-white transition-all">
+                                        <!-- Blok & Nomor Rumah (Dropdown) -->
+                                        <div class="grid grid-cols-2 gap-2.5">
+                                            <div class="space-y-1.5">
+                                                <label class="text-xs font-bold text-slate-700 block">Blok <span class="text-rose-500">*</span></label>
+                                                @php $curBlok = old('blok', $kk?->blok ?? $user->blok); @endphp
+                                                <select name="blok" class="w-full px-3 py-2.5 sm:py-3 rounded-xl border border-slate-300 focus:border-[#1d54d8] focus:ring-2 focus:ring-[#1d54d8]/20 text-xs sm:text-sm font-semibold text-slate-800 bg-white transition-all">
+                                                    <option value="">-- Pilih Blok --</option>
+                                                    @foreach($masterBloks ?? [] as $mb)
+                                                        <option value="{{ $mb->nama_blok }}" {{ strcasecmp((string)$curBlok, (string)$mb->nama_blok) === 0 ? 'selected' : '' }}>
+                                                            {{ $mb->nama_blok }} ({{ $mb->masterRt?->nama_rt ?? 'RT' }})
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                            <div class="space-y-1.5">
+                                                <label class="text-xs font-bold text-slate-700 block">No. Rumah</label>
+                                                @php $curNomor = old('nomor_rumah', $kk?->nomor_rumah ?? $user->nomor_rumah); @endphp
+                                                <select name="nomor_rumah" class="w-full px-3 py-2.5 sm:py-3 rounded-xl border border-slate-300 focus:border-[#1d54d8] focus:ring-2 focus:ring-[#1d54d8]/20 text-xs sm:text-sm font-semibold text-slate-800 bg-white transition-all">
+                                                    <option value="">-- Pilih No --</option>
+                                                    @for($n = 1; $n <= 30; $n++)
+                                                        @php $nStr = str_pad($n, 2, '0', STR_PAD_LEFT); @endphp
+                                                        <option value="{{ $nStr }}" {{ ((string)$curNomor === $nStr || (string)$curNomor === (string)$n) ? 'selected' : '' }}>No. {{ $nStr }}</option>
+                                                    @endfor
+                                                </select>
                                             </div>
                                         </div>
 
@@ -591,7 +771,7 @@
                                 </div>
 
                                 <!-- Group 2: Kelahiran, Profesi & Agama -->
-                                <div class="bg-slate-50/60 rounded-2xl p-4 sm:p-5 border border-slate-100 space-y-4">
+                                <div class="bg-white md:bg-slate-50/60 rounded-2xl p-4 sm:p-5 border border-slate-200/80 md:border-slate-100 shadow-sm md:shadow-none space-y-4">
                                     <div class="flex items-center gap-2 text-xs font-black text-slate-800 uppercase tracking-wider pb-2 border-b border-slate-200/60">
                                         <i class="fas fa-cake-candles text-cyan-600"></i> Kelahiran & Biodata Tambahan
                                     </div>
@@ -648,7 +828,7 @@
                                 </div>
 
                                 <!-- Group 3: Kontak & Komunikasi -->
-                                <div class="bg-slate-50/60 rounded-2xl p-4 sm:p-5 border border-slate-100 space-y-4">
+                                <div id="edit-group-kontak" class="bg-white md:bg-slate-50/60 rounded-2xl p-4 sm:p-5 border border-slate-200/80 md:border-slate-100 shadow-sm md:shadow-none space-y-4">
                                     <div class="flex items-center gap-2 text-xs font-black text-slate-800 uppercase tracking-wider pb-2 border-b border-slate-200/60">
                                         <i class="fas fa-phone-volume text-emerald-600"></i> Kontak Notifikasi & WhatsApp
                                     </div>
@@ -758,7 +938,7 @@
                                     <div class="flex items-center gap-2 text-indigo-700 font-black text-sm">
                                         <i class="fas fa-shield-halved text-base"></i> Status Keamanan Akun
                                     </div>
-                                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1 text-xs">
+                                    <div class="p-3.5 rounded-2xl bg-white md:bg-slate-50 border border-slate-200/80 md:border-slate-100 shadow-sm md:shadow-none space-y-1 text-xs">
                                         <span class="font-bold text-slate-700 block">Aktivitas Sesi Terakhir:</span>
                                         <p class="text-slate-600 leading-relaxed">
                                             Login pada <strong class="text-slate-900">{{ $user->last_login_at ? \Carbon\Carbon::parse($user->last_login_at)->isoFormat('D MMMM Y, HH:mm') : date('d M Y, H:i') }} WIB</strong> melalui IP <strong class="font-mono text-slate-900">{{ $user->last_login_ip ?? '127.0.0.1' }}</strong>.
@@ -776,6 +956,7 @@
                             </div>
 
                         </div>
+                    </div>
                     </div>
 
                 </div>
@@ -1009,6 +1190,28 @@
 
     <!-- Scripts -->
     <script>
+        function openMobileSection(tabId, focusGroupId = null) {
+            document.getElementById('mobile-profile-home')?.classList.add('hidden');
+            document.getElementById('mobile-profile-back')?.classList.remove('hidden');
+            document.getElementById('profile-tabs-wrapper')?.classList.remove('hidden');
+            switchTab(tabId);
+            if (focusGroupId) {
+                const targetEl = document.getElementById(focusGroupId);
+                if (targetEl) {
+                    setTimeout(() => targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+                    return;
+                }
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function closeMobileSection() {
+            document.getElementById('mobile-profile-back')?.classList.add('hidden');
+            document.getElementById('profile-tabs-wrapper')?.classList.add('hidden');
+            document.getElementById('mobile-profile-home')?.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
         function switchTab(tabId) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
             document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -1188,6 +1391,34 @@
 
     <!-- SweetAlert2 CDN -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function confirmDeleteAnggota(id, name) {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: 'Hapus Anggota Keluarga?',
+                    text: `Apakah Anda yakin ingin menghapus data anggota "${name}" dari Kartu Keluarga?`,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#ef4444',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: '<i class="fas fa-trash"></i> Ya, Hapus',
+                    cancelButtonText: 'Batal',
+                    reverseButtons: true,
+                    customClass: { popup: 'rounded-2xl shadow-xl' }
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        const form = document.getElementById('form-delete-member-' + id);
+                        if (form) form.submit();
+                    }
+                });
+            } else {
+                if (confirm(`Apakah Anda yakin ingin menghapus data anggota "${name}"?`)) {
+                    const form = document.getElementById('form-delete-member-' + id);
+                    if (form) form.submit();
+                }
+            }
+        }
+    </script>
     @if(session('success') || session('error') || $errors->any())
         <script>
             document.addEventListener('DOMContentLoaded', function () {

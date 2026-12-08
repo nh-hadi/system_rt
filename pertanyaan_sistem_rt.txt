@@ -1,0 +1,36 @@
+================================================================
+DAFTAR PERTANYAAN & PENANGANAN MASALAH SISTEM RT (EDGE CASES)
+================================================================
+
+PERTANYAAN 1: Pembayaran Iuran Sebagian / Nominal Tidak Sesuai Tarif
+--------------------------------------------------------------------
+Situasi:
+Tarif iuran misalnya Rp 100.000/bulan, namun warga mengirim/membayar
+nominal lain (misal Rp 50.000 dulu / dicicil, atau kelebihan bayar).
+
+Masalah Saat Ini di Website:
+- Sistem langsung menganggap 1 kali transaksi yang disetujui sebagai
+  "LUNAS" penuh untuk bulan tersebut tanpa menghitung apakah total
+  yang dibayar sudah mencapai tarif Rp 100.000 atau masih kurang.
+
+Opsi Solusi yang Bisa Diterapkan:
+[Opsi A] Mode Cicilan / Pembayaran Sebagian (Direkomendasikan jika boleh nyicil)
+  - Tambah status baru: "Sebagian" / "Cicilan" (selain Belum, Pending, Lunas).
+  - Sistem menghitung akumulasi: Total Dibayar per KK per Bulan.
+  - Contoh: Tarif 100rb -> Bayar 50rb -> Status "Cicilan (Sisa Rp 50.000)".
+  - Saat bayar lagi 50rb -> Total 100rb -> Otomatis jadi "LUNAS".
+  - Di Kas RT tetap tercatat masuk Rp 50.000 sesuai uang riil yang diterima.
+  - Kuitansi menampilkan nominal yang dibayar + keterangan "Pembayaran Sebagian / Pelunasan".
+
+[Opsi B] Validasi Ketat Wajib Pas (Jika tidak boleh nyicil)
+  - Form Portal Warga mengunci/menolak nominal kurang dari tarif (minimal = Rp 100.000).
+  - Jika warga tetap transfer kurang (misal 50rb), Bendahara klik "Tolak" dengan alasan
+    "Nominal kurang Rp 50.000, silakan transfer kekurangannya lalu upload ulang".
+
+Keputusan Anda untuk Pertanyaan 1:
+(Pilih Opsi A / Opsi B / aturan khusus lain):
+....................................................................
+
+================================================================
+(Siap diisi Pertanyaan 2, 3, dst. jika ada)
+================================================================

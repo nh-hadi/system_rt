@@ -119,7 +119,7 @@
                 </div>
                 <div>
                     <span class="text-[11px] xs:text-[12.5px] sm:text-sm font-black tracking-tight text-slate-900 dark:text-white font-heading leading-none block">
-                        SISTEM INFORMASI RT 02
+                        SISTEM INFORMASI RT
                     </span>
                     <span class="text-slate-500 dark:text-slate-400 text-[8.5px] xs:text-[10px] sm:text-[10px] font-bold tracking-wider uppercase">
                         Cluster Orchid E • Harvest City
@@ -547,6 +547,15 @@
                         </div>
                     </div>
 
+                    <!-- Informational Banner Verifikasi Akun RT -->
+                    <div class="p-2.5 rounded-xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 text-[10.5px] xs:text-[11.5px] flex items-start gap-2 shadow-xs">
+                        <i class="fas fa-circle-info text-amber-600 dark:text-amber-400 text-xs xs:text-sm shrink-0 mt-0.5"></i>
+                        <div class="leading-relaxed">
+                            <span class="font-bold">Info Verifikasi Akun:</span>
+                            <span>Setelah mendaftar, akun Anda akan <b>ditinjau oleh Pengurus RT</b> untuk memvalidasi domisili &amp; nomor rumah sebelum dapat digunakan login.</span>
+                        </div>
+                    </div>
+
                     <!-- 6. Submit Button -->
                     <button 
                         type="submit" 
@@ -576,7 +585,7 @@
     <footer class="w-full border-t border-slate-200/80 dark:border-white/5 py-1.5 px-4 text-center text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 z-20 shrink-0">
         <div class="max-w-6xl mx-auto flex items-center justify-between">
             <div>
-                © {{ date('Y') }} Sistem Informasi RT 02 / RW 09.
+                © {{ date('Y') }} Nurhadi
             </div>
             <div class="flex items-center gap-3">
                 <a href="{{ route('login') }}" class="hover:text-slate-800 dark:hover:text-slate-200 transition-colors">Portal Masuk</a>
@@ -767,5 +776,33 @@
         // Initialize theme on load
         document.addEventListener('DOMContentLoaded', applyInitialTheme);
     </script>
+
+    <!-- SweetAlert2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    @if ($errors->any())
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                Swal.fire({
+                    icon: 'error',
+                    iconColor: '#f43f5e',
+                    title: '<span class="font-heading font-black text-base sm:text-lg text-slate-900 dark:text-white uppercase">Pendaftaran Belum Lengkap</span>',
+                    html: `
+                        <div class="text-left font-sans text-xs sm:text-sm text-slate-700 dark:text-slate-200 space-y-2 p-1">
+                            <div class="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-rose-700 dark:text-rose-300 font-semibold">
+                                <i class="fas fa-circle-exclamation mr-1.5 text-rose-600"></i> {{ $errors->first() }}
+                            </div>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Silakan periksa kembali data isian formulir pendaftaran Anda.</p>
+                        </div>
+                    `,
+                    confirmButtonColor: '#2a2185',
+                    confirmButtonText: 'Perbaiki Isian',
+                    customClass: {
+                        popup: 'rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900',
+                    }
+                });
+            });
+        </script>
+    @endif
 </body>
 </html>

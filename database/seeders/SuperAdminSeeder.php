@@ -19,7 +19,6 @@ class SuperAdminSeeder extends Seeder
                 'name'              => 'Super Administrator (Nurhadi)',
                 'password'          => Hash::make('superadminrt23'),
                 'role'              => 'Admin',
-                'status'            => 'Aktif',
                 'email_verified_at' => now(),
             ]
         );

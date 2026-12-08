@@ -80,7 +80,7 @@ class PortalWargaController extends Controller
 
         $activeIurans = $kk ? Iuran::where('status', 'Aktif')->get() : collect();
         $pembayarans = $kk 
-            ? PembayaranIuran::where('kartu_keluarga_id', $kk->id)->latest()->get()->keyBy('iuran_id')
+            ? PembayaranIuran::where('kartu_keluarga_id', $kk->id)->latest()->get()->groupBy('iuran_id')->map(fn($g) => $g->firstWhere('status', 'Lunas') ?? $g->first())
             : collect();
 
         $tagihanList = [];
@@ -192,7 +192,7 @@ class PortalWargaController extends Controller
                 ->orderBy('created_at', 'desc')
                 ->get();
 
-            $latestPaymentsByIuran = $allPayments->keyBy('iuran_id');
+            $latestPaymentsByIuran = $allPayments->groupBy('iuran_id')->map(fn($g) => $g->firstWhere('status', 'Lunas') ?? $g->first());
 
             foreach ($activeIurans as $iuran) {
                 $pem = $latestPaymentsByIuran->get($iuran->id);
@@ -503,40 +503,6 @@ class PortalWargaController extends Controller
     }
 
     /**
-     * Cetak / Detail Kuitansi Digital Resmi RT (JSON / Modal Helper)
-     */
-    public function kuitansi($id)
-    {
-        list($user, $warga, $kk) = $this->getWargaData();
-
-        $pembayaran = PembayaranIuran::with(['iuran', 'kartuKeluarga.kepalaKeluarga', 'warga'])->find($id);
-
-        if (!$pembayaran) {
-            return response()->json(['error' => 'Data pembayaran tidak ditemukan.'], 404);
-        }
-
-        // Keamanan: Pastikan hanya pemilik KK atau Pengurus yang bisa melihat kuitansi ini
-        if ($user && $user->isWarga() && $kk && (string)$pembayaran->kartu_keluarga_id !== (string)$kk->id) {
-            return response()->json(['error' => 'Akses ditolak.'], 403);
-        }
-
-        return response()->json([
-            'status' => 'success',
-            'receipt_no' => 'KWT-RT02-' . str_pad($pembayaran->id, 5, '0', STR_PAD_LEFT),
-            'title' => $pembayaran->iuran?->title ?? 'Iuran Lingkungan RT',
-            'amount' => $pembayaran->amount_paid,
-            'amount_formatted' => 'Rp ' . number_format($pembayaran->amount_paid, 0, ',', '.'),
-            'payer_name' => $pembayaran->warga?->name ?? $pembayaran->kartuKeluarga?->kepalaKeluarga?->name ?? ($warga->name ?? 'Warga RT 02'),
-            'house_number' => $pembayaran->kartuKeluarga?->house_number ?? ($kk->house_number ?? 'Blok B2 No. 08'),
-            'period_month' => $pembayaran->period_month,
-            'payment_date' => $pembayaran->payment_date ? date('d F Y', strtotime($pembayaran->payment_date)) : date('d F Y'),
-            'payment_method' => $pembayaran->payment_method,
-            'status' => $pembayaran->status,
-            'proof_url' => $pembayaran->proof_file ? asset('storage/' . $pembayaran->proof_file) : null,
-        ]);
-    }
-
-    /**
      * Halaman Profil Warga Lengkap (Data Pribadi, KK, KTW Digital, Kontak, Password)
      */
     public function profil()
@@ -553,7 +519,9 @@ class PortalWargaController extends Controller
             'total_pesan' => Message::where('sender_id', $user->id)->count(),
         ];
 
-        return view('portal-warga.profil', compact('user', 'warga', 'kk', 'familyMembers', 'stats'));
+        $masterBloks = \App\Models\MasterBlok::with('masterRt')->orderBy('nama_blok')->get();
+
+        return view('portal-warga.profil', compact('user', 'warga', 'kk', 'familyMembers', 'stats', 'masterBloks'));
     }
 
     /**
@@ -566,6 +534,8 @@ class PortalWargaController extends Controller
 
         $request->validate([
             'name' => 'required|string|max:150',
+            'blok' => 'nullable|string|max:50',
+            'nomor_rumah' => 'nullable|string|max:50',
             'house_number' => 'nullable|string|max:50',
             'birthplace' => 'nullable|string|max:100',
             'birthdate' => 'nullable|date',
@@ -576,10 +546,22 @@ class PortalWargaController extends Controller
             'gender' => 'nullable',
         ]);
 
+        $blokVal = $request->blok ?: ($kk?->blok ?? $user->blok);
+        $nomorVal = $request->nomor_rumah ?: ($kk?->nomor_rumah ?? $user->nomor_rumah);
+        $combinedHouse = $request->filled('blok') || $request->filled('nomor_rumah')
+            ? trim(($blokVal ?? '') . ($nomorVal ? ' No. ' . $nomorVal : ''))
+            : $request->house_number;
+
         // Update User
         $user->name = $request->name;
-        if ($request->has('house_number')) {
-            $user->house_number = $request->house_number;
+        if ($request->filled('blok')) {
+            $user->blok = $blokVal;
+        }
+        if ($request->filled('nomor_rumah')) {
+            $user->nomor_rumah = $nomorVal;
+        }
+        if ($combinedHouse) {
+            $user->house_number = $combinedHouse;
         }
         if ($request->filled('email')) {
             $user->email = $request->email;
@@ -590,13 +572,27 @@ class PortalWargaController extends Controller
         $user->save();
 
         // Update Kartu Keluarga
-        if ($kk && $request->has('house_number')) {
-            $kk->house_number = $request->house_number;
+        if ($kk) {
+            if ($request->filled('blok')) {
+                $kk->blok = $blokVal;
+            }
+            if ($request->filled('nomor_rumah')) {
+                $kk->nomor_rumah = $nomorVal;
+            }
+            if ($combinedHouse) {
+                $kk->house_number = $combinedHouse;
+            }
             $kk->save();
         }
 
         // Update Warga
         if ($warga) {
+            if ($request->filled('blok')) {
+                $warga->blok = $blokVal;
+            }
+            if ($request->filled('nomor_rumah')) {
+                $warga->nomor_rumah = $nomorVal;
+            }
             $warga->name = $request->name;
             if ($request->filled('phone')) {
                 $warga->phone = $request->phone;
@@ -861,5 +857,59 @@ class PortalWargaController extends Controller
 
         // Fallback default Laravel storage
         return $file->store($relativeDir, 'public');
+    }
+
+    /**
+     * Cetak / Tampilkan Kuitansi Resmi Pembayaran Iuran Warga (Mendukung Web View & JSON Modal)
+     */
+    public function kuitansi(Request $request, $id)
+    {
+        $pembayaran = PembayaranIuran::with(['iuran', 'kartuKeluarga.kepalaKeluarga', 'kartuKeluarga.wargas', 'warga', 'verifier'])->findOrFail($id);
+        
+        $user = Auth::user();
+        // Cek izin akses: jika role warga, hanya bisa melihat kuitansi miliknya / KK-nya
+        if ($user && $user->isWarga()) {
+            list($u, $warga, $kk) = $this->getWargaData();
+            if ($kk && $pembayaran->kartu_keluarga_id !== $kk->id) {
+                if ($request->ajax() || $request->wantsJson()) {
+                    return response()->json(['status' => 'error', 'message' => 'Akses ditolak.'], 403);
+                }
+                abort(403, 'Akses Ditolak: Anda hanya dapat melihat kuitansi iuran keluarga Anda sendiri.');
+            }
+        }
+
+        $rtProfile = \Illuminate\Support\Facades\Schema::hasTable('app_settings')
+            ? \Illuminate\Support\Facades\DB::table('app_settings')->first()
+            : null;
+
+        if ($request->ajax() || $request->wantsJson()) {
+            $payerName = $pembayaran->warga?->name ?? ($pembayaran->kartuKeluarga?->kepalaKeluarga?->name ?? 'Warga');
+            $houseNum = $pembayaran->kartuKeluarga?->house_number ?? ($pembayaran->kartuKeluarga?->address ?? '-');
+            $rtRaw = $pembayaran->kartuKeluarga?->rt ?? ($rtProfile->rt_number ?? '02');
+            $rtCode = str_pad(preg_replace('/\D/', '', (string)$rtRaw) ?: '02', 2, '0', STR_PAD_LEFT);
+            $dateCode = ($pembayaran->payment_date ? \Carbon\Carbon::parse($pembayaran->payment_date) : ($pembayaran->updated_at ?? now()))->format('Ymd');
+            $seqNo = str_pad($pembayaran->id, 4, '0', STR_PAD_LEFT);
+            $verifierUser = $pembayaran->verifier ?? \App\Models\User::where('role', 'Bendahara')->first();
+
+            return response()->json([
+                'status' => 'success',
+                'receipt_no' => "KWT/RT{$rtCode}/{$dateCode}/{$seqNo}",
+                'rt_label' => "RT {$rtCode} / RW 09",
+                'title' => $pembayaran->iuran?->title ?? 'Iuran RT',
+                'period_month' => $pembayaran->period_month,
+                'payer_name' => $payerName,
+                'house_number' => $houseNum,
+                'payment_date' => $pembayaran->payment_date ? \Carbon\Carbon::parse($pembayaran->payment_date)->translatedFormat('d F Y') : now()->translatedFormat('d F Y'),
+                'payment_method' => $pembayaran->payment_method,
+                'amount' => $pembayaran->amount_paid,
+                'amount_formatted' => 'Rp ' . number_format($pembayaran->amount_paid, 0, ',', '.'),
+                'verified_by' => $verifierUser?->name ?? ($rtProfile->ketua_name ?? 'Bendahara RT'),
+                'verified_role' => $verifierUser?->role ?? 'Bendahara RT',
+                'payment_status' => $pembayaran->status,
+                'proof_url' => $pembayaran->proof_file ? asset('storage/' . $pembayaran->proof_file) : null,
+            ]);
+        }
+
+        return view('portal-warga.kuitansi', compact('pembayaran', 'rtProfile'));
     }
 }

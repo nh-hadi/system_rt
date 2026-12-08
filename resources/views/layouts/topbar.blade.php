@@ -1,5 +1,5 @@
 <!-- =============== Topbar Component =============== -->
-<header class="topbar sticky top-0 z-[999] h-14 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-3 sm:px-6 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 shadow-sm transition-all w-full">
+<header class="topbar sticky top-0 z-[999] h-14 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-3 sm:px-6 hidden md:flex items-center justify-between border-b border-slate-200 dark:border-slate-800 shadow-sm transition-all w-full">
     
     @php
         $yieldTitle = trim($__env->yieldContent('title'));
@@ -212,26 +212,26 @@
 @include('layouts.bottom-nav')
 
 <script>
-    // Live Digital Clock & Date Script
+    // Live Digital Clock & Date Script (Hemat resource: hanya update saat tab aktif)
     function updateClock() {
+        if (document.hidden) return;
+        const dateElement = document.getElementById('clock-date');
+        const timeElement = document.getElementById('clock-time');
+        if (!dateElement && !timeElement) return;
+
         const now = new Date();
         const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
         const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
-        const dayName = days[now.getDay()];
-        const dateNum = now.getDate();
-        const monthName = months[now.getMonth()];
-        const year = now.getFullYear();
-
-        const hours = String(now.getHours()).padStart(2, '0');
-        const minutes = String(now.getMinutes()).padStart(2, '0');
-        const seconds = String(now.getSeconds()).padStart(2, '0');
-
-        const dateElement = document.getElementById('clock-date');
-        const timeElement = document.getElementById('clock-time');
-
-        if (dateElement) dateElement.innerText = `${dayName}, ${dateNum} ${monthName} ${year}`;
-        if (timeElement) timeElement.innerText = `${hours}:${minutes}:${seconds}`;
+        if (dateElement) {
+            dateElement.innerText = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+        }
+        if (timeElement) {
+            const h = String(now.getHours()).padStart(2, '0');
+            const m = String(now.getMinutes()).padStart(2, '0');
+            const s = String(now.getSeconds()).padStart(2, '0');
+            timeElement.innerText = `${h}:${m}:${s}`;
+        }
     }
 
     setInterval(updateClock, 1000);
@@ -268,13 +268,18 @@
     }
 
     // Notification Dropdown Toggle & Fetch
+    let isFetchingDropdown = false;
     function toggleNotifDropdown() {
         const menu = document.getElementById('notif-dropdown-menu');
         if (!menu) return;
         menu.classList.toggle('hidden');
-        if (!menu.classList.contains('hidden')) {
-            fetch('{{ route('notifikasi.unread-json') }}')
-                .then(res => res.json())
+        if (!menu.classList.contains('hidden') && !isFetchingDropdown) {
+            isFetchingDropdown = true;
+            fetch('{{ route('notifikasi.unread-json') }}', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(res => {
+                    if (!res.ok) throw new Error('Network error');
+                    return res.json();
+                })
                 .then(data => {
                     const badge = document.getElementById('topbar-notif-badge');
                     const totalCount = typeof data.total_unread !== 'undefined' ? data.total_unread : (typeof data.count !== 'undefined' ? data.count : 0);
@@ -316,14 +321,22 @@
                         </a>
                     `).join('');
                 })
-                .catch(() => {});
+                .catch(() => {})
+                .finally(() => { isFetchingDropdown = false; });
         }
     }
 
-    // Auto-update badge notifikasi & pesan di topbar secara berkala (tanpa perlu reload)
+    // Auto-update badge notifikasi & pesan di topbar secara berkala (Ringan & hemat daya)
+    let isFetchingTopbarNotif = false;
     function autoCheckTopbarNotif() {
+        if (document.hidden || isFetchingTopbarNotif) return;
+        isFetchingTopbarNotif = true;
+
         fetch('{{ route('notifikasi.unread-json') }}', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-            .then(res => res.json())
+            .then(res => {
+                if (!res.ok) throw new Error('Status ' + res.status);
+                return res.json();
+            })
             .then(data => {
                 const badge = document.getElementById('topbar-notif-badge');
                 const totalCount = typeof data.total_unread !== 'undefined' ? data.total_unread : (typeof data.count !== 'undefined' ? data.count : 0);
@@ -346,10 +359,20 @@
                     }
                 }
             })
-            .catch(() => {});
+            .catch(() => {})
+            .finally(() => { isFetchingTopbarNotif = false; });
     }
-    // Periksa notifikasi & pesan setiap 5 detik di background di seluruh halaman
-    setInterval(autoCheckTopbarNotif, 5000);
+
+    // Polling setiap 30 detik saat tab aktif
+    setInterval(autoCheckTopbarNotif, 30000);
+
+    // Langsung cek notifikasi terbaru saat user kembali membuka aplikasi/tab
+    document.addEventListener('visibilitychange', function() {
+        if (!document.hidden) {
+            updateClock();
+            autoCheckTopbarNotif();
+        }
+    });
 
     document.addEventListener('click', function(e) {
         const wrapper = document.getElementById('notif-dropdown-wrapper');
@@ -360,243 +383,40 @@
     });
 
     @if(!Auth::user() || !Auth::user()->isAdmin())
-    // ================= 5-MINUTE AUTO-LOGOUT INACTIVITY SECURITY (NON-SUPERADMIN ONLY) =================
+    // ================= SEAMLESS SESSION KEEP-ALIVE & USER ACTIVITY HANDLING =================
     (function() {
-        const INACTIVITY_LIMIT_MS = 5 * 60 * 1000; // 5 Menit (300.000 ms)
-        const WARNING_BEFORE_MS = 30 * 1000; // Peringatan 30 detik sebelum logout
-        let lastActivityTime = Date.now();
-        let warningShown = false;
-        let countdownInterval = null;
+        let lastPingTime = Date.now();
+        const PING_INTERVAL = 10 * 60 * 1000; // Ping perpanjang sesi setiap 10 menit jika aktif
 
-        function resetInactivityTimer() {
-            lastActivityTime = Date.now();
-            if (warningShown) {
-                hideInactivityWarning();
+        function keepSessionAlive() {
+            const now = Date.now();
+            if (now - lastPingTime > PING_INTERVAL) {
+                lastPingTime = now;
+                fetch('{{ route('notifikasi.unread-json') }}', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .catch(() => {});
             }
         }
 
-        // Event listeners untuk mendeteksi interaksi pengguna
-        ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'].forEach(evt => {
-            window.addEventListener(evt, resetInactivityTimer, { passive: true });
+        // Listener interaksi yang sangat ringan & di-throttle agar performa mobile 60 FPS
+        let throttleTimer = null;
+        function throttledActivityHandler() {
+            if (throttleTimer) return;
+            throttleTimer = setTimeout(() => {
+                throttleTimer = null;
+                keepSessionAlive();
+            }, 15000);
+        }
+
+        ['touchstart', 'click', 'keydown'].forEach(evt => {
+            window.addEventListener(evt, throttledActivityHandler, { passive: true });
         });
-
-        // Cek ketika user kembali membuka tab yang sempat di-minimize / ditinggal
-        document.addEventListener('visibilitychange', function() {
-            if (!document.hidden) {
-                const elapsed = Date.now() - lastActivityTime;
-                if (elapsed >= INACTIVITY_LIMIT_MS) {
-                    performAutoLogout();
-                }
-            }
-        });
-
-        function checkInactivity() {
-            const elapsed = Date.now() - lastActivityTime;
-            const remaining = INACTIVITY_LIMIT_MS - elapsed;
-
-            if (remaining <= 0) {
-                performAutoLogout();
-            } else if (remaining <= WARNING_BEFORE_MS && !warningShown) {
-                showInactivityWarning(Math.ceil(remaining / 1000));
-            }
-        }
-
-        function showInactivityWarning(secondsLeft) {
-            warningShown = true;
-            const modal = document.getElementById('inactivity-modal');
-            const countdownEl = document.getElementById('inactivity-countdown');
-            if (modal) modal.classList.remove('hidden');
-
-            let currentSec = secondsLeft;
-            if (countdownEl) countdownEl.innerText = currentSec;
-
-            if (countdownInterval) clearInterval(countdownInterval);
-            countdownInterval = setInterval(() => {
-                currentSec--;
-                if (countdownEl) countdownEl.innerText = Math.max(0, currentSec);
-                if (currentSec <= 0) {
-                    clearInterval(countdownInterval);
-                    performAutoLogout();
-                }
-            }, 1000);
-        }
-
-        function hideInactivityWarning() {
-            warningShown = false;
-            const modal = document.getElementById('inactivity-modal');
-            if (modal) modal.classList.add('hidden');
-            if (countdownInterval) {
-                clearInterval(countdownInterval);
-                countdownInterval = null;
-            }
-        }
-
-        window.stayLoggedIn = function() {
-            resetInactivityTimer();
-            // Kirim ping sederhana ke server untuk refresh sesi di backend
-            fetch('{{ route('dashboard') }}', { method: 'GET', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-                .catch(() => {});
-        };
-
-        function performAutoLogout() {
-            // Trigger submit logout form jika ada
-            const logoutForm = document.querySelector('form[action="{{ route('logout') }}"]');
-            if (logoutForm) {
-                logoutForm.submit();
-            } else {
-                window.location.href = '{{ route('login') }}';
-            }
-        }
-
-        // Loop interval pemeriksaan setiap 1 detik
-        setInterval(checkInactivity, 1000);
     })();
     @endif
 </script>
 
-@if(!Auth::user() || !Auth::user()->isAdmin())
-<!-- Inactivity Timeout Warning Modal -->
-<div id="inactivity-modal" class="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 hidden">
-    <div class="bg-white dark:bg-slate-900 max-w-sm w-full rounded-2xl p-5 border border-amber-300 dark:border-amber-500/40 shadow-2xl text-center space-y-3.5 animate-bounce-short">
-        <div class="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xl mx-auto border border-amber-200 dark:border-amber-500/30">
-            <i class="fas fa-clock-rotate-left"></i>
-        </div>
-        <div>
-            <h3 class="text-base font-black text-slate-900 dark:text-white font-heading">
-                Peringatan Batas Aktivitas
-            </h3>
-            <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                Anda tidak melakukan aktivitas selama hampir 5 menit. Demi keamanan data, akun Anda akan otomatis logout dalam:
-            </p>
-            <div class="my-2.5 py-1.5 px-3 bg-amber-50 dark:bg-amber-500/10 rounded-xl inline-block border border-amber-200 dark:border-amber-500/20">
-                <span id="inactivity-countdown" class="font-mono text-xl font-black text-amber-700 dark:text-amber-400">30</span>
-                <span class="text-xs font-bold text-amber-700 dark:text-amber-400 ml-1">detik</span>
-            </div>
-        </div>
-        <div class="flex items-center gap-2 pt-1">
-            <button type="button" onclick="stayLoggedIn()" class="flex-1 py-2.5 px-4 bg-[#2a2185] hover:bg-[#1e176b] text-white text-xs font-bold rounded-xl shadow-md transition-all">
-                Saya Masih Di Sini
-            </button>
-            <form action="{{ route('logout') }}" method="POST" class="m-0 p-0">
-                @csrf
-                <button type="submit" class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl transition-all">
-                    Keluar Sekarang
-                </button>
-            </form>
-        </div>
-    </div>
-</div>
-@endif
 
-<!-- ================= WELCOME POPUP MODAL UPON LOGIN (POPUP TENGAH) ================= -->
-@if (session('welcome_user'))
-<div id="welcome-modal-overlay" class="fixed inset-0 z-[999999] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm transition-opacity duration-300 opacity-100" onclick="if(event.target === this) closeWelcomeModal()">
-    <div id="welcome-modal-card" class="w-full max-w-sm sm:max-w-md bg-white dark:bg-slate-900 rounded-xl shadow-2xl shadow-black/40 border border-slate-200/90 dark:border-slate-800 overflow-hidden transform transition-all duration-300 scale-100 opacity-100 text-center relative animate-in fade-in zoom-in-95 duration-200">
-        
-        <!-- Close Button -->
-        <button 
-            type="button" 
-            onclick="closeWelcomeModal()" 
-            class="absolute top-3.5 right-3.5 z-20 w-8 h-8 rounded-full bg-black/25 hover:bg-black/50 text-white flex items-center justify-center text-xs transition-all backdrop-blur-md cursor-pointer" 
-            title="Tutup Popup"
-        >
-            <i class="fas fa-times"></i>
-        </button>
 
-        <!-- Top Header Hero with Gradient & Ambient Circles -->
-        <div class="relative bg-gradient-to-br from-[#2a2185] via-indigo-800 to-[#1e176b] px-6 pt-7 pb-6 text-white overflow-hidden">
-            <div class="absolute -top-10 -right-10 w-36 h-36 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
-            <div class="absolute -bottom-10 -left-10 w-36 h-36 bg-indigo-400/20 rounded-full blur-xl pointer-events-none"></div>
 
-            <div class="relative z-10 flex flex-col items-center">
-                <!-- Avatar / Icon with Glowing Aura -->
-                <div class="w-16 h-16 rounded-2xl bg-white/15 backdrop-blur-md p-1.5 border-2 border-white/30 shadow-xl shadow-black/20 flex items-center justify-center text-3xl mb-3">
-                    👋
-                </div>
-
-                <!-- Role Pill Badge -->
-                <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-400/20 text-emerald-300 border border-emerald-400/30 text-[10.5px] font-black uppercase tracking-wider mb-2">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    {{ session('welcome_user')['role'] ?? 'Warga RT 02' }}
-                </span>
-
-                <!-- Greeting Title -->
-                <h3 class="text-xl sm:text-2xl font-black text-white font-heading tracking-tight leading-tight">
-                    <span id="welcome-greeting-text">Selamat Datang</span>,
-                </h3>
-                <h4 class="text-base sm:text-lg font-extrabold text-indigo-100 font-heading tracking-tight truncate max-w-xs mt-0.5">
-                    {{ session('welcome_user')['name'] ?? Auth::user()->name }}!
-                </h4>
-            </div>
-        </div>
-
-        <!-- Body Content -->
-        <div class="p-5 sm:p-6 space-y-4">
-            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 text-left flex items-start gap-3">
-                <div class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-[#2a2185] dark:text-indigo-400 flex items-center justify-center text-sm shrink-0 border border-indigo-200/50 dark:border-indigo-800/50 mt-0.5">
-                    <i class="fas fa-shield-check"></i>
-                </div>
-                <div>
-                    <h5 class="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
-                        Sistem Informasi RT 02 Orchid E
-                    </h5>
-                    <p class="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed font-medium">
-                        Anda telah berhasil masuk ke sistem. Sesi akun terverifikasi dan seluruh fitur layanan warga siap digunakan.
-                    </p>
-                </div>
-            </div>
-
-            <!-- Action Button -->
-            <button 
-                type="button" 
-                onclick="closeWelcomeModal()" 
-                class="w-full py-3 px-4 bg-gradient-to-r from-[#2a2185] via-indigo-900 to-[#1e176b] hover:from-[#221a6e] hover:to-[#171154] text-white font-bold rounded-2xl shadow-lg shadow-[#2a2185]/25 active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-xs uppercase tracking-wider font-heading cursor-pointer"
-            >
-                <span>Lanjutkan ke Sistem</span>
-                <i class="fas fa-arrow-right text-xs"></i>
-            </button>
-        </div>
-
-    </div>
-</div>
-
-<script>
-    (function() {
-        const hour = new Date().getHours();
-        let greeting = 'Selamat Datang';
-        if (hour >= 4 && hour < 11) greeting = 'Selamat Pagi';
-        else if (hour >= 11 && hour < 15) greeting = 'Selamat Siang';
-        else if (hour >= 15 && hour < 18) greeting = 'Selamat Sore';
-        else greeting = 'Selamat Malam';
-
-        const greetingEl = document.getElementById('welcome-greeting-text');
-        if (greetingEl) greetingEl.innerText = greeting;
-
-        // Auto close after 7 seconds if not clicked
-        window.welcomeModalTimer = setTimeout(closeWelcomeModal, 7000);
-
-        // Close on ESC
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') closeWelcomeModal();
-        });
-    })();
-
-    function closeWelcomeModal() {
-        if (window.welcomeModalTimer) clearTimeout(window.welcomeModalTimer);
-        const overlay = document.getElementById('welcome-modal-overlay');
-        const card = document.getElementById('welcome-modal-card');
-        if (card) {
-            card.classList.remove('scale-100', 'opacity-100');
-            card.classList.add('scale-95', 'opacity-0');
-        }
-        if (overlay) {
-            overlay.classList.remove('opacity-100');
-            overlay.classList.add('opacity-0', 'pointer-events-none');
-            setTimeout(() => overlay.remove(), 300);
-        }
-    }
-</script>
-@endif
 
 <!-- SweetAlert2 Global Listener di Topbar jika belum dimuat halaman -->
 @if(session('success') || session('error') || $errors->any())
@@ -646,3 +466,67 @@
     })();
 </script>
 @endif
+
+<!-- Global Mobile Pull-to-Refresh -->
+<style>html, body { overscroll-behavior-y: contain; }</style>
+<div id="global-ptr-pill" class="fixed top-3 left-1/2 -translate-x-1/2 z-[99999] hidden items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 shadow-lg text-[11px] font-bold text-[#1d54d8] dark:text-sky-300 pointer-events-none">
+    <i class="fas fa-arrows-rotate animate-spin"></i>
+    <span id="global-ptr-text">Tarik untuk refresh</span>
+</div>
+<script>
+    (function() {
+        if (window.__globalPtrInit) return;
+        window.__globalPtrInit = true;
+        const pill = document.getElementById('global-ptr-pill');
+        const txt = document.getElementById('global-ptr-text');
+        if (!pill || !txt) return;
+
+        function isAtTop(target) {
+            if ((window.scrollY || document.documentElement.scrollTop || 0) > 2) return false;
+            let el = target;
+            while (el && el !== document.body) {
+                if (el.scrollHeight > el.clientHeight + 2 && el.scrollTop > 2) {
+                    const ov = getComputedStyle(el).overflowY;
+                    if (ov === 'auto' || ov === 'scroll') return false;
+                }
+                el = el.parentElement;
+            }
+            return true;
+        }
+
+        let startY = 0, pulling = false;
+        window.addEventListener('touchstart', e => {
+            if (e.touches.length === 1 && isAtTop(e.target)) {
+                startY = e.touches[0].clientY;
+                pulling = true;
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchmove', e => {
+            if (!pulling) return;
+            const dy = e.touches[0].clientY - startY;
+            if (dy > 30 && isAtTop(e.target)) {
+                pill.classList.remove('hidden');
+                pill.classList.add('flex');
+                txt.innerText = dy > 80 ? 'Lepas untuk refresh...' : 'Tarik untuk refresh';
+            } else if (dy < 0) {
+                pulling = false;
+                pill.classList.add('hidden');
+                pill.classList.remove('flex');
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchend', e => {
+            if (!pulling) return;
+            pulling = false;
+            const dy = e.changedTouches[0].clientY - startY;
+            if (dy > 80 && isAtTop(e.target)) {
+                txt.innerText = 'Memuat ulang...';
+                window.location.reload();
+            } else {
+                pill.classList.add('hidden');
+                pill.classList.remove('flex');
+            }
+        }, { passive: true });
+    })();
+</script>

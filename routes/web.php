@@ -136,6 +136,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/cetak-pdf', [RiwayatKasController::class, 'cetakPdf'])->name('cetak-pdf');
         Route::get('/cetak-pendapatan', [RiwayatKasController::class, 'cetakPendapatanPdf'])->name('cetak-pendapatan');
         Route::get('/cetak-status-warga', [RiwayatKasController::class, 'cetakStatusWargaPdf'])->name('cetak-status-warga');
+        Route::get('/cetak-bkk/{id}', [RiwayatKasController::class, 'cetakBkk'])->name('cetak-bkk');
         Route::post('/store', [RiwayatKasController::class, 'store'])->name('store');
         Route::put('/update/{id}', [RiwayatKasController::class, 'update'])->name('update');
         Route::delete('/destroy/{id}', [RiwayatKasController::class, 'destroy'])->name('destroy');
@@ -157,6 +158,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/store', [SuratController::class, 'store'])->name('store');
         Route::post('/approve/{id}', [SuratController::class, 'approve'])->name('approve');
         Route::post('/reject/{id}', [SuratController::class, 'reject'])->name('reject');
+        Route::delete('/cancel/{id}', [SuratController::class, 'cancel'])->name('cancel');
         Route::get('/print/{id}', [SuratController::class, 'print'])->name('print');
     });
 

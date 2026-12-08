@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pengumuman & Agenda RT - Sistem RT</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('img/harvest_city.jpg') }}">
 
     <!-- Google Fonts & Font Awesome -->
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -11,6 +12,7 @@
     
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { darkMode: 'class' };</script>
 
     <!-- Sidebar Custom CSS -->
     <link rel="stylesheet" href="{{ asset('css/sidebar.css') }}">
@@ -26,27 +28,27 @@
             @include('layouts.topbar')
 
             <!-- Main Content Area -->
-            <main class="content-area p-5 w-full">
-                <div class="w-full pb-12">
+            <main class="content-area px-2.5 py-2.5 sm:p-5 w-full">
+                <div class="w-full pb-20 sm:pb-12">
                     
                     <!-- Distinct Crimson Rose Banner Header -->
-                    <div class="bg-gradient-to-r from-rose-800 via-red-900 to-orange-900 rounded-2xl p-6 text-white shadow-xl mb-6 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
+                    <div class="bg-gradient-to-r from-rose-800 via-red-900 to-orange-900 rounded-2xl p-3.5 sm:p-6 text-white shadow-xl mb-4 sm:mb-6 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-6 relative overflow-hidden">
                         <div class="relative z-10">
-                            <div class="flex items-center gap-2 mb-1.5">
-                                <span class="px-2.5 py-0.5 bg-white/20 text-white rounded-md text-[9px] font-black uppercase tracking-wider border border-white/20 backdrop-blur-md">
+                            <div class="flex items-center gap-2 mb-1 sm:mb-1.5">
+                                <span class="px-2 py-0.5 bg-white/20 text-white rounded-md text-[9px] font-black uppercase tracking-wider border border-white/20 backdrop-blur-md">
                                     PORTAL INFORMASI & AGENDA
                                 </span>
-                                <span class="text-xs text-rose-100 font-semibold">• Periode September 2026</span>
+                                <span class="text-[10.5px] sm:text-xs text-rose-100 font-semibold">&bull; Periode {{ \Carbon\Carbon::now('Asia/Jakarta')->translatedFormat('F Y') }}</span>
                             </div>
-                            <h1 class="text-2xl font-black text-white uppercase tracking-tight flex items-center gap-2">
-                                <i class="fas fa-bullhorn text-amber-300"></i> Pengumuman & Agenda Kegiatan RT
+                            <h1 class="text-base sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-2">
+                                <i class="fas fa-bullhorn text-amber-300 text-sm sm:text-xl"></i> Pengumuman & Agenda Kegiatan RT
                             </h1>
-                            <p class="text-xs text-rose-100 font-medium mt-1">Pusat informasi kegiatan kerja bakti, rapat warga, posyandu, dan himbauan penting</p>
+                            <p class="hidden sm:block text-xs text-rose-100 font-medium mt-1">Pusat informasi kegiatan kerja bakti, rapat warga, posyandu, dan himbauan penting</p>
                         </div>
 
-                        <div class="flex items-center gap-3 relative z-10">
-                            <button onclick="openPengumumanModal()" class="px-5 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-900 rounded-xl font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-500/20 transition-all flex items-center gap-2 active:scale-95">
-                                <i class="fas fa-plus-circle text-sm"></i> Buat Pengumuman Baru
+                        <div class="flex items-center gap-2 relative z-10">
+                            <button onclick="openPengumumanModal()" class="w-full sm:w-auto px-4 py-2 sm:px-5 sm:py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-900 rounded-xl font-black text-[11px] sm:text-xs uppercase tracking-wider shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center gap-2 active:scale-95">
+                                <i class="fas fa-plus-circle text-xs sm:text-sm"></i> Buat Pengumuman Baru
                             </button>
                         </div>
 
