@@ -120,6 +120,10 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // Modul Keuangan & Iuran RT (Diproteksi menu: iuran)
+    Route::get('/iuran/payment-allocation-data/{id}', [IuranController::class, 'getAllocationData'])
+        ->name('iuran.allocation-data')
+        ->middleware('menu.permission:iuran,notifikasi');
+
     Route::prefix('iuran')->name('iuran.')->middleware('menu.permission:iuran')->group(function () {
         Route::get('/', [IuranController::class, 'index'])->name('index');
         Route::get('/create', [IuranController::class, 'create'])->name('create');
@@ -127,6 +131,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/show/{id}', [IuranController::class, 'show'])->name('show');
         Route::post('/store-payment/{id}', [IuranController::class, 'storePayment'])->name('store-payment');
         Route::post('/verify-payment/{id}', [IuranController::class, 'verifyPayment'])->name('verify-payment');
+        Route::post('/reject-payment/{id}', [IuranController::class, 'rejectPayment'])->name('reject-payment');
         Route::delete('/destroy/{id}', [IuranController::class, 'destroy'])->name('destroy');
     });
 

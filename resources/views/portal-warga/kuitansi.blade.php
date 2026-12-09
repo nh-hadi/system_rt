@@ -31,11 +31,12 @@
             }
             .kuitansi-container {
                 box-shadow: none !important;
-                border: 2px solid #0f172a !important;
+                border: none !important;
+                border-radius: 0 !important;
                 max-width: 100% !important;
                 width: 100% !important;
                 margin: 0 !important;
-                padding: 24px !important;
+                padding: 0 !important;
             }
         }
     </style>
@@ -92,6 +93,10 @@
         $bendaharaUser = \App\Models\User::where('role', 'Bendahara')->first();
         $bendaharaName = $bendaharaUser?->name ?? ($rtProfile->bendahara_name ?? $verifierName);
         $bendaharaWa = $bendaharaUser?->phone ?? ($rtProfile->phone ?? '-');
+        $nominalTotal = isset($totalAmount) ? (float) $totalAmount : (float) $pembayaran->amount_paid;
+        $labelPeriode = $periodSummary ?? $pembayaran->period_month;
+        $statusFinal = $combinedStatus ?? $pembayaran->status;
+        $rincianItems = isset($breakdown) ? $breakdown : collect();
         $verifiedAt = $pembayaran->updated_at ? \Carbon\Carbon::parse($pembayaran->updated_at)->translatedFormat('d F Y, H:i') : now()->translatedFormat('d F Y, H:i');
     @endphp
 
@@ -107,11 +112,17 @@
     <!-- Main Container Kuitansi -->
     <div class="kuitansi-container max-w-3xl mx-auto bg-white rounded-2xl shadow-xl border-2 border-slate-900 p-3 sm:p-10 relative overflow-hidden">
         
-        <!-- Watermark Lunas (1 saja di tengah, tidak tertutup background) -->
-        @if($pembayaran->status === 'Lunas')
+        <!-- Watermark Status (1 saja di tengah, tidak tertutup background) -->
+        @if($statusFinal === 'Lunas')
             <div class="absolute inset-0 flex items-center justify-center pointer-events-none select-none z-20">
                 <div class="rotate-[-18deg] border-4 border-emerald-600/25 text-emerald-600/25 px-6 py-2 rounded-2xl text-3xl sm:text-5xl font-black uppercase tracking-widest">
                     LUNAS
+                </div>
+            </div>
+        @elseif($statusFinal === 'Cicilan' || $statusFinal === 'Lunas & Cicilan')
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none select-none z-20">
+                <div class="rotate-[-18deg] border-4 border-amber-600/25 text-amber-600/25 px-6 py-2 rounded-2xl text-2xl sm:text-4xl font-black uppercase tracking-widest text-center">
+                    {{ strtoupper($statusFinal) }}
                 </div>
             </div>
         @endif
@@ -154,11 +165,21 @@
                 <span class="font-semibold text-slate-800 col-span-8 sm:col-span-9">{{ $alamatRumah }} (RT {{ $pembayaran->kartuKeluarga?->rt ?? $rtNum }} / RW {{ $pembayaran->kartuKeluarga?->rw ?? $rwNum }})</span>
             </div>
 
-            <div class="grid grid-cols-12 gap-1.5 sm:gap-2 py-0.5 sm:py-1 border-b border-slate-200/60 items-center">
+            <div class="grid grid-cols-12 gap-1.5 sm:gap-2 py-0.5 sm:py-1 border-b border-slate-200/60 items-start">
                 <span class="font-bold text-slate-500 col-span-4 sm:col-span-3">Guna Membayar</span>
-                <span class="font-bold text-indigo-900 col-span-8 sm:col-span-9">
-                    {{ $pembayaran->iuran?->title ?? 'Iuran Warga' }} ({{ $pembayaran->period_month }})
-                </span>
+                <div class="font-bold text-indigo-900 col-span-8 sm:col-span-9">
+                    <span>{{ $pembayaran->iuran?->title ?? 'Iuran Warga' }} ({{ $labelPeriode }})</span>
+                    @if($rincianItems->count() > 1)
+                        <div class="mt-1.5 space-y-0.5 text-[9.5px] sm:text-[10.5px] font-semibold text-slate-600 bg-slate-50/80 border border-slate-200/80 rounded-lg p-2">
+                            @foreach($rincianItems as $item)
+                                <div class="flex items-center justify-between gap-2">
+                                    <span>&bull; {{ $item['period'] }} <span class="text-[8.5px] uppercase font-bold {{ $item['status'] === 'Cicilan' ? 'text-amber-600' : 'text-emerald-600' }}">({{ $item['status'] }})</span></span>
+                                    <span class="font-mono font-bold text-slate-800">{{ $item['amount_formatted'] }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
             </div>
 
             <div class="grid grid-cols-12 gap-1.5 sm:gap-2 py-0.5 sm:py-1 border-b border-slate-200/60 items-center">
@@ -177,7 +198,7 @@
                 <span class="font-bold text-emerald-800 col-span-4 sm:col-span-3">Nominal</span>
                 <div class="col-span-8 sm:col-span-9">
                     <span class="text-sm sm:text-xl font-black text-emerald-700 font-mono">
-                        Rp {{ number_format($pembayaran->amount_paid, 0, ',', '.') }}
+                        Rp {{ number_format($nominalTotal, 0, ',', '.') }}
                     </span>
                 </div>
             </div>
@@ -185,7 +206,7 @@
             <div class="grid grid-cols-12 gap-1.5 sm:gap-2 py-0.5 sm:py-1 border-b border-slate-200/60 items-start">
                 <span class="font-bold text-slate-500 col-span-4 sm:col-span-3">Terbilang</span>
                 <span class="font-bold italic text-slate-700 col-span-8 sm:col-span-9">
-                    "{{ formatTerbilangKwt($pembayaran->amount_paid) }}"
+                    "{{ formatTerbilangKwt($nominalTotal) }}"
                 </span>
             </div>
 

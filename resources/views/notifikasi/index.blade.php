@@ -1317,8 +1317,16 @@
             document.getElementById('modal-lightbox').classList.add('hidden');
         }
 
-        // Modal Verifikasi Pembayaran
+        // Modal Verifikasi & Pemetaan Alokasi Pembayaran
         function openVerifikasiModal(id, title, amount, period) {
+            if (typeof window.openVerifikasiAlokasiModal === 'function') {
+                window.openVerifikasiAlokasiModal(
+                    id,
+                    "{{ url('/notifikasi/verifikasi-pembayaran') }}",
+                    "{{ url('/notifikasi/tolak-pembayaran') }}"
+                );
+                return;
+            }
             document.getElementById('form-verifikasi-pembayaran').action = `/notifikasi/verifikasi-pembayaran/${id}`;
             document.getElementById('verif-iuran-title').innerText = title;
             document.getElementById('verif-amount').innerText = `Rp ${amount}`;
@@ -1912,5 +1920,6 @@
             });
         @endif
     </script>
+    @include('iuran.partials.verifikasi-alokasi-script')
 </body>
 </html>

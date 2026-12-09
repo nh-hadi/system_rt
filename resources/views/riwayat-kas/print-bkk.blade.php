@@ -32,11 +32,12 @@
             }
             .bkk-container {
                 box-shadow: none !important;
-                border: 1px solid #94a3b8 !important;
+                border: none !important;
+                border-radius: 0 !important;
                 max-width: 100% !important;
                 width: 100% !important;
                 margin: 0 !important;
-                padding: 24px !important;
+                padding: 0 !important;
             }
         }
     </style>
@@ -206,7 +207,7 @@
                     <p class="font-bold text-slate-600 uppercase text-[10px] tracking-wider">Yang Menerima Uang,</p>
                     <div class="border-b border-slate-400 mx-4"></div>
                     <div>
-                        <p class="font-bold text-slate-900">( ............................................ )</p>
+                        <p class="font-bold text-slate-900 whitespace-nowrap">( ........................... )</p>
                         <p class="text-[10px] text-slate-500">Pelaksana / Pihak Ketiga</p>
                     </div>
                 </div>

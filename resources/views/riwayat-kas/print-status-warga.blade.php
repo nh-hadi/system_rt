@@ -26,10 +26,10 @@
         }
 
         .kertas-a4 {
-            min-height: 21cm;
+            min-height: 20.2cm;
             width: 29.7cm;
-            margin: 0 auto 20px auto;
-            padding: 0.8cm 1cm;
+            margin: 0 auto 16px auto;
+            padding: 0.5cm 0.75cm;
             box-sizing: border-box;
             border: 1px solid black;
             background-color: #ffffff;
@@ -49,13 +49,13 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 4px;
-            gap: 15px;
+            margin-bottom: 2px;
+            gap: 12px;
         }
 
         .logo-kop {
-            width: 65px;
-            height: 65px;
+            width: 50px;
+            height: 50px;
             object-fit: contain;
             flex-shrink: 0;
         }
@@ -67,44 +67,44 @@
 
         .header-text h3 {
             margin: 0;
-            font-size: 25px;
+            font-size: 19px;
             font-weight: bold;
-            letter-spacing: 1px;
+            letter-spacing: 0.8px;
             text-transform: uppercase;
             color: #002266;
         }
 
         .header-text h1 {
-            margin: 2px 0;
-            font-size: 18px;
+            margin: 1px 0;
+            font-size: 14.5px;
             font-weight: 800;
             color: #002266;
         }
 
         .header-text p {
             margin: 0;
-            font-size: 11px;
+            font-size: 10px;
             color: #002266;
             font-weight: 600;
         }
 
         .garis-kop {
             border: none;
-            border-top: 2.5px solid #002266;
+            border-top: 2px solid #002266;
             border-bottom: 1px solid #002266;
-            height: 4px;
-            margin-top: 5px;
-            margin-bottom: 8px;
+            height: 3px;
+            margin-top: 3px;
+            margin-bottom: 5px;
         }
 
         /* --- JUDUL LAPORAN DI BAWAH KOP --- */
         .judul-laporan {
             text-align: center;
             color: #0f172a;
-            font-size: 15px;
+            font-size: 13px;
             font-weight: bold;
-            margin: 4px 0 10px 0;
-            letter-spacing: 0.8px;
+            margin: 2px 0 6px 0;
+            letter-spacing: 0.6px;
             text-transform: uppercase;
         }
 
@@ -120,15 +120,15 @@
             font-weight: bold;
             text-align: center;
             vertical-align: middle;
-            font-size: 12px;
+            font-size: 11px;
             background-color: #0b63d6;
             color: #ffffff;
-            padding: 4px 2px;
+            padding: 3.5px 2px;
         } 
         
         .table-iuran td {
             border: 1px solid black;
-            font-size: 11px;
+            font-size: 10.5px;
             white-space: nowrap;
             text-align: center;
             vertical-align: middle;
@@ -344,13 +344,9 @@
         // Ambil data KK terurut
         $allKkList = \App\Models\KartuKeluarga::with(['kepalaKeluarga', 'wargas'])->orderBy('house_number', 'asc')->get();
 
-        // Ambil seluruh data pembayaran iuran status Lunas pada program iuran terdaftar
-        $allPembayaran = \App\Models\PembayaranIuran::where('status', 'Lunas')
+        // Ambil seluruh data pembayaran iuran terverifikasi (Lunas & Cicilan) pada program iuran terdaftar
+        $allPembayaran = \App\Models\PembayaranIuran::whereIn('status', ['Lunas', 'Cicilan'])
             ->whereNotNull('iuran_id')
-            ->where(function($q) use ($currYear) {
-                $q->whereYear('payment_date', $currYear)
-                  ->orWhere('period_month', 'like', "%$currYear%");
-            })
             ->get();
 
         $namaBulanList = [
@@ -367,9 +363,9 @@
 
         $colorClasses = ['bg-kuning', 'bg-cyan', 'bg-sky', 'bg-amber', 'bg-orange', 'bg-lavender', 'bg-pink'];
 
-        // Smart chunking: Halaman 1 memuat 16 KK (karena ada Kop Surat & Judul), halaman 2+ memuat 22 KK
-        $firstPageCount = 16;
-        $otherPageCount = 22;
+        // Smart chunking: Muat hingga 24 KK di Halaman 1 agar hemat kertas (19 KK pas 1 halaman), halaman 2+ muat 30 KK
+        $firstPageCount = 24;
+        $otherPageCount = 30;
 
         $chunkedKk = collect();
         if ($allKkList->count() <= $firstPageCount) {
@@ -437,72 +433,43 @@
                 <tbody>
                     @foreach($pageKks as $kk)
                         @php
-                            $house = trim($kk->house_number ?? '');
-                            $nomorRaw = trim($kk->nomor_rumah ?? ($kk->kepalaKeluarga?->nomor_rumah ?? ''));
-                            $blokRaw = trim($kk->blok ?? ($kk->kepalaKeluarga?->blok ?? ''));
-
-                            $blok = 'OE';
-                            $nr = '-';
-
-                            // 1. Ekstrak Nomor Rumah (NR) - murni angka
-                            if (!empty($nomorRaw)) {
-                                $cleanNr = preg_replace('/^(?:no\.?|nomor)\s*/i', '', $nomorRaw);
-                                $nr = trim($cleanNr) ?: '-';
-                            } elseif (!empty($house)) {
-                                if (preg_match('/(?:no\.?|nomor)\s*([0-9A-Za-z\-]+)/i', $house, $mNr)) {
-                                    $nr = trim($mNr[1]);
-                                } elseif (preg_match('/[\/\s\-]+([0-9]+[A-Za-z]?)$/i', $house, $mNr)) {
-                                    $nr = trim($mNr[1]);
-                                }
-                            }
-
-                            // 2. Ekstrak Blok
-                            if (!empty($blokRaw)) {
-                                $cleanBlok = preg_replace('/^Blok\s+/i', '', $blokRaw);
-                                $blok = trim($cleanBlok) ?: 'OE';
-                            } elseif (!empty($house)) {
-                                $cleaned = preg_replace('/\s*(?:no\.?|nomor).*$/i', '', $house);
-                                $cleaned = preg_replace('/^Blok\s+/i', '', $cleaned);
-                                $parts = preg_split('/[\s\/\-]+/', trim($cleaned));
-                                $b = !empty($parts[0]) ? trim($parts[0]) : trim($cleaned);
-                                if (!empty($b) && !in_array(strtolower($b), ['no', 'nomor'])) {
-                                    $blok = $b;
-                                }
-                            }
+                            $blok = $kk->parsed_blok;
+                            $nr = $kk->parsed_nomor_rumah;
                             $namaKepala = $kk->kepalaKeluarga?->name ?? ($kk->wargas->first()?->name ?? 'Warga RT');
                             $kkPem = $allPembayaran->where('kartu_keluarga_id', $kk->id);
 
                             // Pilih warna konsisten per baris
                             $rowColor = $colorClasses[($globalNo - 1) % count($colorClasses)];
 
-                            // Kumpulkan status pembayaran per 12 bulan
+                            // Kumpulkan status pembayaran per 12 bulan (Lunas & Cicilan) menggunakan parser kanonik
                             $monthsPaidCount = 0;
-                            $monthDates = [];
+                            $monthsCicilanCount = 0;
+                            $monthCells = [];
 
                             for ($m = 1; $m <= 12; $m++) {
-                                $mShort = strtolower($namaBulanList[$m]);
-                                $mFull = strtolower($namaBulanFull[$m]);
-
-                                $match = $kkPem->first(function($p) use ($m, $mShort, $mFull, $currYear) {
-                                    $pm = strtolower($p->period_month ?? '');
-                                    if (str_contains($pm, $mShort) || str_contains($pm, $mFull)) return true;
-                                    if ($p->payment_date) {
-                                        $d = \Carbon\Carbon::parse($p->payment_date);
-                                        return (int)$d->format('n') === $m && (int)$d->format('Y') === (int)$currYear;
-                                    }
-                                    return false;
+                                $matchedRows = $kkPem->filter(function ($p) use ($m, $currYear) {
+                                    $parsed = \App\Services\IuranAllocationService::parsePeriod((string) $p->period_month, $p->payment_date?->format('Y-m-d'));
+                                    return $parsed['year'] === (int) $currYear && $parsed['month'] === $m;
                                 });
 
-                                if ($match) {
-                                    $monthsPaidCount++;
-                                    $pDate = $match->payment_date ? \Carbon\Carbon::parse($match->payment_date)->translatedFormat('j-M-y') : '1-okt-' . $yy;
-                                    $monthDates[$m] = strtolower($pDate);
+                                if ($matchedRows->isNotEmpty()) {
+                                    $allCicilan = $matchedRows->every(fn($r) => $r->status === 'Cicilan');
+                                    $latest = $matchedRows->sortByDesc('id')->first();
+                                    if ($allCicilan) {
+                                        $monthsCicilanCount++;
+                                        $paidK = round($matchedRows->sum('amount_paid') / 1000);
+                                        $monthCells[$m] = ['status' => 'Cicilan', 'text' => 'cicil ' . $paidK . 'rb'];
+                                    } else {
+                                        $monthsPaidCount++;
+                                        $pDate = $latest->payment_date ? \Carbon\Carbon::parse($latest->payment_date)->translatedFormat('j-M-y') : '1-okt-' . $yy;
+                                        $monthCells[$m] = ['status' => 'Lunas', 'text' => strtolower($pDate)];
+                                    }
                                 } else {
-                                    $monthDates[$m] = null;
+                                    $monthCells[$m] = null;
                                 }
                             }
 
-                            $isZeroPaid = ($monthsPaidCount === 0);
+                            $isZeroPaid = ($monthsPaidCount === 0 && $monthsCicilanCount === 0);
                             $isFullPaid = ($monthsPaidCount === 12);
                         @endphp
                         <tr>
@@ -517,8 +484,11 @@
                             @endif
 
                             @for($m = 1; $m <= 12; $m++)
-                                @if($monthDates[$m])
-                                    <td class="{{ $rowColor }}">{{ $monthDates[$m] }}</td>
+                                @php $cell = $monthCells[$m]; @endphp
+                                @if($cell && $cell['status'] === 'Lunas')
+                                    <td class="{{ $rowColor }}">{{ $cell['text'] }}</td>
+                                @elseif($cell && $cell['status'] === 'Cicilan')
+                                    <td style="background-color: #fef3c7 !important; color: #92400e; font-weight: bold;">{{ $cell['text'] }}</td>
                                 @else
                                     <td></td>
                                 @endif
@@ -529,7 +499,7 @@
                             @elseif($isFullPaid)
                                 <td class="{{ $rowColor }} text-bold">lunas</td>
                             @else
-                                <td>-</td>
+                                <td>{{ $monthsPaidCount }} bln{{ $monthsCicilanCount > 0 ? '+' . $monthsCicilanCount . 'c' : '' }}</td>
                             @endif
                         </tr>
                     @endforeach

@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Str;
+use App\Services\IuranAllocationService;
 use App\Traits\ImageCompressor;
 
 class NotifikasiController extends Controller
@@ -580,96 +581,66 @@ class NotifikasiController extends Controller
     {
         $pembayaran = PembayaranIuran::with(['iuran', 'kartuKeluarga.kepalaKeluarga', 'warga'])->findOrFail($id);
         $user = Auth::user();
-        $customNote = $request->input('catatan');
+        $iuran = $pembayaran->iuran;
+        $kk = $pembayaran->kartuKeluarga;
 
-        $pembayaran->update([
-            'status' => 'Lunas',
-            'verified_by' => $user->id,
-            'verified_at' => now(),
-        ]);
-
-        $kkName = $pembayaran->kartuKeluarga?->kepalaKeluarga?->name ?? 'Warga';
-        $iuranTitle = $pembayaran->iuran?->title ?? 'Iuran RT';
-
-        // 1. Catat ke Riwayat Kas jika belum ada
-        $existingKas = RiwayatKas::where('iuran_payment_id', $pembayaran->id)->first();
-        if (!$existingKas) {
-            RiwayatKas::create([
-                'type' => 'Pemasukan',
-                'category' => 'Iuran Warga',
-                'amount' => $pembayaran->amount_paid,
-                'transaction_date' => $pembayaran->payment_date ?? now()->toDateString(),
-                'description' => "Pembayaran {$iuranTitle} ({$pembayaran->period_month}) - KK {$kkName}",
-                'iuran_payment_id' => $pembayaran->id,
-                'proof_file' => $pembayaran->proof_file,
-                'created_by' => $user->id,
-            ]);
+        if (!$iuran || !$kk) {
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json(['status' => 'error', 'message' => 'Data iuran atau KK tidak ditemukan.'], 422);
+            }
+            return redirect()->back()->with('error', 'Data iuran atau KK tidak ditemukan.');
         }
 
-        // 2. Cari Akun User Warga Terkait
-        $targetUser = null;
-        if ($pembayaran->warga_id) {
-            $targetUser = User::where('warga_id', $pembayaran->warga_id)->first();
-        }
-        if (!$targetUser && $pembayaran->kartu_keluarga_id) {
-            $targetUser = User::whereHas('warga', function ($q) use ($pembayaran) {
-                $q->where('kartu_keluarga_id', $pembayaran->kartu_keluarga_id);
-            })->first();
+        $allocations = [];
+        if ($request->filled('allocations_json')) {
+            $decoded = json_decode((string) $request->input('allocations_json'), true);
+            if (is_array($decoded)) {
+                $allocations = $decoded;
+            }
+        } elseif (is_array($request->input('allocations'))) {
+            $allocations = $request->input('allocations');
         }
 
-        // 3. Buat Balasan Chat Konfirmasi Resmi ke Thread Warga
+        if (empty($allocations)) {
+            $allocations = [[
+                'period' => $pembayaran->period_month ?: date('F Y'),
+                'amount' => (float) $pembayaran->amount_paid,
+            ]];
+        }
+
+        $totalAllocated = array_sum(array_map(fn($a) => round((float) ($a['amount'] ?? 0), 2), $allocations));
+        $expectedTotal = round((float) $request->input('total_received', $pembayaran->amount_paid), 2);
+        if ($totalAllocated <= 0 || abs($totalAllocated - $expectedTotal) > 1) {
+            $errMsg = 'Total alokasi ke bulan-bulan harus sama dengan total dana diterima (Rp ' . number_format($expectedTotal, 0, ',', '.') . ').';
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json(['status' => 'error', 'message' => $errMsg], 422);
+            }
+            return redirect()->back()->with('error', $errMsg);
+        }
+
         try {
-            $chatBody = "Pembayaran {$iuranTitle} ({$pembayaran->period_month}) sebesar Rp " . number_format($pembayaran->amount_paid, 0, ',', '.') . " telah diverifikasi & disetujui LUNAS oleh Bendahara/Pengurus RT. Kuitansi digital resmi telah aktif dan tercatat pada Buku Kas RT.";
-            if ($customNote) {
-                $chatBody .= "\n\nCatatan Pengurus: " . $customNote;
+            $res = IuranAllocationService::applyAllocations($iuran, $kk, $allocations, [
+                'payment_date' => $request->input('payment_date', $pembayaran->payment_date?->format('Y-m-d') ?? date('Y-m-d')),
+                'payment_method' => $pembayaran->payment_method,
+                'proof_file' => $pembayaran->proof_file,
+                'note' => $request->input('catatan'),
+                'verified_by' => $user?->id,
+            ], $pembayaran);
+        } catch (\InvalidArgumentException $e) {
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json(['status' => 'error', 'message' => $e->getMessage()], 422);
             }
-
-            Message::create([
-                'sender_id' => $user->id,
-                'recipient_id' => $targetUser?->id,
-                'recipient_role' => 'Individu',
-                'category' => 'Iuran',
-                'subject' => "Konfirmasi Lunas: {$iuranTitle}",
-                'body' => $chatBody,
-                'message_type' => 'iuran_verification',
-                'pembayaran_iuran_id' => $pembayaran->id,
-                'meta_data' => [
-                    'amount' => $pembayaran->amount_paid,
-                    'period' => $pembayaran->period_month,
-                    'iuran_title' => $iuranTitle,
-                    'status' => 'Lunas',
-                    'receipt_no' => 'KWT-RT02-' . str_pad($pembayaran->id, 5, '0', STR_PAD_LEFT),
-                    'verified_by_name' => $user->name,
-                    'verified_at' => now()->toDateTimeString(),
-                    'note' => $customNote,
-                ],
-                'is_read' => false,
-            ]);
-
-            // Buat Notifikasi Popover ke Warga
-            if ($targetUser) {
-                AppNotification::create([
-                    'user_id' => $targetUser->id,
-                    'title' => 'Pembayaran Iuran Dikonfirmasi Lunas',
-                    'message' => "Setoran {$iuranTitle} ({$pembayaran->period_month}) telah disetujui oleh Pengurus RT.",
-                    'type' => 'iuran',
-                    'icon' => 'fas fa-circle-check',
-                    'action_url' => route('notifikasi.index'),
-                    'is_read' => false,
-                ]);
-            }
-        } catch (\Throwable $e) {
-            // Ignore chat creation error
+            return redirect()->back()->with('error', $e->getMessage());
         }
 
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
                 'status' => 'success',
-                'message' => 'Pembayaran iuran berhasil dikonfirmasi dan dicatat ke kas RT.',
+                'message' => "Pembayaran Rp " . number_format($res['total_amount'], 0, ',', '.') . " berhasil diverifikasi ({$res['summary_label']}).",
             ]);
         }
 
-        return redirect()->back()->with('success', 'Pembayaran iuran berhasil diverifikasi (Lunas), dicatat ke kas, dan notifikasi konfirmasi dikirim ke warga.');
+        return redirect()->back()->with('success', "Pembayaran Rp " . number_format($res['total_amount'], 0, ',', '.') . " berhasil diverifikasi & dialokasikan ({$res['summary_label']}).");
     }
 
     /**

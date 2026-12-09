@@ -115,4 +115,59 @@ class KartuKeluarga extends Model
     {
         return $this->hasMany(PembayaranIuran::class, 'kartu_keluarga_id');
     }
+
+    /**
+     * Ekstrak nama blok murni (misal: "E4", "E6", "E3b")
+     */
+    public function getParsedBlokAttribute(): string
+    {
+        $blokRaw = trim((string) ($this->blok ?? ($this->kepalaKeluarga?->blok ?? '')));
+        if ($blokRaw !== '') {
+            $clean = preg_replace('/^Blok\s+/i', '', $blokRaw);
+            if ($clean !== '' && !in_array(strtolower($clean), ['no', 'no.', 'nomor'], true)) {
+                return $clean;
+            }
+        }
+
+        $house = trim((string) ($this->house_number ?? ''));
+        if ($house !== '') {
+            $cleaned = preg_replace('/\s*(?:no\.?|nomor).*$/i', '', $house);
+            $cleaned = preg_replace('/^Blok\s+/i', '', trim((string) $cleaned));
+            $parts = preg_split('/[\s\/\-]+/', trim((string) $cleaned));
+            $first = trim((string) ($parts[0] ?? ''));
+            if ($first !== '' && !in_array(strtolower($first), ['no', 'no.', 'nomor'], true)) {
+                return $first;
+            }
+        }
+
+        return '-';
+    }
+
+    /**
+     * Ekstrak nomor rumah murni tanpa prefix "No." (misal: "01", atau "-" jika kosong)
+     */
+    public function getParsedNomorRumahAttribute(): string
+    {
+        $nrRaw = trim((string) ($this->nomor_rumah ?? ($this->kepalaKeluarga?->nomor_rumah ?? '')));
+        if ($nrRaw !== '') {
+            $clean = trim((string) preg_replace('/^(?:no\.?|nomor)\s*/i', '', $nrRaw));
+            if ($clean !== '' && !in_array(strtolower($clean), ['no', 'no.', 'nomor'], true)) {
+                return $clean;
+            }
+        }
+
+        $house = trim((string) ($this->house_number ?? ''));
+        if ($house !== '') {
+            if (preg_match('/(?:no\.?|nomor)\s*([0-9A-Za-z\.\/\-]+)/i', $house, $mNr)) {
+                $clean = trim($mNr[1]);
+                if ($clean !== '' && !in_array(strtolower($clean), ['no', 'no.', 'nomor'], true)) {
+                    return $clean;
+                }
+            } elseif (preg_match('/[\/\s\-]+([0-9]+[A-Za-z]?)$/i', $house, $mNr)) {
+                return trim($mNr[1]);
+            }
+        }
+
+        return '-';
+    }
 }

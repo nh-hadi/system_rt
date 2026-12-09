@@ -1032,6 +1032,12 @@
         <div id="table-container"></div>
 
         <!-- FOOTER TANDA TANGAN PENGURUS RT -->
+        @php
+            $ketuaAuto = \App\Models\User::where('role', 'Ketua RT')->value('name')
+                ?: ($rtProfile->ketua_name ?? 'Ketua RT');
+            $bendaharaAuto = \App\Models\User::where('role', 'Bendahara')->value('name')
+                ?: ($rtProfile->bendahara_name ?? 'Bendahara RT');
+        @endphp
         <div class="footer-print">
             <div>
                 Dicetak pada: <strong>{{ now()->translatedFormat('d F Y, H:i') }} WIB</strong><br>
@@ -1042,13 +1048,13 @@
                     Mengetahui,<br>
                     <strong>Ketua RT / Pengurus</strong>
                     <div class="ttd-space"></div>
-                    <strong>( {{ $rtProfile->ketua_name ?? 'Purwanto' }} )</strong>
+                    <strong>( {{ $ketuaAuto }} )</strong>
                 </div>
                 <div class="ttd-box">
                     Bekasi, {{ now()->translatedFormat('d F Y') }}<br>
                     <strong>Bendahara RT</strong>
                     <div class="ttd-space"></div>
-                    <strong>( {{ $rtProfile->bendahara_name ?? 'Kamdono' }} )</strong>
+                    <strong>( {{ $bendaharaAuto }} )</strong>
                 </div>
             </div>
         </div>
@@ -1056,19 +1062,8 @@
 
     @php
         $jsData = $kartuKeluargas->map(function($kk, $idx) {
-            $blok = $kk->blok ?: '';
-            $noRumah = $kk->nomor_rumah ?: '';
-            $house = trim($kk->house_number ?? '');
-
-            if (!$blok || !$noRumah) {
-                if ($house && preg_match('/(?:Blok\s+)?([A-Za-z0-9]+)\s*(?:No\.?|Nomor)?\s*([0-9A-Za-z\.\/\-]+)?/i', $house, $parts)) {
-                    if (!$blok) $blok = $parts[1] ?? 'OE';
-                    if (!$noRumah) $noRumah = isset($parts[2]) ? 'No. ' . ltrim(trim($parts[2]), 'No. no. ') : $house;
-                }
-            }
-
-            // Normalisasi nama blok (buang prefix Blok jika ada untuk tampilan ringkas di tabel)
-            $cleanBlok = preg_replace('/^Blok\s+/i', '', $blok ?: 'OE');
+            $cleanBlok = $kk->parsed_blok;
+            $noRumah = $kk->parsed_nomor_rumah;
 
             // Ekstrak nomor RT
             $rt = '02';

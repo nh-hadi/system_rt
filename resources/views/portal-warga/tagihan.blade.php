@@ -296,9 +296,9 @@
                                                 </span>
                                             </div>
 
-                                            @if($status === 'Belum Lunas' || $status === 'Ditolak')
+                                            @if($status === 'Belum Lunas' || $status === 'Ditolak' || $status === 'Cicilan')
                                                 <button type="button" onclick="openPaymentModal({{ $iuran->id }}, '{{ addslashes($iuran->title) }}', {{ $iuran->amount }}, '{{ date('F Y') }}')" class="px-3.5 py-2 {{ $status === 'Ditolak' ? 'bg-amber-500 hover:bg-amber-600' : 'bg-[#1d54d8] hover:bg-[#13389a]' }} text-white rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-1.5 active:scale-95 shrink-0">
-                                                    <i class="fas {{ $status === 'Ditolak' ? 'fa-redo-alt' : 'fa-qrcode' }}"></i> {{ $status === 'Ditolak' ? 'Upload Ulang' : 'Bayar Sekarang' }}
+                                                    <i class="fas {{ $status === 'Ditolak' ? 'fa-redo-alt' : 'fa-qrcode' }}"></i> {{ $status === 'Ditolak' ? 'Upload Ulang' : ($status === 'Cicilan' ? 'Bayar Sisa / Tambah' : 'Bayar Sekarang') }}
                                                 </button>
                                             @elseif($status === 'Pending')
                                                 <div class="p-2 sm:p-2.5 bg-blue-50 rounded-xl text-center space-y-0.5">
@@ -393,7 +393,7 @@
                                             <span class="font-mono font-bold text-[10.5px] text-slate-900">
                                                 KWT-RT02-{{ str_pad($pem->id, 5, '0', STR_PAD_LEFT) }}
                                             </span>
-                                            <span class="px-2 py-0.5 rounded-md text-[8.5px] font-black uppercase {{ $pem->status === 'Lunas' ? 'bg-emerald-100 text-emerald-800' : ($pem->status === 'Pending' ? 'bg-blue-100 text-blue-800' : 'bg-rose-100 text-rose-800') }}">
+                                            <span class="px-2 py-0.5 rounded-md text-[8.5px] font-black uppercase {{ $pem->status === 'Lunas' ? 'bg-emerald-100 text-emerald-800' : ($pem->status === 'Cicilan' ? 'bg-amber-100 text-amber-800' : ($pem->status === 'Pending' ? 'bg-blue-100 text-blue-800' : 'bg-rose-100 text-rose-800')) }}">
                                                 {{ $pem->status }}
                                             </span>
                                         </div>
@@ -410,7 +410,7 @@
                                         </div>
 
                                         <div class="pt-2 border-t border-slate-200 flex items-center justify-end gap-2">
-                                            @if($pem->status === 'Lunas')
+                                            @if(in_array($pem->status, ['Lunas', 'Cicilan']))
                                                 <button type="button" 
                                                     data-receipt-no="KWT-RT02-{{ str_pad($pem->id, 5, '0', STR_PAD_LEFT) }}"
                                                     data-title="{{ $pem->iuran?->title ?? 'Iuran RT' }}"
@@ -480,13 +480,13 @@
                                                     </span>
                                                 </td>
                                                 <td class="p-3.5">
-                                                    <span class="px-2.5 py-1 rounded-full text-[9.5px] font-black uppercase {{ $pem->status === 'Lunas' ? 'bg-emerald-100 text-emerald-800' : ($pem->status === 'Pending' ? 'bg-blue-100 text-blue-800' : 'bg-rose-100 text-rose-800') }}">
+                                                    <span class="px-2.5 py-1 rounded-full text-[9.5px] font-black uppercase {{ $pem->status === 'Lunas' ? 'bg-emerald-100 text-emerald-800' : ($pem->status === 'Cicilan' ? 'bg-amber-100 text-amber-800' : ($pem->status === 'Pending' ? 'bg-blue-100 text-blue-800' : 'bg-rose-100 text-rose-800')) }}">
                                                         {{ $pem->status }}
                                                     </span>
                                                 </td>
                                                 <td class="p-3.5 text-center">
                                                     <div class="flex items-center justify-center gap-1.5">
-                                                        @if($pem->status === 'Lunas')
+                                                        @if(in_array($pem->status, ['Lunas', 'Cicilan']))
                                                             <button type="button" 
                                                                 data-receipt-no="KWT-RT02-{{ str_pad($pem->id, 5, '0', STR_PAD_LEFT) }}"
                                                                 data-title="{{ $pem->iuran?->title ?? 'Iuran RT' }}"
@@ -557,7 +557,6 @@
                 @csrf
                 
                 <input type="hidden" name="iuran_id" id="modal-iuran-id" value="">
-                <input type="hidden" name="amount_paid" id="modal-amount" value="">
                 <input type="hidden" name="period_month" id="modal-period" value="{{ date('F Y') }}">
                 <input type="hidden" name="payment_date" id="modal-payment-date" value="{{ date('Y-m-d') }}">
 
@@ -576,9 +575,23 @@
                     </div>
 
                     <div class="text-right shrink-0">
-                        <span class="text-[10px] font-medium text-slate-400 block">Total Bayar</span>
+                        <span class="text-[10px] font-medium text-slate-400 block">Total Ditransfer</span>
                         <span class="text-base sm:text-lg font-black text-[#13389a] font-mono" id="modal-display-amount">Rp 0</span>
                     </div>
+                </div>
+
+                <!-- Nominal Pembayaran Fleksibel (Bisa Cicilan / Multi-Bulan) -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
+                        <span>Nominal Yang Ditransfer (Rp) <span class="text-rose-500">*</span></span>
+                        <span class="text-[10px] text-slate-400 font-semibold" id="modal-tarif-hint">Tarif normal: Rp 0/bln</span>
+                    </label>
+                    <input type="number" name="amount_paid" id="modal-amount" min="1000" step="1000" required
+                        oninput="document.getElementById('modal-display-amount').innerText = 'Rp ' + Number(this.value || 0).toLocaleString('id-ID')"
+                        class="w-full px-3.5 py-2.5 bg-emerald-50/70 border border-emerald-300 rounded-xl text-sm font-black font-mono text-emerald-800 focus:bg-white focus:border-[#1d54d8] outline-none">
+                    <p class="text-[10.5px] text-slate-500 mt-1">
+                        Boleh bayar sebagian (cicilan), 1 bulan penuh, atau beberapa bulan tunggakan sekaligus. Pengurus akan memetakan alokasi bulannya saat verifikasi.
+                    </p>
                 </div>
 
                 @php
@@ -886,10 +899,12 @@
             // Tampilkan info program iuran langsung tanpa dropdown
             document.getElementById('modal-display-title').innerText = title || 'Iuran Lingkungan RT';
             document.getElementById('modal-display-amount').innerText = 'Rp ' + Number(amount || 0).toLocaleString('id-ID');
+            const tarifHint = document.getElementById('modal-tarif-hint');
+            if (tarifHint) tarifHint.innerText = 'Tarif normal: Rp ' + Number(amount || 0).toLocaleString('id-ID') + '/bln';
             document.getElementById('modal-display-period').innerText = period;
             document.getElementById('modal-display-date').innerText = "{{ date('d F Y') }}";
 
-            // Set hidden inputs
+            // Set inputs
             document.getElementById('modal-iuran-id').value = iuranId || 1;
             document.getElementById('modal-amount').value = amount || 0;
             document.getElementById('modal-period').value = period;
@@ -965,7 +980,7 @@
                                                     <p class="text-[10.5px] text-blue-100/90 truncate">${data.rt_label || 'RT 02 / RW 09'} &bull; Cluster Orchid E</p>
                                                 </div>
                                             </div>
-                                            <span class="px-2.5 py-0.5 bg-emerald-400/25 text-emerald-100 border border-emerald-300/40 text-[10px] font-bold rounded-full uppercase shrink-0">LUNAS</span>
+                                            <span class="px-2.5 py-0.5 ${data.payment_status === 'Cicilan' ? 'bg-amber-400/30 text-amber-100 border-amber-300/50' : 'bg-emerald-400/25 text-emerald-100 border-emerald-300/40'} border text-[10px] font-bold rounded-full uppercase shrink-0">${data.payment_status === 'Cicilan' ? 'CICILAN' : 'LUNAS'}</span>
                                         </div>
                                         <div class="mt-2.5 px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 flex items-center justify-between text-[10.5px]">
                                             <span class="text-blue-100/80">No. Kuitansi</span>

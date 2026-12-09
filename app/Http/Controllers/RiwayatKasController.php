@@ -212,9 +212,9 @@ class RiwayatKasController extends Controller
         $month = (int) $request->query('month', date('n'));
         $year = (int) $request->query('year', date('Y'));
 
-        // HANYA MENGAMBIL PEMBAYARAN IURAN DARI PROGRAM TERDAFTAR
+        // HANYA MENGAMBIL PEMBAYARAN IURAN TERVERIFIKASI (Lunas & Cicilan) DARI PROGRAM TERDAFTAR
         $pembayaranQuery = PembayaranIuran::with(['kartuKeluarga.kepalaKeluarga', 'kartuKeluarga.wargas', 'iuran'])
-            ->where('status', 'Lunas')
+            ->whereIn('status', ['Lunas', 'Cicilan'])
             ->whereNotNull('iuran_id');
 
         if ($mode === 'yearly') {
@@ -382,11 +382,58 @@ class RiwayatKasController extends Controller
     }
 
     /**
-     * Perbarui catatan transaksi kas
+     * Perbarui catatan transaksi kas (melindungi integritas transaksi dari Iuran Warga)
      */
     public function update(Request $request, $id)
     {
         $kas = RiwayatKas::findOrFail($id);
+        $isIuranLinked = !empty($kas->iuran_payment_id) || strtolower(trim((string) $kas->category)) === 'iuran warga';
+
+        if ($isIuranLinked) {
+            $request->validate([
+                'transaction_date' => 'required|date',
+                'description' => 'nullable|string',
+                'proof_file' => 'nullable|image|max:2048',
+            ]);
+
+            if ($request->hasFile('proof_file')) {
+                $kas->proof_file = $request->file('proof_file')->store('kas-proofs', 'public');
+            }
+
+            $oldDate = $kas->transaction_date?->format('Y-m-d');
+            $newDate = $request->transaction_date;
+
+            DB::transaction(function () use ($kas, $request, $oldDate, $newDate) {
+                // Pastikan Pemasukan Iuran Warga tetap tercatat sebagai Pemasukan dan nominal tidak diubah sepihak
+                $kas->update([
+                    'type' => 'Pemasukan',
+                    'category' => 'Iuran Warga',
+                    'transaction_date' => $newDate,
+                    'description' => $request->description ?? $kas->description,
+                    'proof_file' => $kas->proof_file,
+                ]);
+
+                // Sinkronkan tanggal bayar ke pembayaran_iurans terkait jika tanggal berubah
+                if ($kas->iuran_payment_id && $oldDate !== $newDate) {
+                    $pembayaran = PembayaranIuran::find($kas->iuran_payment_id);
+                    if ($pembayaran) {
+                        $siblings = PembayaranIuran::where('iuran_id', $pembayaran->iuran_id)
+                            ->where('kartu_keluarga_id', $pembayaran->kartu_keluarga_id)
+                            ->where('payment_date', $pembayaran->payment_date)
+                            ->where('payment_method', $pembayaran->payment_method)
+                            ->whereIn('status', ['Lunas', 'Cicilan'])
+                            ->get()
+                            ->filter(fn($row) => $row->id === $pembayaran->id || abs(($row->created_at?->timestamp ?? 0) - ($pembayaran->created_at?->timestamp ?? 0)) <= 10);
+
+                        foreach ($siblings as $item) {
+                            $item->update(['payment_date' => $newDate]);
+                        }
+                    }
+                }
+            });
+
+            return redirect()->route('riwayat-kas.index')->with('success', 'Tanggal/keterangan transaksi Iuran Warga berhasil diperbarui dan tetap terkunci sebagai Pemasukan.');
+        }
 
         $request->validate([
             'type' => 'required|in:Pemasukan,Pengeluaran',
@@ -407,32 +454,27 @@ class RiwayatKasController extends Controller
             'amount' => $request->amount,
             'transaction_date' => $request->transaction_date,
             'description' => $request->description,
+            'proof_file' => $kas->proof_file,
         ]);
 
         return redirect()->route('riwayat-kas.index')->with('success', 'Transaksi kas berhasil diperbarui.');
     }
 
     /**
-     * Hapus transaksi kas dengan penanganan integritas iuran
+     * Hapus transaksi kas manual (transaksi dari Iuran Warga dikunci & tidak boleh dihapus demi audit kas)
      */
     public function destroy($id)
     {
         $kas = RiwayatKas::findOrFail($id);
+        $isIuranLinked = !empty($kas->iuran_payment_id) || strtolower(trim((string) $kas->category)) === 'iuran warga';
 
-        DB::transaction(function () use ($kas) {
-            // Jika transaksi kas terhubung ke pembayaran iuran, update status iuran jika perlu
-            if ($kas->iuran_payment_id) {
-                $pembayaran = PembayaranIuran::find($kas->iuran_payment_id);
-                if ($pembayaran) {
-                    $pembayaran->update([
-                        'status' => 'Pending',
-                        'note' => ($pembayaran->note ? $pembayaran->note . ' | ' : '') . 'Catatan kas dihapus/dibatalkan oleh pengurus pada ' . now()->format('d/m/Y H:i')
-                    ]);
-                }
-            }
-            $kas->delete();
-        });
+        if ($isIuranLinked) {
+            return redirect()->route('riwayat-kas.index')
+                ->with('error', 'Transaksi pemasukan dari Iuran Warga tidak boleh dihapus demi keutuhan audit keuangan & kuitansi warga.');
+        }
 
-        return redirect()->route('riwayat-kas.index')->with('success', 'Catatan transaksi kas berhasil dihapus dan status iuran terkait telah disesuaikan.');
+        $kas->delete();
+
+        return redirect()->route('riwayat-kas.index')->with('success', 'Catatan transaksi kas manual berhasil dihapus.');
     }
 }

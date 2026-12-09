@@ -328,18 +328,8 @@
                             $namaWarga = $kk?->kepalaKeluarga?->name ?? ($kk?->wargas->first()?->name ?? 'Warga RT');
                             $method = $item->payment_method ? (strtoupper($item->payment_method) === 'TRANSFER' ? 'TF' : strtoupper($item->payment_method)) : 'TF';
                             
-                            $house = $kk?->house_number ?? '';
-                            $blok = 'OE';
-                            $nr = '-';
-                            if ($house) {
-                                $parts = preg_split('/[\s\/\-]+/', $house);
-                                if (count($parts) >= 2) {
-                                    $blok = $parts[0];
-                                    $nr = $parts[1];
-                                } else {
-                                    $nr = $house;
-                                }
-                            }
+                            $blok = $kk?->parsed_blok ?? '-';
+                            $nr = $kk?->parsed_nomor_rumah ?? '-';
                             
                             $keterangan = $item->period_month ?? ($item->iuran?->title ?? 'Iuran IPL');
                         @endphp

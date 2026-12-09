@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Str;
+use App\Services\IuranAllocationService;
 use App\Traits\ImageCompressor;
 
 class PortalWargaController extends Controller
@@ -212,10 +213,10 @@ class PortalWargaController extends Controller
                 ];
             }
 
-            // Total nominal lunas tahun ini
+            // Total nominal terbayar (Lunas + Cicilan) tahun ini
             $currentYear = date('Y');
             foreach ($allPayments as $p) {
-                if ($p->status === 'Lunas' && (!empty($p->payment_date) && date('Y', strtotime($p->payment_date)) == $currentYear)) {
+                if (in_array($p->status, ['Lunas', 'Cicilan'], true) && (!empty($p->payment_date) && date('Y', strtotime($p->payment_date)) == $currentYear)) {
                     $totalNominalLunasTahunIni += $p->amount_paid;
                 }
             }
@@ -878,6 +879,70 @@ class PortalWargaController extends Controller
             }
         }
 
+        // Dukung kuitansi gabungan multi-bulan (?ids=1,2,3) untuk KK yang sama
+        $groupedItems = collect([$pembayaran]);
+        $idsParam = trim((string) $request->query('ids', ''));
+        if ($idsParam !== '') {
+            $parsedIds = array_values(array_unique(array_filter(array_map('intval', explode(',', $idsParam)))));
+            if (count($parsedIds) > 1) {
+                $fetched = PembayaranIuran::with(['iuran', 'kartuKeluarga.kepalaKeluarga', 'warga', 'verifier'])
+                    ->whereIn('id', $parsedIds)
+                    ->where('kartu_keluarga_id', $pembayaran->kartu_keluarga_id)
+                    ->whereIn('status', ['Lunas', 'Cicilan'])
+                    ->get();
+                if ($fetched->isNotEmpty()) {
+                    $groupedItems = $fetched;
+                }
+            }
+        }
+
+        // Urutkan item secara kronologis (tahun & bulan)
+        $groupedItems = $groupedItems->sortBy(function ($item) {
+            $parsed = IuranAllocationService::parsePeriod((string) $item->period_month, $item->payment_date?->format('Y-m-d'));
+            return sprintf('%04d-%02d-%06d', $parsed['year'] ?? 9999, $parsed['month'] ?? 99, $item->id);
+        })->values();
+
+        $totalAmount = (float) $groupedItems->sum('amount_paid');
+        $breakdown = $groupedItems->map(function ($item) {
+            $parsed = IuranAllocationService::parsePeriod((string) $item->period_month, $item->payment_date?->format('Y-m-d'));
+            return [
+                'id' => $item->id,
+                'period' => $parsed['canonical'],
+                'month' => $parsed['month'],
+                'year' => $parsed['year'],
+                'amount' => (float) $item->amount_paid,
+                'amount_formatted' => 'Rp ' . number_format($item->amount_paid, 0, ',', '.'),
+                'status' => $item->status,
+                'payment_date' => $item->payment_date ? \Carbon\Carbon::parse($item->payment_date)->translatedFormat('d M Y') : '-',
+            ];
+        })->values();
+
+        // Bentuk label periode yang informatif (deteksi rentang berurutan seperti "Januari 2026 s/d Mei 2026 (5 Bulan)")
+        $periodSummary = $pembayaran->period_month;
+        if ($breakdown->count() > 1) {
+            $allHaveMonthYear = $breakdown->every(fn($b) => !empty($b['month']) && !empty($b['year']));
+            $isContiguous = false;
+            if ($allHaveMonthYear) {
+                $indices = $breakdown->map(fn($b) => ($b['year'] * 12) + $b['month'])->values();
+                $isContiguous = ($indices->unique()->count() === $indices->count())
+                    && (($indices->max() - $indices->min() + 1) === $indices->count());
+            }
+            $periodSummary = $isContiguous
+                ? ($breakdown->first()['period'] . ' s/d ' . $breakdown->last()['period'] . ' (' . $breakdown->count() . ' Bulan)')
+                : ($breakdown->pluck('period')->implode(', ') . ' (' . $breakdown->count() . ' Bulan)');
+        } elseif ($breakdown->count() === 1) {
+            $periodSummary = $breakdown->first()['period'];
+        }
+
+        $statuses = $groupedItems->pluck('status')->unique()->values();
+        if ($statuses->count() === 1) {
+            $combinedStatus = $statuses->first();
+        } elseif ($statuses->contains('Cicilan') && $statuses->contains('Lunas')) {
+            $combinedStatus = 'Lunas & Cicilan';
+        } else {
+            $combinedStatus = $pembayaran->status;
+        }
+
         $rtProfile = \Illuminate\Support\Facades\Schema::hasTable('app_settings')
             ? \Illuminate\Support\Facades\DB::table('app_settings')->first()
             : null;
@@ -890,26 +955,37 @@ class PortalWargaController extends Controller
             $dateCode = ($pembayaran->payment_date ? \Carbon\Carbon::parse($pembayaran->payment_date) : ($pembayaran->updated_at ?? now()))->format('Ymd');
             $seqNo = str_pad($pembayaran->id, 4, '0', STR_PAD_LEFT);
             $verifierUser = $pembayaran->verifier ?? \App\Models\User::where('role', 'Bendahara')->first();
+            $idsQuery = $groupedItems->count() > 1 ? ('?ids=' . $groupedItems->pluck('id')->implode(',') . '&print=1') : '?print=1';
 
             return response()->json([
                 'status' => 'success',
                 'receipt_no' => "KWT/RT{$rtCode}/{$dateCode}/{$seqNo}",
                 'rt_label' => "RT {$rtCode} / RW 09",
                 'title' => $pembayaran->iuran?->title ?? 'Iuran RT',
-                'period_month' => $pembayaran->period_month,
+                'period_month' => $periodSummary,
                 'payer_name' => $payerName,
                 'house_number' => $houseNum,
                 'payment_date' => $pembayaran->payment_date ? \Carbon\Carbon::parse($pembayaran->payment_date)->translatedFormat('d F Y') : now()->translatedFormat('d F Y'),
                 'payment_method' => $pembayaran->payment_method,
-                'amount' => $pembayaran->amount_paid,
-                'amount_formatted' => 'Rp ' . number_format($pembayaran->amount_paid, 0, ',', '.'),
+                'amount' => $totalAmount,
+                'amount_formatted' => 'Rp ' . number_format($totalAmount, 0, ',', '.'),
                 'verified_by' => $verifierUser?->name ?? ($rtProfile->ketua_name ?? 'Bendahara RT'),
                 'verified_role' => $verifierUser?->role ?? 'Bendahara RT',
-                'payment_status' => $pembayaran->status,
+                'payment_status' => $combinedStatus,
+                'breakdown' => $breakdown,
+                'print_url' => url("/portal-warga/kuitansi/{$pembayaran->id}") . $idsQuery,
                 'proof_url' => $pembayaran->proof_file ? asset('storage/' . $pembayaran->proof_file) : null,
             ]);
         }
 
-        return view('portal-warga.kuitansi', compact('pembayaran', 'rtProfile'));
+        return view('portal-warga.kuitansi', compact(
+            'pembayaran',
+            'rtProfile',
+            'groupedItems',
+            'totalAmount',
+            'periodSummary',
+            'combinedStatus',
+            'breakdown'
+        ));
     }
 }

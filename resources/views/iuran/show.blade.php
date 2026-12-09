@@ -270,9 +270,9 @@
                             $curMonthFilter = (string) ($selectedMonth ?? 'all');
                             $visibleMonths = $curMonthFilter !== 'all' ? [(int) $curMonthFilter] : range(1, 12);
 
-                            // Ambil seluruh data pembayaran iuran status Lunas untuk program & tahun terpilih
+                            // Ambil seluruh data pembayaran iuran status Lunas & Cicilan untuk program & tahun terpilih
                             $allPembayaranMatrix = \App\Models\PembayaranIuran::where('iuran_id', $iuran->id)
-                                ->where('status', 'Lunas')
+                                ->whereIn('status', ['Lunas', 'Cicilan'])
                                 ->where(function($q) use ($currYear) {
                                     $q->whereYear('payment_date', $currYear)
                                       ->orWhere('period_month', 'like', "%$currYear%");
@@ -342,38 +342,8 @@
                                 <tbody class="font-medium text-slate-700">
                                     @forelse($kartuKeluargas as $kk)
                                         @php
-                                            $house = trim($kk->house_number ?? '');
-                                            $nomorRaw = trim($kk->nomor_rumah ?? ($kk->kepalaKeluarga?->nomor_rumah ?? ''));
-                                            $blokRaw = trim($kk->blok ?? ($kk->kepalaKeluarga?->blok ?? ''));
-
-                                            $blok = '-';
-                                            $nr = '-';
-
-                                            // 1. Ekstrak Nomor Rumah (N.R) - murni angka
-                                            if (!empty($nomorRaw)) {
-                                                $cleanNr = preg_replace('/^(?:no\.?|nomor)\s*/i', '', $nomorRaw);
-                                                $nr = trim($cleanNr) ?: '-';
-                                            } elseif (!empty($house)) {
-                                                if (preg_match('/(?:no\.?|nomor)\s*([0-9A-Za-z\-]+)/i', $house, $mNr)) {
-                                                    $nr = trim($mNr[1]);
-                                                } elseif (preg_match('/[\/\s\-]+([0-9]+[A-Za-z]?)$/i', $house, $mNr)) {
-                                                    $nr = trim($mNr[1]);
-                                                }
-                                            }
-
-                                            // 2. Ekstrak Blok
-                                            if (!empty($blokRaw)) {
-                                                $cleanBlok = preg_replace('/^Blok\s+/i', '', $blokRaw);
-                                                $blok = trim($cleanBlok) ?: '-';
-                                            } elseif (!empty($house)) {
-                                                $cleaned = preg_replace('/\s*(?:no\.?|nomor).*$/i', '', $house);
-                                                $cleaned = preg_replace('/^Blok\s+/i', '', $cleaned);
-                                                $parts = preg_split('/[\s\/\-]+/', trim($cleaned));
-                                                $blok = !empty($parts[0]) ? trim($parts[0]) : trim($cleaned);
-                                                if (empty($blok) || in_array(strtolower($blok), ['no', 'nomor'])) {
-                                                    $blok = '-';
-                                                }
-                                            }
+                                            $blok = $kk->parsed_blok;
+                                            $nr = $kk->parsed_nomor_rumah;
                                             $namaKepala = $kk->kepalaKeluarga?->name ?? ($kk->wargas->first()?->name ?? 'Warga');
 
                                             // Pembayaran KK ini di tahun berjalan
@@ -386,36 +356,48 @@
                                             $rowColor = $colorClasses[($matrixNo - 1) % count($colorClasses)];
 
                                             $monthsPaidCount = 0;
-                                            $monthDates = [];
+                                            $monthsCicilanCount = 0;
+                                            $monthCells = [];
                                             foreach ($visibleMonths as $m) {
-                                                $mShort = strtolower($namaBulanList[$m]);
-                                                $mFull = strtolower($namaBulanFull[$m]);
-                                                $mEn = $namaBulanEn[$m];
-
-                                                $match = $kkPem->first(function($p) use ($m, $mShort, $mFull, $mEn, $currYear) {
-                                                    $pm = strtolower($p->period_month ?? '');
-                                                    if (str_contains($pm, $mShort) || str_contains($pm, $mFull) || str_contains($pm, $mEn)) return true;
-                                                    if (empty(trim($pm)) && $p->payment_date) {
-                                                        $d = \Carbon\Carbon::parse($p->payment_date);
-                                                        return (int)$d->format('n') === $m && (int)$d->format('Y') === (int)$currYear;
-                                                    }
-                                                    return false;
-                                                });
-
-                                                if ($match) {
+                                                $mInfo = $kkMonthSummary[$kk->id][$m] ?? [
+                                                    'paid' => 0.0,
+                                                    'remaining' => (float) $iuran->amount,
+                                                    'status' => 'Tunggak',
+                                                    'latest_payment_date' => null,
+                                                    'latest_payment_id' => null,
+                                                ];
+                                                $mStatus = $mInfo['status'] ?? 'Tunggak';
+                                                if ($mStatus === 'Lunas') {
                                                     $monthsPaidCount++;
-                                                    $pDate = $match->payment_date ? \Carbon\Carbon::parse($match->payment_date)->translatedFormat('j-M-y') : '1-okt-' . $yy;
-                                                    $monthDates[$m] = strtolower($pDate);
+                                                    $pDate = !empty($mInfo['latest_payment_date'])
+                                                        ? \Carbon\Carbon::parse($mInfo['latest_payment_date'])->translatedFormat('j-M-y')
+                                                        : 'lunas';
+                                                    $monthCells[$m] = [
+                                                        'status' => 'Lunas',
+                                                        'label' => strtolower($pDate),
+                                                        'paid' => $mInfo['paid'],
+                                                        'remaining' => 0,
+                                                    ];
+                                                } elseif ($mStatus === 'Cicilan') {
+                                                    $monthsCicilanCount++;
+                                                    $paidK = round($mInfo['paid'] / 1000);
+                                                    $monthCells[$m] = [
+                                                        'status' => 'Cicilan',
+                                                        'label' => 'Rp ' . number_format($paidK, 0, ',', '.') . 'rb',
+                                                        'paid' => $mInfo['paid'],
+                                                        'remaining' => $mInfo['remaining'],
+                                                    ];
                                                 } else {
-                                                    $monthDates[$m] = null;
+                                                    $monthCells[$m] = ['status' => 'Tunggak', 'label' => null, 'paid' => 0, 'remaining' => (float) $iuran->amount];
                                                 }
                                             }
 
-                                            $isZeroPaid = ($monthsPaidCount === 0);
-                                            $isFullPaid = ($curMonthFilter !== 'all') ? ($monthsPaidCount >= 1) : ($monthsPaidCount === 12);
+                                            $isZeroPaid = ($monthsPaidCount === 0 && $monthsCicilanCount === 0);
+                                            $isFullPaid = ($curMonthFilter !== 'all')
+                                                ? ($monthsPaidCount >= 1)
+                                                : ($monthsPaidCount === 12);
 
                                             $filterData = match($currentProgStatus) {
-                                                'Lunas' => 'lunas',
                                                 'Pending' => 'pending',
                                                 default => ($isZeroPaid ? 'belum' : 'lunas'),
                                             };
@@ -444,10 +426,17 @@
                                             </td>
 
                                             @foreach($visibleMonths as $m)
-                                                @if(!empty($monthDates[$m]))
+                                                @php $cell = $monthCells[$m] ?? ['status' => 'Tunggak', 'label' => null]; @endphp
+                                                @if($cell['status'] === 'Lunas')
                                                     <td class="p-0.5">
                                                         <span class="inline-flex items-center gap-0.5 px-1 py-0.5 rounded font-extrabold text-[9.5px] bg-emerald-50 text-emerald-700 border border-emerald-200/80 shadow-2xs whitespace-nowrap">
-                                                            <i class="fas fa-check text-[7px] text-emerald-500"></i>{{ $monthDates[$m] }}
+                                                            <i class="fas fa-check text-[7px] text-emerald-500"></i>{{ $cell['label'] }}
+                                                        </span>
+                                                    </td>
+                                                @elseif($cell['status'] === 'Cicilan')
+                                                    <td class="p-0.5">
+                                                        <span class="inline-flex items-center gap-0.5 px-1 py-0.5 rounded font-extrabold text-[9px] bg-amber-50 text-amber-800 border border-amber-300 shadow-2xs whitespace-nowrap" title="Terbayar Rp {{ number_format($cell['paid'], 0, ',', '.') }} • Sisa Rp {{ number_format($cell['remaining'], 0, ',', '.') }}">
+                                                            <i class="fas fa-clock text-[7px] text-amber-500"></i>{{ $cell['label'] }}
                                                         </span>
                                                     </td>
                                                 @else
@@ -467,16 +456,22 @@
                                                         <span class="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0"></span> Belum Bayar
                                                     </span>
                                                 @elseif($curMonthFilter !== 'all')
-                                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
-                                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span> Lunas
-                                                    </span>
+                                                    @if($monthsPaidCount >= 1)
+                                                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span> Lunas
+                                                        </span>
+                                                    @else
+                                                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
+                                                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span> Cicilan
+                                                        </span>
+                                                    @endif
                                                 @elseif($isFullPaid)
                                                     <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
                                                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span> Lunas 12 Bln
                                                     </span>
                                                 @else
                                                     <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
-                                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span> {{ $monthsPaidCount }} Bln
+                                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span> {{ $monthsPaidCount }} Bln{{ $monthsCicilanCount > 0 ? ' +' . $monthsCicilanCount . 'c' : '' }}
                                                     </span>
                                                 @endif
                                             </td>
@@ -495,19 +490,13 @@
                                                                 <i class="fas fa-receipt text-[8px]"></i> Struk
                                                             </button>
                                                         @endif
-                                                        <form action="{{ route('iuran.verify-payment', $currentProgPem->id) }}" method="POST" class="inline m-0">
-                                                            @csrf
-                                                            <button type="submit" class="px-2 py-0.5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white rounded text-[9.5px] font-bold inline-flex items-center gap-0.5 shadow-2xs transition-all cursor-pointer whitespace-nowrap">
-                                                                <i class="fas fa-check text-[8px]"></i> Verifikasi
-                                                            </button>
-                                                        </form>
+                                                        <button type="button" onclick="openVerifikasiAlokasiModal({{ $currentProgPem->id }})" class="px-2 py-0.5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white rounded text-[9.5px] font-bold inline-flex items-center gap-0.5 shadow-2xs transition-all cursor-pointer whitespace-nowrap" title="Konfirmasi & Petakan Bulan Pembayaran">
+                                                            <i class="fas fa-check text-[8px]"></i> Verifikasi
+                                                        </button>
                                                     @else
                                                         {{-- Tombol Kuitansi jika sudah ada setoran tercatat --}}
-                                                        @if($currentProgStatus === 'Lunas' || $monthsPaidCount > 0)
-                                                            @php
-                                                                $latestPem = $kkPem->sortByDesc('payment_date')->first() ?? $currentProgPem;
-                                                            @endphp
-                                                            <button type="button" onclick="cetakKuitansi('{{ addslashes($namaKepala) }}', 'Rp {{ number_format($latestPem->amount_paid ?? $iuran->amount, 0, ',', '.') }}', '{{ $latestPem->payment_date ? \Carbon\Carbon::parse($latestPem->payment_date)->translatedFormat('d F Y') : date('d F Y') }}', '{{ addslashes($iuran->title) }}', '{{ addslashes($blok . ' ' . $nr) }}', '{{ addslashes($latestPem->payment_method ?? 'Cash') }}', '{{ $latestPem->id ?? 1 }}')" class="px-1.5 py-0.5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white rounded text-[9.5px] font-bold inline-flex items-center gap-0.5 shadow-2xs transition-all cursor-pointer whitespace-nowrap" title="Cetak Kuitansi Terakhir">
+                                                        @if($currentProgStatus === 'Lunas' || $currentProgStatus === 'Cicilan' || $monthsPaidCount > 0 || $monthsCicilanCount > 0 || $kkPem->isNotEmpty())
+                                                            <button type="button" onclick="bukaModalPilihKuitansi({{ $kk->id }}, '{{ addslashes($namaKepala) }}', '{{ addslashes($blok . ' ' . $nr) }}')" class="px-1.5 py-0.5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white rounded text-[9.5px] font-bold inline-flex items-center gap-0.5 shadow-2xs transition-all cursor-pointer whitespace-nowrap" title="Pilih & Cetak Kuitansi Pembayaran">
                                                                 <i class="fas fa-print text-[8px]"></i> Kuitansi
                                                             </button>
                                                         @endif
@@ -544,6 +533,7 @@
         <input type="hidden" name="amount_paid" id="pay-amount" value="{{ $iuran->amount }}">
         <input type="hidden" name="period_month" id="pay-period" value="{{ date('F Y') }}">
         <div id="pay-periods-container"></div>
+        <input type="hidden" name="allocations_json" id="pay-allocations-json">
         <input type="hidden" name="payment_date" id="pay-date" value="{{ date('Y-m-d') }}">
         <input type="hidden" name="payment_method" id="pay-method" value="Cash">
     </form>
@@ -655,13 +645,20 @@
 
         const allPaymentsData = [
             @foreach($allPembayaranMatrix as $p)
+                @php
+                    $parsedP = \App\Services\IuranAllocationService::parsePeriod((string) $p->period_month, $p->payment_date?->format('Y-m-d'));
+                @endphp
                 {
                     id: {{ $p->id }},
                     kk_id: {{ $p->kartu_keluarga_id }},
                     nama_iuran: @json($p->iuran?->title ?? 'Iuran Kas'),
-                    periode: @json($p->period_month ?? '-'),
+                    periode: @json($parsedP['canonical'] ?: ($p->period_month ?? '-')),
+                    month_num: {{ (int) ($parsedP['month'] ?? 0) }},
+                    year_num: {{ (int) ($parsedP['year'] ?? $currYear) }},
                     amount: {{ (float)($p->amount_paid ?? 0) }},
                     date: @json($p->payment_date ? \Carbon\Carbon::parse($p->payment_date)->translatedFormat('d M Y') : '-'),
+                    date_raw: @json($p->payment_date ? $p->payment_date->format('Y-m-d') : ''),
+                    created_ts: {{ (int) ($p->created_at?->timestamp ?? 0) }},
                     method: @json($p->payment_method ?? 'Cash'),
                     status: @json($p->status ?? 'Lunas')
                 },
@@ -669,63 +666,56 @@
         ];
 
         const monthNamesIndo = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-        const currentSystemYear = {{ date('Y') }};
+        const currentSystemYear = {{ (int) ($selectedYear ?? date('Y')) }};
         const defaultTarif = {{ (float)$iuran->amount }};
+        const kkMonthSummaryMap = @json($kkMonthSummary);
 
-        // Helper untuk cek bulan apa saja yang sudah dibayar oleh suatu KK
-        function getPaidMonthsForKk(kkId) {
-            const userPayments = allPaymentsData.filter(p => p.kk_id === kkId && (p.status || '').toLowerCase() === 'lunas');
-            const paidSet = new Set();
-            userPayments.forEach(p => {
-                const per = (p.periode || '').toLowerCase();
-                monthNamesIndo.forEach((m, idx) => {
-                    const mLower = m.toLowerCase();
-                    const mShort = mLower.substring(0, 3);
-                    if (per.includes(mLower) || per.includes(mShort)) {
-                        paidSet.add(idx + 1);
-                    }
-                });
-                if (p.date) {
-                    // Cek juga berdasarkan tanggal bayar
-                    const match = p.date.match(/(\d{1,2})\s+([a-zA-Z]+)\s+(\d{4})/);
-                    if (match) {
-                        const mStr = match[2].toLowerCase();
-                        monthNamesIndo.forEach((m, idx) => {
-                            if (m.toLowerCase().startsWith(mStr.substring(0, 3))) {
-                                paidSet.add(idx + 1);
-                            }
-                        });
-                    }
-                }
-            });
-            return paidSet;
-        }
-
-        // Render HTML checklist 12 bulan
+        // Render HTML checklist 12 bulan beserta input nominal alokasi per bulan (luas di desktop, pas di mobile)
         function buildMonthChecklistHtml(kkId, prefix) {
-            const paidMonths = getPaidMonthsForKk(kkId);
-            let html = '<div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 sm:gap-2 max-h-48 overflow-y-auto p-1.5 sm:p-2 bg-slate-50 rounded-xl border border-slate-200">';
-            
+            const summaryByMonth = kkMonthSummaryMap[kkId] || {};
+            let html = '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-1.5 sm:gap-2 max-h-60 md:max-h-none overflow-y-auto p-1.5 sm:p-2.5 bg-slate-50 rounded-xl border border-slate-200">';
+
             for (let m = 1; m <= 12; m++) {
                 const mName = monthNamesIndo[m - 1];
                 const labelPeriod = `${mName} ${currentSystemYear}`;
-                const isPaid = paidMonths.has(m);
+                const info = summaryByMonth[m] || { status: 'Tunggak', paid: 0, remaining: defaultTarif };
+                const status = info.status || 'Tunggak';
+                const paid = Number(info.paid || 0);
+                const remaining = Number(info.remaining ?? defaultTarif);
 
-                if (isPaid) {
+                if (status === 'Lunas') {
                     html += `
-                        <label class="flex items-center gap-1 p-1.5 sm:p-2 rounded-lg bg-emerald-50/70 border border-emerald-200 cursor-not-allowed opacity-75 text-emerald-800 min-w-0">
-                            <i class="fas fa-check-circle text-emerald-600 text-[11px] shrink-0"></i>
-                            <span class="text-[10.5px] sm:text-[11px] font-bold line-through truncate">${mName.substring(0, 3)}</span>
-                            <span class="text-[8px] bg-emerald-200 text-emerald-800 px-1 rounded font-black ml-auto shrink-0">LUNAS</span>
+                        <label class="flex items-center justify-between gap-1.5 p-1.5 sm:p-2 rounded-lg bg-emerald-50/70 border border-emerald-200 cursor-not-allowed opacity-75 text-emerald-800 min-w-0">
+                            <span class="flex items-center gap-1.5 min-w-0">
+                                <i class="fas fa-check-circle text-emerald-600 text-[11px] shrink-0"></i>
+                                <span class="text-[11px] font-bold line-through truncate">${mName}</span>
+                            </span>
+                            <span class="text-[8.5px] bg-emerald-200 text-emerald-800 px-1.5 py-0.5 rounded font-black shrink-0">LUNAS</span>
                         </label>
                     `;
                 } else {
+                    const badge = status === 'Cicilan'
+                        ? `<span class="text-[8px] bg-amber-100 text-amber-800 px-1 py-0.5 rounded font-bold shrink-0">Sisa ${Math.round(remaining / 1000)}rb</span>`
+                        : `<span class="text-[8px] bg-rose-100 text-rose-700 px-1 py-0.5 rounded font-bold shrink-0">Tunggak</span>`;
+
                     html += `
-                        <label class="flex items-center gap-1 p-1.5 sm:p-2 rounded-lg bg-white border border-slate-300 hover:border-indigo-500 hover:bg-indigo-50/40 cursor-pointer transition-all shadow-sm min-w-0">
-                            <input type="checkbox" name="${prefix}_months[]" value="${labelPeriod}" class="${prefix}-month-check w-3.5 h-3.5 text-indigo-600 rounded focus:ring-0 cursor-pointer shrink-0" onchange="updateMultiMonthTotal('${prefix}')">
-                            <span class="text-[10.5px] sm:text-[11px] font-bold text-slate-800 truncate">${mName.substring(0, 3)}</span>
-                            <span class="text-[8px] bg-rose-100 text-rose-700 px-1 rounded font-bold ml-auto shrink-0">Tunggak</span>
-                        </label>
+                        <div class="${prefix}-month-row flex items-center justify-between gap-1.5 p-1.5 sm:p-2 rounded-lg bg-white border border-slate-300 min-w-0">
+                            <label class="flex items-center gap-1.5 min-w-0 flex-1 cursor-pointer">
+                                <input type="checkbox" name="${prefix}_months[]" value="${labelPeriod}"
+                                    data-month="${m}" data-paid="${paid}" data-remaining="${remaining}"
+                                    class="${prefix}-month-check w-3.5 h-3.5 text-emerald-600 rounded focus:ring-0 cursor-pointer shrink-0"
+                                    onchange="onManualMonthToggle('${prefix}', this)">
+                                <span class="text-[11px] font-bold text-slate-800 truncate">${mName}</span>
+                                ${badge}
+                            </label>
+                            <div class="flex items-center gap-0.5 shrink-0">
+                                <span class="text-[9px] font-bold text-slate-400">Rp</span>
+                                <input type="number" min="0" step="1000" value="0" disabled
+                                    data-period="${labelPeriod}"
+                                    class="${prefix}-month-amt w-20 px-1.5 py-1 text-right font-mono text-[11px] font-black border border-slate-200 rounded bg-slate-100 text-slate-700 outline-none focus:border-emerald-600 focus:bg-white disabled:opacity-50"
+                                    oninput="updateMultiMonthTotal('${prefix}')">
+                            </div>
+                        </div>
                     `;
                 }
             }
@@ -733,36 +723,130 @@
             return html;
         }
 
-        // Hitung total bayar berdasarkan checklist yang aktif
+        function onManualMonthToggle(prefix, cb) {
+            const row = cb.closest(`.${prefix}-month-row`);
+            const amtInput = row?.querySelector(`.${prefix}-month-amt`);
+            if (amtInput) {
+                if (cb.checked) {
+                    amtInput.disabled = false;
+                    amtInput.classList.remove('bg-slate-100');
+                    amtInput.classList.add('bg-white');
+                    if (Number(amtInput.value || 0) <= 0) {
+                        amtInput.value = Math.round(Number(cb.dataset.remaining || defaultTarif));
+                    }
+                } else {
+                    amtInput.disabled = true;
+                    amtInput.value = 0;
+                    amtInput.classList.add('bg-slate-100');
+                    amtInput.classList.remove('bg-white');
+                }
+            }
+            updateMultiMonthTotal(prefix);
+        }
+
+        // Bagi otomatis total nominal bayar yang diketik pengurus ke bulan-bulan yang belum lunas (FIFO)
+        function autoDistributeManualAmount(prefix) {
+            const root = document.getElementById('swal2-html-container') || document;
+            const totalInput = root.querySelector(`#${prefix}-amount`);
+            let remainingCash = Math.max(0, Number(totalInput?.value || 0));
+            const cbs = Array.from(root.querySelectorAll(`.${prefix}-month-check`));
+            if (remainingCash <= 0 || cbs.length === 0) return;
+
+            cbs.forEach(cb => {
+                const row = cb.closest(`.${prefix}-month-row`);
+                const amtInput = row.querySelector(`.${prefix}-month-amt`);
+                const need = Number(cb.dataset.remaining || defaultTarif || remainingCash);
+                if (remainingCash > 0 && need > 0) {
+                    const give = Math.min(remainingCash, need);
+                    cb.checked = true;
+                    amtInput.disabled = false;
+                    amtInput.classList.remove('bg-slate-100');
+                    amtInput.classList.add('bg-white');
+                    amtInput.value = Math.round(give);
+                    remainingCash -= give;
+                } else {
+                    cb.checked = false;
+                    amtInput.disabled = true;
+                    amtInput.value = 0;
+                    amtInput.classList.add('bg-slate-100');
+                    amtInput.classList.remove('bg-white');
+                }
+            });
+            if (remainingCash > 0 && cbs.length > 0) {
+                const checked = cbs.filter(c => c.checked);
+                const lastCb = checked.length > 0 ? checked[checked.length - 1] : cbs[cbs.length - 1];
+                const lastInput = lastCb.closest(`.${prefix}-month-row`).querySelector(`.${prefix}-month-amt`);
+                lastInput.value = Math.round(Number(lastInput.value || 0) + remainingCash);
+            }
+            updateMultiMonthTotal(prefix);
+        }
+
+        function uncheckManualMonth(prefix, periodValue) {
+            const root = document.getElementById('swal2-html-container') || document;
+            const cb = Array.from(root.querySelectorAll(`.${prefix}-month-check`)).find(c => c.value === periodValue);
+            if (cb) {
+                cb.checked = false;
+                onManualMonthToggle(prefix, cb);
+            }
+        }
+
+        // Hitung total bayar berdasarkan input alokasi per bulan yang aktif & tampilkan daftar bulan terpilih
         function updateMultiMonthTotal(prefix) {
-            const checkboxes = document.querySelectorAll(`.${prefix}-month-check:checked`);
+            const root = document.getElementById('swal2-html-container') || document;
+            const checkboxes = root.querySelectorAll(`.${prefix}-month-check:checked`);
             const count = checkboxes.length;
-            const amountInput = document.getElementById(`${prefix}-amount`);
-            const countSpan = document.getElementById(`${prefix}-count-info`);
-            
-            const total = count * defaultTarif;
+            const amountInput = root.querySelector(`#${prefix}-amount`);
+            const countSpan = root.querySelector(`#${prefix}-count-info`);
+
+            let total = 0;
+            const pills = [];
+            checkboxes.forEach(cb => {
+                const amtInput = cb.closest(`.${prefix}-month-row`)?.querySelector(`.${prefix}-month-amt`);
+                const val = Math.max(0, Number(amtInput?.value || 0));
+                total += val;
+                const shortName = (cb.value || '').split(' ')[0] || cb.value;
+                pills.push(`<button type="button" onclick="uncheckManualMonth('${prefix}', '${cb.value.replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-rose-50 text-indigo-700 hover:text-rose-700 border border-indigo-200 hover:border-rose-300 text-[9.5px] font-bold cursor-pointer" title="Klik untuk batal pilih">${shortName} (${Math.round(val / 1000)}rb) &times;</button>`);
+            });
+
             if (amountInput) {
-                amountInput.value = total;
+                amountInput.value = Math.round(total);
             }
             if (countSpan) {
-                countSpan.innerHTML = count > 0 
-                    ? `<span class="text-indigo-600 font-bold">${count} Bulan</span> terpilih (Total: <span class="text-emerald-700 font-black">Rp ${total.toLocaleString('id-ID')}</span>)`
-                    : `<span class="text-rose-500 font-medium">Pilih minimal 1 bulan yang akan dibayar</span>`;
+                countSpan.innerHTML = count > 0
+                    ? `<div class="flex flex-wrap items-center gap-1 mb-1">${pills.join('')}</div><span class="text-indigo-600 font-bold">${count} Bulan</span> dipilih (Total Alokasi: <span class="text-emerald-700 font-black">Rp ${total.toLocaleString('id-ID')}</span>)`
+                    : `<span class="text-rose-500 font-medium">Pilih minimal 1 bulan atau isi Total Bayar lalu klik Auto-Bagi</span>`;
             }
         }
 
         // Tombol aksi cepat: Pilih Semua Tunggakan / Batalkan Semua
         function toggleAllUnpaidMonths(prefix, selectAll) {
-            const checkboxes = document.querySelectorAll(`.${prefix}-month-check`);
+            const root = document.getElementById('swal2-html-container') || document;
+            const checkboxes = root.querySelectorAll(`.${prefix}-month-check`);
             checkboxes.forEach(cb => {
                 cb.checked = selectAll;
+                const row = cb.closest(`.${prefix}-month-row`);
+                const amtInput = row?.querySelector(`.${prefix}-month-amt`);
+                if (amtInput) {
+                    if (selectAll) {
+                        amtInput.disabled = false;
+                        amtInput.classList.remove('bg-slate-100');
+                        amtInput.classList.add('bg-white');
+                        amtInput.value = Math.round(Number(cb.dataset.remaining || defaultTarif));
+                    } else {
+                        amtInput.disabled = true;
+                        amtInput.value = 0;
+                        amtInput.classList.add('bg-slate-100');
+                        amtInput.classList.remove('bg-white');
+                    }
+                }
             });
             updateMultiMonthTotal(prefix);
         }
 
-        // Submit form dengan multi-bulan
+        // Submit form dengan pemetaan alokasi per bulan
         function submitMultiMonthForm(kkId, prefix) {
-            const checkboxes = document.querySelectorAll(`.${prefix}-month-check:checked`);
+            const root = document.getElementById('swal2-html-container') || document;
+            const checkboxes = root.querySelectorAll(`.${prefix}-month-check:checked`);
             if (checkboxes.length === 0) {
                 Swal.showValidationMessage('Silakan pilih minimal 1 bulan yang ingin dibayarkan!');
                 return false;
@@ -770,25 +854,40 @@
 
             const container = document.getElementById('pay-periods-container');
             container.innerHTML = '';
-            
+
             const selectedMonths = [];
+            const allocations = [];
+            let totalAllocated = 0;
+
             checkboxes.forEach(cb => {
-                selectedMonths.push(cb.value);
-                const hiddenInput = document.createElement('input');
-                hiddenInput.type = 'hidden';
-                hiddenInput.name = 'period_months[]';
-                hiddenInput.value = cb.value;
-                container.appendChild(hiddenInput);
+                const amtInput = cb.closest(`.${prefix}-month-row`)?.querySelector(`.${prefix}-month-amt`);
+                const amt = Math.max(0, Number(amtInput?.value || 0));
+                if (amt > 0) {
+                    selectedMonths.push(cb.value);
+                    allocations.push({ period: cb.value, amount: amt });
+                    totalAllocated += amt;
+
+                    const hiddenInput = document.createElement('input');
+                    hiddenInput.type = 'hidden';
+                    hiddenInput.name = 'period_months[]';
+                    hiddenInput.value = cb.value;
+                    container.appendChild(hiddenInput);
+                }
             });
 
-            const amountVal = document.getElementById(`${prefix}-amount`)?.value || (selectedMonths.length * defaultTarif);
-            const methodVal = document.getElementById(`${prefix}-method`)?.value || 'Cash';
-            const dateVal = document.getElementById(`${prefix}-date`)?.value || '{{ date('Y-m-d') }}';
+            if (allocations.length === 0 || totalAllocated <= 0) {
+                Swal.showValidationMessage('Masukkan nominal alokasi > 0 pada bulan yang dicentang!');
+                return false;
+            }
+
+            const methodVal = root.querySelector(`#${prefix}-method`)?.value || 'Cash';
+            const dateVal = root.querySelector(`#${prefix}-date`)?.value || '{{ date('Y-m-d') }}';
 
             document.getElementById('pay-kk-id').value = kkId;
-            document.getElementById('pay-amount').value = amountVal;
+            document.getElementById('pay-amount').value = Math.round(totalAllocated);
             document.getElementById('pay-method').value = methodVal;
             document.getElementById('pay-period').value = selectedMonths.join(', ');
+            document.getElementById('pay-allocations-json').value = JSON.stringify(allocations);
             document.getElementById('pay-date').value = dateVal;
 
             document.getElementById('form-catat-bayar').submit();
@@ -802,7 +901,7 @@
 
             Swal.fire({
                 title: 'Catat Pembayaran Iuran',
-                width: 'min(95vw, 520px)',
+                width: 'min(95vw, 880px)',
                 html: `
                     <div class="text-left space-y-3 font-sans w-full overflow-x-hidden">
                         <div>
@@ -832,9 +931,12 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                             <div>
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Total Nominal Bayar (Rp) <span class="text-rose-500">*</span></label>
+                                <div class="flex items-center justify-between mb-1">
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase">Total Nominal Bayar (Rp) <span class="text-rose-500">*</span></label>
+                                    <button type="button" onclick="autoDistributeManualAmount('swal-global')" class="text-[9.5px] font-bold text-blue-600 hover:underline cursor-pointer">Auto-Bagi</button>
+                                </div>
                                 <input type="number" id="swal-global-amount" value="${defaultTarif}" class="w-full p-2.5 bg-emerald-50 border border-emerald-300 rounded-md text-xs font-black text-emerald-800 outline-none">
                             </div>
                             <div>
@@ -845,11 +947,10 @@
                                     <option value="QRIS">QRIS</option>
                                 </select>
                             </div>
-                        </div>
-
-                        <div>
-                            <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Tanggal Transaksi <span class="text-rose-500">*</span></label>
-                            <input type="date" id="swal-global-date" value="{{ date('Y-m-d') }}" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-md text-xs font-bold text-slate-800 outline-none">
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Tanggal Transaksi <span class="text-rose-500">*</span></label>
+                                <input type="date" id="swal-global-date" value="{{ date('Y-m-d') }}" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-md text-xs font-bold text-slate-800 outline-none">
+                            </div>
                         </div>
                     </div>
                 `,
@@ -874,7 +975,7 @@
             const currentCb = document.querySelector(`.swal-global-month-check[value="${monthNamesIndo[currentMonthIdx - 1]} ${currentSystemYear}"]`);
             if (currentCb) {
                 currentCb.checked = true;
-                updateMultiMonthTotal('swal-global');
+                onManualMonthToggle('swal-global', currentCb);
             }
         }
 
@@ -890,7 +991,7 @@
         function catatBayar(kkId, name, amount) {
             Swal.fire({
                 title: 'Catat Pelunasan Iuran',
-                width: 'min(95vw, 520px)',
+                width: 'min(95vw, 880px)',
                 html: `
                     <div class="text-left space-y-3 font-sans w-full overflow-x-hidden">
                         <div class="p-2.5 sm:p-3 bg-emerald-50/80 rounded-md border border-emerald-200 flex items-center justify-between gap-2">
@@ -924,9 +1025,12 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                             <div>
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Total Nominal Bayar (Rp) <span class="text-rose-500">*</span></label>
+                                <div class="flex items-center justify-between mb-1">
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase">Total Nominal Bayar (Rp) <span class="text-rose-500">*</span></label>
+                                    <button type="button" onclick="autoDistributeManualAmount('swal-row')" class="text-[9.5px] font-bold text-blue-600 hover:underline cursor-pointer">Auto-Bagi</button>
+                                </div>
                                 <input type="number" id="swal-row-amount" value="${amount || defaultTarif}" class="w-full p-2.5 bg-emerald-50 border border-emerald-300 rounded-md text-xs font-black text-emerald-800 outline-none">
                             </div>
                             <div>
@@ -937,11 +1041,10 @@
                                     <option value="QRIS">QRIS</option>
                                 </select>
                             </div>
-                        </div>
-
-                        <div>
-                            <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Tanggal Transaksi <span class="text-rose-500">*</span></label>
-                            <input type="date" id="swal-row-date" value="{{ date('Y-m-d') }}" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-md text-xs font-bold text-slate-800 outline-none">
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Tanggal Transaksi <span class="text-rose-500">*</span></label>
+                                <input type="date" id="swal-row-date" value="{{ date('Y-m-d') }}" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-md text-xs font-bold text-slate-800 outline-none">
+                            </div>
                         </div>
                     </div>
                 `,
@@ -965,7 +1068,7 @@
             const currentCb = document.querySelector(`.swal-row-month-check[value="${monthNamesIndo[currentMonthIdx - 1]} ${currentSystemYear}"]`);
             if (currentCb) {
                 currentCb.checked = true;
-                updateMultiMonthTotal('swal-row');
+                onManualMonthToggle('swal-row', currentCb);
             }
         }
 
@@ -979,18 +1082,29 @@
             if (userPayments.length > 0) {
                 userPayments.forEach((p, idx) => {
                     totalBayar += p.amount;
+                    const isCicilan = (p.status || '').toLowerCase() === 'cicilan';
+                    const badgeCls = isCicilan
+                        ? 'bg-amber-100 text-amber-800 border-amber-200'
+                        : 'bg-emerald-100 text-emerald-800 border-emerald-200';
+                    const amtCls = isCicilan ? 'text-amber-700' : 'text-emerald-700';
+
                     rowsHtml += `
                         <tr class="border-b border-slate-100">
-                            <td class="py-2 px-2 text-center font-bold text-slate-500">${idx + 1}</td>
-                            <td class="py-2 px-3 font-semibold text-slate-800">${p.nama_iuran}</td>
-                            <td class="py-2 px-2 text-center font-medium text-slate-600">${p.periode}</td>
-                            <td class="py-2 px-2 text-center text-slate-500">${p.date}</td>
-                            <td class="py-2 px-2 text-center font-bold text-slate-600">${p.method}</td>
-                            <td class="py-2 px-3 text-right font-black text-emerald-700">Rp ${p.amount.toLocaleString('id-ID')}</td>
-                            <td class="py-2 px-2 text-center">
-                                <span class="px-2 py-0.5 rounded text-[9.5px] font-black uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">
+                            <td class="py-2 px-2 text-center font-bold text-slate-500 whitespace-nowrap">${idx + 1}</td>
+                            <td class="py-2 px-2.5 font-semibold text-slate-800 whitespace-nowrap">${p.nama_iuran}</td>
+                            <td class="py-2 px-2 text-center font-medium text-slate-600 whitespace-nowrap">${p.periode}</td>
+                            <td class="py-2 px-2 text-center text-slate-500 whitespace-nowrap">${p.date}</td>
+                            <td class="py-2 px-2 text-center font-bold text-slate-600 whitespace-nowrap">${p.method}</td>
+                            <td class="py-2 px-2.5 text-right font-black ${amtCls} whitespace-nowrap font-mono">Rp ${p.amount.toLocaleString('id-ID')}</td>
+                            <td class="py-2 px-2 text-center whitespace-nowrap">
+                                <span class="inline-block px-2 py-0.5 rounded text-[9.5px] font-black uppercase border whitespace-nowrap ${badgeCls}">
                                     ${p.status}
                                 </span>
+                            </td>
+                            <td class="py-2 px-2 text-center whitespace-nowrap">
+                                <button type="button" onclick="cetakKuitansiIds(${p.id}, '${p.id}')" class="px-2 py-0.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-[9.5px] font-bold inline-flex items-center gap-1 cursor-pointer">
+                                    <i class="fas fa-print text-[8px]"></i> Kuitansi
+                                </button>
                             </td>
                         </tr>
                     `;
@@ -998,40 +1112,44 @@
             } else {
                 rowsHtml = `
                     <tr>
-                        <td colspan="7" class="py-6 text-center text-slate-400 font-semibold">
-                            Belum ada riwayat pembayaran yang tercatat untuk warga ini di tahun {{ date('Y') }}.
+                        <td colspan="8" class="py-6 text-center text-slate-400 font-semibold">
+                            Belum ada riwayat pembayaran yang tercatat untuk warga ini di tahun {{ $currYear }}.
                         </td>
                     </tr>
                 `;
             }
 
+            const allIdsCsv = userPayments.map(p => p.id).join(',');
+
             Swal.fire({
                 title: 'Data Pembayaran Warga',
+                width: 'min(95vw, 720px)',
                 html: `
-                    <div class="text-left space-y-3 font-sans">
-                        <div class="p-3 bg-blue-50/70 border border-blue-200 rounded-md flex items-center justify-between">
-                            <div>
+                    <div class="text-left space-y-3 font-sans overflow-x-hidden">
+                        <div class="p-3 bg-blue-50/70 border border-blue-200 rounded-md flex items-center justify-between gap-2">
+                            <div class="min-w-0">
                                 <span class="text-[10px] font-bold text-blue-600 uppercase block">Kepala Keluarga / Domisili</span>
-                                <h4 class="text-sm font-black text-slate-900 uppercase">${name}</h4>
+                                <h4 class="text-sm font-black text-slate-900 uppercase truncate">${name}</h4>
                                 <p class="text-xs text-slate-500 font-semibold mt-0.5">${house}</p>
                             </div>
-                            <div class="text-right">
-                                <span class="text-[10px] font-bold text-slate-500 uppercase block">Total Disetor ({{ date('Y') }})</span>
-                                <span class="text-base font-black text-emerald-700">Rp ${totalBayar.toLocaleString('id-ID')}</span>
+                            <div class="text-right shrink-0">
+                                <span class="text-[10px] font-bold text-slate-500 uppercase block">Total Disetor ({{ $currYear }})</span>
+                                <span class="text-base font-black text-emerald-700 font-mono">Rp ${totalBayar.toLocaleString('id-ID')}</span>
                             </div>
                         </div>
 
-                        <div class="max-h-64 overflow-y-auto border border-slate-200 rounded-md">
+                        <div class="max-h-64 overflow-y-auto overflow-x-auto border border-slate-200 rounded-md">
                             <table class="w-full text-xs text-left">
                                 <thead class="bg-slate-100 text-slate-600 uppercase text-[9.5px] font-bold sticky top-0 border-b border-slate-200">
                                     <tr>
-                                        <th class="py-2 px-2 text-center">No</th>
-                                        <th class="py-2 px-3">Program</th>
-                                        <th class="py-2 px-2 text-center">Periode</th>
-                                        <th class="py-2 px-2 text-center">Tgl Bayar</th>
-                                        <th class="py-2 px-2 text-center">Metode</th>
-                                        <th class="py-2 px-3 text-right">Nominal</th>
-                                        <th class="py-2 px-2 text-center">Status</th>
+                                        <th class="py-2 px-2 text-center whitespace-nowrap">No</th>
+                                        <th class="py-2 px-2.5 whitespace-nowrap">Program</th>
+                                        <th class="py-2 px-2 text-center whitespace-nowrap">Periode</th>
+                                        <th class="py-2 px-2 text-center whitespace-nowrap">Tgl Bayar</th>
+                                        <th class="py-2 px-2 text-center whitespace-nowrap">Metode</th>
+                                        <th class="py-2 px-2.5 text-right whitespace-nowrap">Nominal</th>
+                                        <th class="py-2 px-2 text-center whitespace-nowrap">Status</th>
+                                        <th class="py-2 px-2 text-center whitespace-nowrap">Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1040,21 +1158,173 @@
                             </table>
                         </div>
 
-                        <div class="flex items-center justify-between pt-1">
-                            <span class="text-[11px] text-slate-400">Total ${userPayments.length} transaksi pembayaran tercatat</span>
-                            <button type="button" onclick="Swal.close(); catatBayar(${kkId}, '${name}', {{ $iuran->amount }});" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-bold inline-flex items-center gap-1 shadow-xs cursor-pointer">
-                                <i class="fas fa-plus text-[10px]"></i> Catat Bayar Baru
-                            </button>
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <span class="text-[11px] text-slate-400">Total ${userPayments.length} transaksi tercatat</span>
+                            <div class="flex items-center gap-1.5">
+                                ${userPayments.length > 1 ? `
+                                    <button type="button" onclick="cetakKuitansiIds(${userPayments[0].id}, '${allIdsCsv}')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-xs font-bold inline-flex items-center gap-1 shadow-xs cursor-pointer">
+                                        <i class="fas fa-receipt text-[10px]"></i> Kuitansi Gabungan
+                                    </button>
+                                ` : ''}
+                                <button type="button" onclick="Swal.close(); catatBayar(${kkId}, '${name}', {{ $iuran->amount }});" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-bold inline-flex items-center gap-1 shadow-xs cursor-pointer">
+                                    <i class="fas fa-plus text-[10px]"></i> Catat Bayar Baru
+                                </button>
+                            </div>
                         </div>
                     </div>
                 `,
                 confirmButtonText: 'Tutup',
                 confirmButtonColor: '#64748b',
-                customClass: { popup: 'rounded-lg shadow-xl max-w-2xl' }
+                customClass: { popup: 'rounded-lg shadow-xl !p-3.5 sm:!p-5' }
+            });
+        }
+
+        // Pemilih Kuitansi Pintar: pilih per bulan atau gabungan setoran sekaligus (mis. 500rb / 3 bulan)
+        const activeMonthFilterNum = {{ $curMonthFilter !== 'all' ? (int) $curMonthFilter : 0 }};
+
+        function bukaModalPilihKuitansi(kkId, name, house) {
+            const userPayments = allPaymentsData
+                .filter(p => p.kk_id === kkId)
+                .slice()
+                .sort((a, b) => (a.year_num * 12 + a.month_num) - (b.year_num * 12 + b.month_num) || a.id - b.id);
+
+            if (userPayments.length === 0) {
+                Swal.fire('Info', 'Belum ada pembayaran tercatat untuk warga ini di tahun {{ $currYear }}.', 'info');
+                return;
+            }
+
+            // Jika hanya ada 1 transaksi, langsung buka kuitansi tanpa layar pilih
+            if (userPayments.length === 1) {
+                cetakKuitansiIds(userPayments[0].id, String(userPayments[0].id));
+                return;
+            }
+
+            // Kelompokkan transaksi yang dibayar sekaligus (tanggal, metode, dan waktu simpan berdekatan <= 10 detik)
+            const batches = [];
+            userPayments.forEach(p => {
+                const matchBatch = batches.find(b =>
+                    b.date_raw === p.date_raw &&
+                    b.method === p.method &&
+                    Math.abs(b.created_ts - p.created_ts) <= 10
+                );
+                if (matchBatch) {
+                    matchBatch.items.push(p);
+                    matchBatch.total += p.amount;
+                } else {
+                    batches.push({
+                        date: p.date,
+                        date_raw: p.date_raw,
+                        created_ts: p.created_ts,
+                        method: p.method,
+                        total: p.amount,
+                        items: [p]
+                    });
+                }
+            });
+
+            const multiBatches = batches.filter(b => b.items.length > 1);
+            const allIdsCsv = userPayments.map(p => p.id).join(',');
+            const grandTotal = userPayments.reduce((s, p) => s + p.amount, 0);
+
+            const batchCardsHtml = multiBatches.map(b => {
+                const ids = b.items.map(i => i.id).join(',');
+                const periods = b.items.map(i => i.periode).join(', ');
+                return `
+                    <div class="p-2.5 bg-blue-50/80 border border-blue-200 rounded-xl flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="px-1.5 py-0.5 bg-blue-600 text-white rounded text-[9px] font-black uppercase">Setoran ${b.items.length} Bulan</span>
+                                <span class="text-xs font-black text-emerald-700 font-mono">Rp ${b.total.toLocaleString('id-ID')}</span>
+                            </div>
+                            <p class="text-[11px] font-bold text-slate-800 mt-1">${periods}</p>
+                            <p class="text-[10px] text-slate-500">Tgl Bayar: <strong>${b.date}</strong> &bull; ${b.method}</p>
+                        </div>
+                        <button type="button" onclick="cetakKuitansiIds(${b.items[0].id}, '${ids}')" class="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[10.5px] font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer">
+                            <i class="fas fa-receipt text-[9px]"></i> Kuitansi Gabungan
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            // Tampilkan bulan yang sedang difilter di urutan atas jika ada
+            const sortedSingle = userPayments.slice().sort((a, b) => {
+                const aMatch = activeMonthFilterNum > 0 && a.month_num === activeMonthFilterNum ? 0 : 1;
+                const bMatch = activeMonthFilterNum > 0 && b.month_num === activeMonthFilterNum ? 0 : 1;
+                if (aMatch !== bMatch) return aMatch - bMatch;
+                return (b.year_num * 12 + b.month_num) - (a.year_num * 12 + a.month_num);
+            });
+
+            const singleRowsHtml = sortedSingle.map(p => {
+                const isActive = activeMonthFilterNum > 0 && p.month_num === activeMonthFilterNum;
+                const isCicilan = (p.status || '').toLowerCase() === 'cicilan';
+                return `
+                    <div class="p-2 rounded-lg border ${isActive ? 'bg-emerald-50/70 border-emerald-300' : 'bg-white border-slate-200'} flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-xs font-extrabold text-slate-900">${p.periode}</span>
+                                ${isActive ? '<span class="px-1.5 py-0.5 bg-emerald-600 text-white rounded text-[8px] font-black uppercase">Bulan Dipilih</span>' : ''}
+                                <span class="px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase ${isCicilan ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${p.status}</span>
+                            </div>
+                            <p class="text-[10.5px] text-slate-500 mt-0.5">
+                                Tgl: <strong>${p.date}</strong> &bull; ${p.method} &bull; <strong class="font-mono text-emerald-700">Rp ${p.amount.toLocaleString('id-ID')}</strong>
+                            </p>
+                        </div>
+                        <button type="button" onclick="cetakKuitansiIds(${p.id}, '${p.id}')" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-900 text-white rounded-md text-[10px] font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer">
+                            <i class="fas fa-print text-[9px]"></i> Pilih
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            Swal.fire({
+                title: 'Pilih Kuitansi Pembayaran',
+                width: 'min(95vw, 560px)',
+                html: `
+                    <div class="text-left font-sans space-y-3 overflow-x-hidden">
+                        <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <span class="text-[9.5px] font-bold text-slate-400 uppercase block">Warga / Domisili</span>
+                                <span class="text-xs sm:text-sm font-black text-slate-900 uppercase truncate block">${name} (${house})</span>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <span class="text-[9.5px] font-bold text-slate-400 uppercase block">Total {{ $currYear }}</span>
+                                <span class="text-xs sm:text-sm font-black text-emerald-700 font-mono">Rp ${grandTotal.toLocaleString('id-ID')}</span>
+                            </div>
+                        </div>
+
+                        ${batchCardsHtml ? `
+                            <div class="space-y-1.5">
+                                <span class="text-[10px] font-extrabold text-blue-700 uppercase tracking-wider block">Kuitansi Setoran Sekaligus (Multi-Bulan)</span>
+                                ${batchCardsHtml}
+                            </div>
+                        ` : ''}
+
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[10px] font-extrabold text-slate-600 uppercase tracking-wider">Kuitansi Per Bulan</span>
+                                <button type="button" onclick="cetakKuitansiIds(${userPayments[0].id}, '${allIdsCsv}')" class="text-[10px] font-bold text-blue-600 hover:underline cursor-pointer">
+                                    Gabung Semua (${userPayments.length} Bln)
+                                </button>
+                            </div>
+                            <div class="space-y-1.5 max-h-56 overflow-y-auto pr-0.5">
+                                ${singleRowsHtml}
+                            </div>
+                        </div>
+                    </div>
+                `,
+                showConfirmButton: false,
+                showCancelButton: true,
+                cancelButtonText: 'Tutup',
+                cancelButtonColor: '#64748b',
+                customClass: { popup: 'rounded-2xl shadow-xl !p-3.5 sm:!p-5' }
             });
         }
 
         function cetakKuitansi(name, amount, date, programTitle, houseNumber, method, paymentId) {
+            cetakKuitansiIds(paymentId, String(paymentId || ''));
+        }
+
+        function cetakKuitansiIds(paymentId, idsCsv) {
             if (!paymentId) {
                 Swal.fire('Gagal', 'ID pembayaran tidak ditemukan.', 'error');
                 return;
@@ -1066,7 +1336,8 @@
                 didOpen: () => Swal.showLoading()
             });
 
-            fetch("{{ url('/portal-warga/kuitansi') }}/" + paymentId, {
+            const queryStr = (idsCsv && idsCsv.includes(',')) ? ('?ids=' + encodeURIComponent(idsCsv)) : '';
+            fetch("{{ url('/portal-warga/kuitansi') }}/" + paymentId + queryStr, {
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest',
                     'Accept': 'application/json'
@@ -1075,6 +1346,22 @@
                 .then(res => res.json())
                 .then(data => {
                     if (data && data.status === 'success') {
+                        const isPartial = (data.payment_status || '').toLowerCase().includes('cicilan');
+                        const statusCls = isPartial
+                            ? 'bg-amber-400/30 text-amber-100 border-amber-300/50'
+                            : 'bg-emerald-400/25 text-emerald-100 border-emerald-300/40';
+                        const breakdownHtml = (Array.isArray(data.breakdown) && data.breakdown.length > 1)
+                            ? `<div class="pt-2 border-t border-slate-200 space-y-1">
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase block">Rincian Cakupan Bulan:</span>
+                                    ${data.breakdown.map(b => `
+                                        <div class="flex justify-between items-center text-[11px] bg-white px-2 py-1 rounded border border-slate-200/70">
+                                            <span class="font-semibold text-slate-700">${b.period} <span class="text-[9px] uppercase font-bold ${(b.status || '') === 'Cicilan' ? 'text-amber-600' : 'text-emerald-600'}">(${b.status})</span></span>
+                                            <span class="font-mono font-bold text-slate-900">${b.amount_formatted}</span>
+                                        </div>
+                                    `).join('')}
+                               </div>`
+                            : '';
+
                         Swal.fire({
                             title: '',
                             html: `
@@ -1088,7 +1375,7 @@
                                                     <p class="text-[10.5px] text-blue-100/90 truncate">${data.rt_label || 'RT 02 / RW 09'} &bull; Cluster Orchid E</p>
                                                 </div>
                                             </div>
-                                            <span class="px-2.5 py-0.5 bg-emerald-400/25 text-emerald-100 border border-emerald-300/40 text-[10px] font-bold rounded-full uppercase shrink-0">LUNAS</span>
+                                            <span class="px-2.5 py-0.5 ${statusCls} border text-[10px] font-bold rounded-full uppercase shrink-0">${(data.payment_status || 'LUNAS').toUpperCase()}</span>
                                         </div>
                                         <div class="mt-2.5 px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 flex items-center justify-between text-[10.5px]">
                                             <span class="text-blue-100/80">No. Kuitansi</span>
@@ -1098,11 +1385,12 @@
 
                                     <div class="bg-slate-50 rounded-xl border border-slate-200/80 p-3 space-y-2 text-xs">
                                         <div class="flex justify-between items-center gap-2"><span class="text-slate-500">Jenis Iuran</span><span class="font-bold text-slate-900 text-right">${data.title}</span></div>
-                                        <div class="flex justify-between items-center gap-2"><span class="text-slate-500">Periode</span><span class="font-bold text-slate-900">${data.period_month}</span></div>
+                                        <div class="flex justify-between items-start gap-2"><span class="text-slate-500 shrink-0">Periode</span><span class="font-bold text-slate-900 text-right">${data.period_month}</span></div>
                                         <div class="flex justify-between items-center gap-2"><span class="text-slate-500">Warga Pembayar</span><span class="font-bold text-slate-900 text-right">${data.payer_name}</span></div>
                                         <div class="flex justify-between items-center gap-2"><span class="text-slate-500">Rumah / Blok</span><span class="font-bold text-slate-900">${data.house_number}</span></div>
                                         <div class="flex justify-between items-center gap-2"><span class="text-slate-500">Tanggal Bayar</span><span class="font-bold text-slate-900">${data.payment_date}</span></div>
                                         <div class="flex justify-between items-center gap-2"><span class="text-slate-500">Metode Bayar</span><span class="font-bold text-slate-900">${data.payment_method}</span></div>
+                                        ${breakdownHtml}
                                         <div class="pt-2 border-t border-slate-200 flex justify-between items-center gap-2">
                                             <span class="text-slate-500">Disetujui Oleh</span>
                                             <span class="font-bold text-[#13389a] text-right">${data.verified_by} (${data.verified_role || 'Bendahara RT'})</span>
@@ -1114,7 +1402,7 @@
                                     </div>
 
                                     <div class="mt-3.5 flex items-center gap-2">
-                                        <a href="{{ url('/portal-warga/kuitansi') }}/${paymentId}?print=1" target="_blank" class="flex-1 py-2.5 px-3 rounded-xl bg-[#1d54d8] hover:bg-[#13389a] active:scale-[0.98] text-white text-xs font-bold text-center flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer">
+                                        <a href="${data.print_url || ('{{ url('/portal-warga/kuitansi') }}/' + paymentId + '?print=1')}" target="_blank" class="flex-1 py-2.5 px-3 rounded-xl bg-[#1d54d8] hover:bg-[#13389a] active:scale-[0.98] text-white text-xs font-bold text-center flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer">
                                             <i class="fas fa-print text-xs"></i> Cetak / Simpan PDF
                                         </a>
                                         <button type="button" onclick="Swal.close();" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer">
@@ -1250,6 +1538,7 @@
         @endif
     </script>
 
+    @include('iuran.partials.verifikasi-alokasi-script')
     @include('layouts.auto-reload')
 </body>
 </html>

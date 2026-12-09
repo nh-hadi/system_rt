@@ -133,79 +133,75 @@
                         </div>
 
                         <!-- Main Content Grid: Saldo + Stats + Actions -->
-                        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-5 gap-3 sm:gap-4 items-stretch">
+                        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch pt-1 border-t border-white/10">
 
-                            <!-- LEFT: Saldo + Stats (3 cols) -->
-                            <div class="lg:col-span-3 flex flex-col gap-3">
-                                <!-- Saldo Block -->
-                                <div class="bg-white/8 backdrop-blur-sm rounded-2xl border border-white/10 p-4 sm:p-5 relative overflow-hidden">
-                                    <div class="absolute -right-4 -top-4 w-20 h-20 bg-amber-400/10 rounded-full blur-xl pointer-events-none"></div>
-                                    <div class="flex items-center justify-between mb-2">
-                                        <div class="flex items-center gap-1.5">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                                            <span class="text-[10px] font-extrabold tracking-widest text-white/50 uppercase">Total Saldo Kas RT</span>
-                                        </div>
-                                        <button type="button" onclick="toggleSaldoKasVisibility()" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-indigo-200 hover:text-white transition-all flex items-center justify-center" title="Sembunyikan/Tampilkan Saldo">
-                                            <i class="fas fa-eye text-xs" id="icon-eye-saldo"></i>
-                                        </button>
+                            <!-- LEFT: Total Saldo (5 cols) -->
+                            <div class="lg:col-span-5 bg-white/10 backdrop-blur-sm rounded-2xl border border-white/15 p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between">
+                                <div class="absolute -right-4 -top-4 w-24 h-24 bg-amber-400/15 rounded-full blur-2xl pointer-events-none"></div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                        <span class="text-[10px] font-extrabold tracking-widest text-white/70 uppercase">Total Saldo Kas RT</span>
                                     </div>
-                                    <div class="flex items-baseline gap-2">
-                                        <span class="text-lg text-white/50 font-bold font-mono">Rp</span>
-                                        <h1 class="text-3xl sm:text-4xl font-black text-white font-mono tracking-tight leading-none" id="text-saldo-kas">
-                                            {{ number_format($saldoKas ?? 0, 0, ',', '.') }}
-                                        </h1>
-                                        <h1 class="text-3xl sm:text-4xl font-black text-white font-mono tracking-tight leading-none hidden" id="text-saldo-kas-hidden">
-                                            ••••••••
-                                        </h1>
-                                    </div>
-                                    <p class="text-[10px] text-white/35 mt-2 font-medium">Saldo aktual berdasarkan seluruh mutasi kas tercatat</p>
+                                    <button type="button" onclick="toggleSaldoKasVisibility()" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-indigo-100 hover:text-white transition-all flex items-center justify-center cursor-pointer" title="Sembunyikan/Tampilkan Saldo">
+                                        <i class="fas fa-eye text-xs" id="icon-eye-saldo"></i>
+                                    </button>
                                 </div>
+                                <div class="flex items-baseline gap-2 my-2">
+                                    <span class="text-base sm:text-lg text-white/60 font-bold font-mono">Rp</span>
+                                    <h1 class="text-2xl sm:text-4xl font-black text-white font-mono tracking-tight leading-none" id="text-saldo-kas">
+                                        {{ number_format($saldoKas ?? 0, 0, ',', '.') }}
+                                    </h1>
+                                    <h1 class="text-2xl sm:text-4xl font-black text-white font-mono tracking-tight leading-none hidden" id="text-saldo-kas-hidden">
+                                        ••••••••
+                                    </h1>
+                                </div>
+                                <p class="text-[10px] text-white/50 font-medium">Saldo aktual seluruh mutasi kas tercatat</p>
+                            </div>
 
-                                <!-- Stats Row -->
-                                <div class="grid grid-cols-2 gap-3">
-                                    <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/20 hover:bg-emerald-500/22 transition-colors">
-                                        <div class="w-9 h-9 rounded-xl bg-emerald-400/25 text-emerald-300 border border-emerald-400/30 flex items-center justify-center text-sm shrink-0">
-                                            <i class="fas fa-arrow-trend-up"></i>
-                                        </div>
-                                        <div class="min-w-0">
-                                            <span class="text-[9px] font-extrabold uppercase text-emerald-300/80 tracking-wider block">Total Pemasukan</span>
-                                            <span class="text-sm font-black text-emerald-100 font-mono truncate block leading-tight">+Rp {{ number_format($totalPemasukan ?? 0, 0, ',', '.') }}</span>
-                                        </div>
+                            <!-- MIDDLE: Total Pemasukan & Pengeluaran (4 cols) -->
+                            <div class="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-2.5">
+                                <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/25 hover:bg-emerald-500/20 transition-colors">
+                                    <div class="w-9 h-9 rounded-xl bg-emerald-400/25 text-emerald-300 border border-emerald-400/30 flex items-center justify-center text-sm shrink-0">
+                                        <i class="fas fa-arrow-trend-up"></i>
                                     </div>
-                                    <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-rose-500/15 border border-rose-400/20 hover:bg-rose-500/22 transition-colors">
-                                        <div class="w-9 h-9 rounded-xl bg-rose-400/25 text-rose-300 border border-rose-400/30 flex items-center justify-center text-sm shrink-0">
-                                            <i class="fas fa-arrow-trend-down"></i>
-                                        </div>
-                                        <div class="min-w-0">
-                                            <span class="text-[9px] font-extrabold uppercase text-rose-300/80 tracking-wider block">Total Pengeluaran</span>
-                                            <span class="text-sm font-black text-rose-100 font-mono truncate block leading-tight">-Rp {{ number_format($totalPengeluaran ?? 0, 0, ',', '.') }}</span>
-                                        </div>
+                                    <div class="min-w-0">
+                                        <span class="text-[9px] font-extrabold uppercase text-emerald-300/85 tracking-wider block">Total Pemasukan</span>
+                                        <span class="text-sm sm:text-base font-black text-emerald-100 font-mono truncate block leading-tight mt-0.5">+Rp {{ number_format($totalPemasukan ?? 0, 0, ',', '.') }}</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-rose-500/15 border border-rose-400/25 hover:bg-rose-500/20 transition-colors">
+                                    <div class="w-9 h-9 rounded-xl bg-rose-400/25 text-rose-300 border border-rose-400/30 flex items-center justify-center text-sm shrink-0">
+                                        <i class="fas fa-arrow-trend-down"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <span class="text-[9px] font-extrabold uppercase text-rose-300/85 tracking-wider block">Total Pengeluaran</span>
+                                        <span class="text-sm sm:text-base font-black text-rose-100 font-mono truncate block leading-tight mt-0.5">-Rp {{ number_format($totalPengeluaran ?? 0, 0, ',', '.') }}</span>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- RIGHT: Quick Actions (2 cols) -->
-                            <div class="lg:col-span-2 flex flex-col gap-3">
-                                <p class="text-[9.5px] font-extrabold uppercase tracking-widest text-white/40 px-0.5 hidden lg:block">Aksi Cepat</p>
-                                <button onclick="openTransaksiModal('pemasukan')" class="group flex-1 flex items-center gap-3.5 p-4 sm:p-5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/25 hover:border-emerald-400/50 rounded-2xl transition-all active:scale-[0.98] cursor-pointer text-left">
-                                    <div class="w-11 h-11 rounded-xl bg-emerald-400/20 group-hover:bg-emerald-400/35 border border-emerald-400/30 flex items-center justify-center text-emerald-200 transition-all shrink-0 text-base shadow-inner">
+                            <!-- RIGHT: Quick Actions (3 cols) -->
+                            <div class="lg:col-span-3 grid grid-cols-2 lg:grid-cols-1 gap-2.5">
+                                <button type="button" onclick="openTransaksiModal('pemasukan')" class="group flex items-center gap-3 p-3.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 hover:border-emerald-400/50 rounded-2xl transition-all active:scale-[0.98] cursor-pointer text-left">
+                                    <div class="w-9 h-9 rounded-xl bg-emerald-400/25 group-hover:bg-emerald-400/40 border border-emerald-400/35 flex items-center justify-center text-emerald-100 transition-all shrink-0 text-sm shadow-inner">
                                         <i class="fas fa-plus"></i>
                                     </div>
-                                    <div>
-                                        <span class="block text-white font-extrabold text-xs uppercase tracking-wider">+ Catat Pemasukan</span>
-                                        <span class="text-[10px] text-emerald-300/70 font-medium mt-0.5 block">Iuran, donasi & kas masuk</span>
+                                    <div class="min-w-0 flex-1">
+                                        <span class="block text-white font-extrabold text-[11px] sm:text-xs uppercase tracking-wider truncate">Catat Pemasukan</span>
+                                        <span class="hidden sm:block text-[10px] text-emerald-200/75 font-medium truncate">Donasi & kas masuk</span>
                                     </div>
-                                    <i class="fas fa-chevron-right text-emerald-400/30 text-xs ml-auto group-hover:text-emerald-300/60 transition-colors"></i>
+                                    <i class="fas fa-chevron-right text-emerald-300/40 text-[10px] hidden sm:inline group-hover:text-emerald-200 transition-colors"></i>
                                 </button>
-                                <button onclick="openTransaksiModal('pengeluaran')" class="group flex-1 flex items-center gap-3.5 p-4 sm:p-5 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/25 hover:border-rose-400/50 rounded-2xl transition-all active:scale-[0.98] cursor-pointer text-left">
-                                    <div class="w-11 h-11 rounded-xl bg-rose-400/20 group-hover:bg-rose-400/35 border border-rose-400/30 flex items-center justify-center text-rose-200 transition-all shrink-0 text-base shadow-inner">
+                                <button type="button" onclick="openTransaksiModal('pengeluaran')" class="group flex items-center gap-3 p-3.5 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 hover:border-rose-400/50 rounded-2xl transition-all active:scale-[0.98] cursor-pointer text-left">
+                                    <div class="w-9 h-9 rounded-xl bg-rose-400/25 group-hover:bg-rose-400/40 border border-rose-400/35 flex items-center justify-center text-rose-100 transition-all shrink-0 text-sm shadow-inner">
                                         <i class="fas fa-minus"></i>
                                     </div>
-                                    <div>
-                                        <span class="block text-white font-extrabold text-xs uppercase tracking-wider">- Catat Pengeluaran</span>
-                                        <span class="text-[10px] text-rose-300/70 font-medium mt-0.5 block">Operasional & biaya RT</span>
+                                    <div class="min-w-0 flex-1">
+                                        <span class="block text-white font-extrabold text-[11px] sm:text-xs uppercase tracking-wider truncate">Catat Pengeluaran</span>
+                                        <span class="hidden sm:block text-[10px] text-rose-200/75 font-medium truncate">Operasional & biaya RT</span>
                                     </div>
-                                    <i class="fas fa-chevron-right text-rose-400/30 text-xs ml-auto group-hover:text-rose-300/60 transition-colors"></i>
+                                    <i class="fas fa-chevron-right text-rose-300/40 text-[10px] hidden sm:inline group-hover:text-rose-200 transition-colors"></i>
                                 </button>
                             </div>
                         </div>
@@ -420,23 +416,33 @@
                                                         @endif
                                                         <button type="button" 
                                                                 data-id="{{ $kas->id }}"
+                                                                data-iuran-id="{{ $kas->iuran_payment_id ?? '' }}"
                                                                 data-type="{{ $kas->type }}"
                                                                 data-category="{{ $kas->category }}"
                                                                 data-amount="{{ $kas->amount }}"
                                                                 data-date="{{ $kas->transaction_date ? \Carbon\Carbon::parse($kas->transaction_date)->format('Y-m-d') : date('Y-m-d') }}"
                                                                 data-description="{{ $kas->description }}"
                                                                 onclick="showKasEdit(this)"
-                                                                title="Edit Transaksi Kas" 
+                                                                title="{{ $kas->iuran_payment_id ? 'Sesuaikan Tanggal / Keterangan (Nominal Terkunci)' : 'Edit Transaksi Kas' }}" 
                                                                 class="w-7 h-7 rounded-lg bg-slate-100 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 flex items-center justify-center text-xs transition-colors">
                                                             <i class="fas fa-pen"></i>
                                                         </button>
-                                                        <form id="form-delete-kas-{{ $kas->id }}" action="{{ route('riwayat-kas.destroy', $kas->id) }}" method="POST" class="inline">
-                                                            @csrf
-                                                            @method('DELETE')
-                                                            <button type="button" onclick="confirmDeleteKas({{ $kas->id }}, '{{ addslashes($kas->category) }}')" title="Batalkan / Hapus Transaksi" class="w-7 h-7 rounded-lg bg-slate-100 text-slate-500 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center text-xs transition-colors">
-                                                                <i class="fas fa-trash-alt"></i>
-                                                            </button>
-                                                        </form>
+                                                        @php
+                                                            $isIuranKas = !empty($kas->iuran_payment_id) || strtolower(trim((string) $kas->category)) === 'iuran warga';
+                                                        @endphp
+                                                        @if(!$isIuranKas)
+                                                            <form id="form-delete-kas-{{ $kas->id }}" action="{{ route('riwayat-kas.destroy', $kas->id) }}" method="POST" class="inline">
+                                                                @csrf
+                                                                @method('DELETE')
+                                                                <button type="button" onclick="confirmDeleteKas({{ $kas->id }}, '{{ addslashes($kas->category) }}')" title="Hapus Transaksi Manual" class="w-7 h-7 rounded-lg bg-slate-100 text-slate-500 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center text-xs transition-colors">
+                                                                    <i class="fas fa-trash-alt"></i>
+                                                                </button>
+                                                            </form>
+                                                        @else
+                                                            <span title="Terkunci Otomatis (Audit Iuran Warga)" class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200/70 flex items-center justify-center text-[10px]">
+                                                                <i class="fas fa-shield-halved"></i>
+                                                            </span>
+                                                        @endif
                                                     </div>
                                                 </td>
                                             </tr>
@@ -507,6 +513,7 @@
                                             @endif
                                             <button type="button" 
                                                     data-id="{{ $kas->id }}"
+                                                    data-iuran-id="{{ $kas->iuran_payment_id ?? '' }}"
                                                     data-type="{{ $kas->type }}"
                                                     data-category="{{ $kas->category }}"
                                                     data-amount="{{ $kas->amount }}"
@@ -516,11 +523,20 @@
                                                     class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 font-bold flex items-center gap-1 active:scale-95 transition-all">
                                                 <i class="fas fa-pen text-[8.5px]"></i> Edit
                                             </button>
-                                            <button type="button" 
-                                                    onclick="confirmDeleteKas({{ $kas->id }}, '{{ addslashes($kas->category) }}')" 
-                                                    class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 font-bold flex items-center gap-1 active:scale-95 transition-all">
-                                                <i class="fas fa-trash-alt text-[8.5px]"></i> Hapus
-                                            </button>
+                                            @php
+                                                $isIuranKasMobile = !empty($kas->iuran_payment_id) || strtolower(trim((string) $kas->category)) === 'iuran warga';
+                                            @endphp
+                                            @if(!$isIuranKasMobile)
+                                                <button type="button" 
+                                                        onclick="confirmDeleteKas({{ $kas->id }}, '{{ addslashes($kas->category) }}')" 
+                                                        class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 font-bold flex items-center gap-1 active:scale-95 transition-all">
+                                                    <i class="fas fa-trash-alt text-[8.5px]"></i> Hapus
+                                                </button>
+                                            @else
+                                                <span class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/70 font-bold flex items-center gap-1">
+                                                    <i class="fas fa-shield-halved text-[8.5px]"></i> Terkunci
+                                                </span>
+                                            @endif
                                         </div>
                                     </div>
                                 </div>
@@ -567,23 +583,47 @@
         function openTransaksiModal(type) {
             const isPemasukan = type === 'pemasukan';
             const title = isPemasukan ? 'Catat Pemasukan Kas RT' : 'Catat Pengeluaran Kas RT';
-            const color = isPemasukan ? '#10b981' : '#ef4444';
+            const color = isPemasukan ? '#10b981' : '#e11d48';
+            const headerGrad = isPemasukan
+                ? 'from-emerald-600 to-teal-700'
+                : 'from-rose-600 to-red-700';
 
             Swal.fire({
-                title: title,
+                title: '',
+                width: 'min(95vw, 540px)',
                 html: `
-                    <div class="text-left space-y-3 font-sans">
-                        <div>
-                            <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Kategori Transaksi</label>
-                            <input type="text" id="swal-kategori" placeholder="Contoh: Iuran Bulanan / Honor Satpam" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-800 outline-none">
+                    <div class="text-left font-sans space-y-3.5 overflow-x-hidden">
+                        <div class="bg-gradient-to-r ${headerGrad} px-4 py-3 rounded-xl text-white flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-sm shrink-0">
+                                    <i class="fas ${isPemasukan ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down'}"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-black tracking-tight">${title}</h4>
+                                    <p class="text-[10.5px] text-white/80">Pencatatan mutasi kas manual Bendahara RT</p>
+                                </div>
+                            </div>
                         </div>
-                        <div>
-                            <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Nominal (Rp)</label>
-                            <input type="number" id="swal-nominal" placeholder="Contoh: 150000" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-800 outline-none">
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Kategori Transaksi <span class="text-rose-500">*</span></label>
+                                <input type="text" id="swal-kategori" placeholder="${isPemasukan ? 'Contoh: Donasi / Sumbangan' : 'Contoh: Perbaikan Lampu Jalan'}" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:bg-white focus:border-indigo-500">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Tanggal Transaksi <span class="text-rose-500">*</span></label>
+                                <input type="date" id="swal-tanggal" value="{{ date('Y-m-d') }}" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:bg-white focus:border-indigo-500">
+                            </div>
                         </div>
+
                         <div>
-                            <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Keterangan Transaksi</label>
-                            <textarea id="swal-keterangan" rows="2" placeholder="Tulis rincian pengeluaran/pemasukan..." class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 outline-none"></textarea>
+                            <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Nominal (Rp) <span class="text-rose-500">*</span></label>
+                            <input type="number" id="swal-nominal" min="0" step="1000" placeholder="Contoh: 150000" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-black font-mono text-slate-900 outline-none focus:bg-white focus:border-indigo-500">
+                        </div>
+
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Keterangan Rincian</label>
+                            <textarea id="swal-keterangan" rows="2" placeholder="Tulis rincian transaksi secara jelas..." class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:bg-white focus:border-indigo-500"></textarea>
                         </div>
                     </div>
                 `,
@@ -592,12 +632,21 @@
                 cancelButtonColor: '#64748b',
                 confirmButtonText: isPemasukan ? '<i class="fas fa-plus-circle"></i> Simpan Pemasukan' : '<i class="fas fa-minus-circle"></i> Simpan Pengeluaran',
                 cancelButtonText: 'Batal',
-                customClass: { popup: 'rounded-xl shadow-xl' }
+                customClass: { popup: 'rounded-2xl shadow-xl !p-4 sm:!p-5' },
+                preConfirm: () => {
+                    const nom = Number(document.getElementById('swal-nominal').value || 0);
+                    if (nom <= 0) {
+                        Swal.showValidationMessage('Masukkan nominal transaksi lebih dari 0.');
+                        return false;
+                    }
+                    return true;
+                }
             }).then((result) => {
                 if (result.isConfirmed) {
                     document.getElementById('input-kas-type').value = isPemasukan ? 'Pemasukan' : 'Pengeluaran';
                     document.getElementById('input-kas-category').value = document.getElementById('swal-kategori').value || 'Operasional';
                     document.getElementById('input-kas-amount').value = document.getElementById('swal-nominal').value || 0;
+                    document.getElementById('input-kas-date').value = document.getElementById('swal-tanggal').value || '{{ date('Y-m-d') }}';
                     document.getElementById('input-kas-description').value = document.getElementById('swal-keterangan').value || '';
                     document.getElementById('form-create-kas').submit();
                 }
@@ -607,6 +656,7 @@
         function showKasEdit(btn) {
             const data = {
                 id: btn.getAttribute('data-id'),
+                iuranId: (btn.getAttribute('data-iuran-id') || '').trim(),
                 type: btn.getAttribute('data-type') || 'Pemasukan',
                 category: btn.getAttribute('data-category') || '',
                 amount: btn.getAttribute('data-amount') || '0',
@@ -614,48 +664,90 @@
                 description: btn.getAttribute('data-description') || ''
             };
 
+            const isIuranLinked = data.iuranId !== '' || data.category.trim().toLowerCase() === 'iuran warga';
+            const headerGrad = isIuranLinked
+                ? 'from-[#0c2368] via-[#13389a] to-[#1d54d8]'
+                : (data.type === 'Pemasukan' ? 'from-emerald-600 to-teal-700' : 'from-indigo-600 to-blue-700');
+
             Swal.fire({
-                title: 'Edit Transaksi Kas RT',
+                title: '',
+                width: 'min(95vw, 560px)',
                 html: `
-                    <div class="text-left space-y-3 font-sans">
-                        <div>
-                            <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Jenis Transaksi</label>
-                            <select id="swal-edit-type" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-800 outline-none">
-                                <option value="Pemasukan" ${data.type === 'Pemasukan' ? 'selected' : ''}>+ PEMASUKAN</option>
-                                <option value="Pengeluaran" ${data.type === 'Pengeluaran' ? 'selected' : ''}>- PENGELUARAN</option>
-                            </select>
+                    <div class="text-left font-sans space-y-3.5 overflow-x-hidden">
+                        <div class="bg-gradient-to-r ${headerGrad} px-4 py-3 rounded-xl text-white flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="w-8 h-8 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-sm shrink-0">
+                                    <i class="fas ${isIuranLinked ? 'fa-lock' : 'fa-pen-to-square'}"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <h4 class="text-sm font-black tracking-tight truncate">${isIuranLinked ? 'Sesuaikan Mutasi Iuran Warga' : 'Edit Transaksi Kas RT'}</h4>
+                                    <p class="text-[10.5px] text-white/80 truncate">${isIuranLinked ? 'Tersinkronisasi otomatis dengan Manajemen Iuran' : 'Perbarui detail mutasi kas manual'}</p>
+                                </div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-white/20 border border-white/25 shrink-0">
+                                ${isIuranLinked ? '+ PEMASUKAN' : data.type.toUpperCase()}
+                            </span>
                         </div>
-                        <div>
-                            <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Kategori Transaksi</label>
-                            <input type="text" id="swal-edit-kategori" value="${data.category}" placeholder="Contoh: Iuran Bulanan / Honor Satpam" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-800 outline-none">
+
+                        ${isIuranLinked ? `
+                            <div class="p-2.5 bg-blue-50 border border-blue-200 rounded-xl text-[11px] text-blue-900 flex items-start gap-2">
+                                <i class="fas fa-shield-halved text-blue-600 mt-0.5 shrink-0"></i>
+                                <span>Transaksi ini berasal dari <strong>Setoran Iuran Warga</strong>. Jenis (<strong>Pemasukan</strong>), Kategori, dan Nominal dikunci agar tetap sinkron dengan data iuran & kuitansi. Untuk mengubah nominal, ubah lewat menu <strong>Keuangan &amp; Iuran</strong>.</span>
+                            </div>
+                        ` : ''}
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Jenis Transaksi</label>
+                                ${isIuranLinked ? `
+                                    <input type="hidden" id="swal-edit-type" value="Pemasukan">
+                                    <div class="w-full p-2.5 bg-emerald-50/70 border border-emerald-200 rounded-xl text-xs font-black text-emerald-800 flex items-center justify-between">
+                                        <span>+ PEMASUKAN</span>
+                                        <i class="fas fa-lock text-[10px] text-emerald-600"></i>
+                                    </div>
+                                ` : `
+                                    <select id="swal-edit-type" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:bg-white focus:border-indigo-500">
+                                        <option value="Pemasukan" ${data.type === 'Pemasukan' ? 'selected' : ''}>+ PEMASUKAN</option>
+                                        <option value="Pengeluaran" ${data.type === 'Pengeluaran' ? 'selected' : ''}>- PENGELUARAN</option>
+                                    </select>
+                                `}
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Kategori Transaksi</label>
+                                <input type="text" id="swal-edit-kategori" value="${data.category}" ${isIuranLinked ? 'readonly' : ''} placeholder="Contoh: Operasional / Honor Satpam" class="w-full p-2.5 ${isIuranLinked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-slate-50 text-slate-800 focus:bg-white focus:border-indigo-500'} border border-slate-200 rounded-xl text-xs font-bold outline-none">
+                            </div>
                         </div>
-                        <div>
-                            <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Nominal (Rp)</label>
-                            <input type="number" id="swal-edit-nominal" value="${parseInt(data.amount)}" placeholder="Contoh: 150000" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-800 outline-none">
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Nominal (Rp)</label>
+                                <input type="number" id="swal-edit-nominal" value="${parseInt(data.amount)}" ${isIuranLinked ? 'readonly' : ''} min="0" step="1000" class="w-full p-2.5 ${isIuranLinked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-slate-50 text-slate-900 focus:bg-white focus:border-indigo-500'} border border-slate-200 rounded-xl text-sm font-black font-mono outline-none">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Tanggal Transaksi</label>
+                                <input type="date" id="swal-edit-tanggal" value="${data.date}" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:bg-white focus:border-indigo-500">
+                            </div>
                         </div>
+
                         <div>
-                            <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Tanggal Transaksi</label>
-                            <input type="date" id="swal-edit-tanggal" value="${data.date}" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-800 outline-none">
-                        </div>
-                        <div>
-                            <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Keterangan Rincian</label>
-                            <textarea id="swal-edit-keterangan" rows="2" placeholder="Tulis rincian transaksi..." class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 outline-none">${data.description}</textarea>
+                            <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Keterangan Rincian</label>
+                            <textarea id="swal-edit-keterangan" rows="2" placeholder="Tulis rincian transaksi..." class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:bg-white focus:border-indigo-500">${data.description}</textarea>
                         </div>
                     </div>
                 `,
                 showCancelButton: true,
-                confirmButtonColor: '#4f46e5',
+                confirmButtonColor: '#1d54d8',
                 cancelButtonColor: '#64748b',
                 confirmButtonText: '<i class="fas fa-save"></i> Simpan Perubahan',
                 cancelButtonText: 'Batal',
-                customClass: { popup: 'rounded-xl shadow-xl' }
+                customClass: { popup: 'rounded-2xl shadow-xl !p-4 sm:!p-5' }
             }).then((result) => {
                 if (result.isConfirmed) {
                     const form = document.getElementById('form-update-kas');
                     form.action = `/riwayat-kas/update/${data.id}`;
-                    document.getElementById('edit-kas-type').value = document.getElementById('swal-edit-type').value;
-                    document.getElementById('edit-kas-category').value = document.getElementById('swal-edit-kategori').value;
-                    document.getElementById('edit-kas-amount').value = document.getElementById('swal-edit-nominal').value;
+                    document.getElementById('edit-kas-type').value = isIuranLinked ? 'Pemasukan' : document.getElementById('swal-edit-type').value;
+                    document.getElementById('edit-kas-category').value = isIuranLinked ? 'Iuran Warga' : document.getElementById('swal-edit-kategori').value;
+                    document.getElementById('edit-kas-amount').value = isIuranLinked ? data.amount : document.getElementById('swal-edit-nominal').value;
                     document.getElementById('edit-kas-date').value = document.getElementById('swal-edit-tanggal').value;
                     document.getElementById('edit-kas-description').value = document.getElementById('swal-edit-keterangan').value;
                     form.submit();
