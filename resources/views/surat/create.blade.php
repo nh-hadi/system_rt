@@ -55,7 +55,7 @@
                                     <i class="fas fa-file-signature text-sky-300"></i>
                                     {{ !empty($isModeWarga) ? 'Layanan Mandiri Warga' : 'Administrasi Pengurus RT' }}
                                 </span>
-                                <h1 class="text-base sm:text-xl font-bold text-white tracking-tight leading-snug">Ajukan Surat Baru</h1>
+                                <h1 class="text-base sm:text-xl font-bold text-white tracking-tight leading-snug">{{ !empty($isModeWarga) ? 'Ajukan Surat Baru' : 'Buat Surat Warga' }}</h1>
                             </div>
                         </div>
                     </div>
@@ -236,7 +236,7 @@
                                         Batal
                                     </a>
                                     <button type="button" onclick="konfirmasiPengajuanSurat()" class="flex-1 bg-[#1d54d8] hover:bg-[#13389a] text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-2 active:scale-95 cursor-pointer">
-                                        <i class="fas fa-paper-plane text-xs"></i> Kirim Pengajuan Surat
+                                        <i class="fas fa-paper-plane text-xs"></i> {{ !empty($isModeWarga) ? 'Kirim Pengajuan Surat' : 'Buat & Terbitkan Surat' }}
                                     </button>
                                 </div>
 
@@ -416,17 +416,17 @@
                                     <i class="fas fa-file-signature text-sm"></i>
                                 </div>
                                 <div>
-                                    <h3 class="font-extrabold text-slate-900 dark:text-white text-xs sm:text-sm">Konfirmasi Data Pengajuan</h3>
+                                    <h3 class="font-extrabold text-slate-900 dark:text-white text-xs sm:text-sm">{{ !empty($isModeWarga) ? 'Konfirmasi Data Pengajuan' : 'Konfirmasi Data Surat' }}</h3>
                                     <span class="text-[10.5px] text-indigo-600 dark:text-indigo-400 font-bold block">${jenisSurat}</span>
                                 </div>
                             </div>
                             <span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 text-[10px] font-black uppercase tracking-wider">
-                                Draft Surat
+                                {{ !empty($isModeWarga) ? 'Draft Surat' : 'Siap Terbit' }}
                             </span>
                         </div>
 
                         <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                            Pastikan rincian data pemohon berikut sudah benar sebelum diajukan ke Pengurus RT:
+                            {{ !empty($isModeWarga) ? 'Pastikan rincian data pemohon berikut sudah benar sebelum diajukan ke Pengurus RT:' : 'Pastikan rincian data berikut sudah benar. Surat akan langsung diterbitkan dengan nomor resmi dan siap dicetak:' }}
                         </p>
 
                         <!-- Lembar Identitas Dokumen Resmi (Format Nomor & Titik Dua Rapi) -->
@@ -480,7 +480,7 @@
                                 Periksa Lagi
                             </button>
                             <button type="button" onclick="document.getElementById('form-create-surat').submit()" class="px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold text-xs rounded-xl shadow-md shadow-indigo-600/20 transition-all flex items-center gap-1.5 active:scale-95 cursor-pointer">
-                                <i class="fas fa-paper-plane text-[10px]"></i> Ya, Kirim Pengajuan
+                                <i class="fas fa-paper-plane text-[10px]"></i> {{ !empty($isModeWarga) ? 'Ya, Kirim Pengajuan' : 'Ya, Buat & Terbitkan' }}
                             </button>
                         </div>
                     </div>

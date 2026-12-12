@@ -202,6 +202,62 @@ class SuratController extends Controller
     }
 
     /**
+     * Bangun nomor surat resmi: [Urut Bulan]/[Kode]_[nort].[norw]/[Bulan Angka]/[Tahun]
+     */
+    protected function buildLetterNumber(Surat $surat): string
+    {
+        $bulanSekarang = (int) date('m');
+        $tahunSekarang = (int) date('Y');
+
+        $typeLower = strtolower($surat->type ?? '');
+        if (str_contains($typeLower, 'domisili')) {
+            $typeCode = 'SKD';
+        } elseif (str_contains($typeLower, 'kematian') || str_contains($typeLower, 'meninggal')) {
+            $typeCode = 'SKK';
+        } elseif (str_contains($typeLower, 'tidak mampu') || str_contains($typeLower, 'sktm')) {
+            $typeCode = 'SKTM';
+        } elseif (str_contains($typeLower, 'pengantar')) {
+            $typeCode = 'SKP';
+        } elseif (str_contains($typeLower, 'usaha')) {
+            $typeCode = 'SKU';
+        } else {
+            // Singkatan dari huruf awal setiap kata untuk jenis custom
+            $acronym = '';
+            foreach (preg_split('/\s+/', trim($surat->type ?? '')) as $w) {
+                $clean = preg_replace('/[^a-zA-Z0-9]/', '', $w);
+                if ($clean !== '') {
+                    $acronym .= strtoupper(substr($clean, 0, 1));
+                }
+            }
+            $typeCode = $acronym ?: 'SK';
+        }
+
+        $rtRwRaw = $surat->warga?->kartuKeluarga?->rt_rw ?? 'RT 01 / RW 09';
+        preg_match('/RT\s*(\d+)/i', $rtRwRaw, $rtMatch);
+        preg_match('/RW\s*(\d+)/i', $rtRwRaw, $rwMatch);
+        $rtNum = !empty($rtMatch[1]) ? sprintf('%02d', (int) $rtMatch[1]) : '01';
+        $rwNum = !empty($rwMatch[1]) ? sprintf('%02d', (int) $rwMatch[1]) : '09';
+
+        // Urutan per jenis surat pada bulan & tahun berjalan (record ini tidak dihitung)
+        $approvedCountThisMonth = Surat::whereIn('status', ['Disetujui', 'Selesai'])
+            ->where('type', $surat->type)
+            ->whereMonth('updated_at', $bulanSekarang)
+            ->whereYear('updated_at', $tahunSekarang)
+            ->where('id', '!=', $surat->id)
+            ->count();
+
+        return sprintf(
+            '%s/%s_%s.%s/%s/%s',
+            sprintf('%03d', $approvedCountThisMonth + 1),
+            $typeCode,
+            $rtNum,
+            $rwNum,
+            sprintf('%02d', $bulanSekarang),
+            $tahunSekarang
+        );
+    }
+
+    /**
      * Simpan permohonan surat baru
      */
     public function store(Request $request)
@@ -235,6 +291,22 @@ class SuratController extends Controller
             'reason' => $request->reason,
             'status' => 'Menunggu',
         ]);
+
+        // Pengurus/Admin membuat surat langsung terbit (tanpa alur pengajuan & approval)
+        $user = Auth::user();
+        $isModeWarga = $user && ($user->isWarga() || session('active_portal_mode') === 'warga');
+
+        if (!$isModeWarga) {
+            $surat->load('warga.kartuKeluarga');
+            $nomorSurat = $this->buildLetterNumber($surat);
+            $surat->update([
+                'letter_number' => $nomorSurat,
+                'status' => 'Disetujui',
+            ]);
+
+            return redirect()->route('surat.print', $surat->id)
+                ->with('success', "Surat langsung diterbitkan dengan Nomor: {$nomorSurat}");
+        }
 
         try {
             $pemohon = Warga::find($request->warga_id);
@@ -276,59 +348,7 @@ class SuratController extends Controller
     {
         $surat = Surat::with('warga.kartuKeluarga')->findOrFail($id);
 
-        $bulanSekarang = (int)date('m');
-        $tahunSekarang = (int)date('Y');
-
-        $bulanRomawi = [1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV', 5 => 'V', 6 => 'VI', 7 => 'VII', 8 => 'VIII', 9 => 'IX', 10 => 'X', 11 => 'XI', 12 => 'XII'];
-        $romawiBulan = $bulanRomawi[$bulanSekarang];
-
-        // Tentukan singkatan jenis surat
-        $typeLower = strtolower($surat->type ?? '');
-        if (str_contains($typeLower, 'domisili')) {
-            $typeCode = 'SKD';
-        } elseif (str_contains($typeLower, 'kematian') || str_contains($typeLower, 'meninggal')) {
-            $typeCode = 'SKK';
-        } elseif (str_contains($typeLower, 'tidak mampu') || str_contains($typeLower, 'sktm')) {
-            $typeCode = 'SKTM';
-        } elseif (str_contains($typeLower, 'pengantar')) {
-            $typeCode = 'SKP';
-        } elseif (str_contains($typeLower, 'usaha')) {
-            $typeCode = 'SKU';
-        } else {
-            // Singkatan dari huruf awal setiap kata untuk jenis custom
-            $words = preg_split('/\s+/', trim($surat->type ?? ''));
-            $acronym = '';
-            foreach ($words as $w) {
-                $clean = preg_replace('/[^a-zA-Z0-9]/', '', $w);
-                if (!empty($clean)) {
-                    $acronym .= strtoupper(substr($clean, 0, 1));
-                }
-            }
-            $typeCode = $acronym ?: 'SK';
-        }
-
-        $rtRwRaw = $surat->warga?->kartuKeluarga?->rt_rw ?? 'RT 01 / RW 09';
-        preg_match('/RT\s*(\d+)/i', $rtRwRaw, $rtMatch);
-        preg_match('/RW\s*(\d+)/i', $rtRwRaw, $rwMatch);
-        $rtNum = !empty($rtMatch[1]) ? sprintf('%02d', (int)$rtMatch[1]) : '01';
-        $rwNum = !empty($rwMatch[1]) ? sprintf('%02d', (int)$rwMatch[1]) : '09';
-
-        // Hitung jumlah surat per JENIS SURAT yang sudah disetujui / keluar pada bulan & tahun ini
-        $approvedCountThisMonth = Surat::whereIn('status', ['Disetujui', 'Selesai'])
-            ->where('type', $surat->type)
-            ->where(function ($q) use ($bulanSekarang, $tahunSekarang) {
-                $q->whereMonth('updated_at', $bulanSekarang)
-                    ->whereYear('updated_at', $tahunSekarang);
-            })
-            ->where('id', '!=', $surat->id)
-            ->count();
-
-        $nomorUrutBulanIni = sprintf('%03d', $approvedCountThisMonth + 1);
-        $bulanAngka = sprintf('%02d', $bulanSekarang);
-
-        // Format nomor surat: [Nomor Urut Bulan Ini]/[Singkatan_Jenis_Surat]_[nort].[norw]/[Bulan Angka]/[Tahun]
-        // Contoh: 004/SKTM_01.09/09/2026
-        $nomorSurat = sprintf('%s/%s_%s.%s/%s/%s', $nomorUrutBulanIni, $typeCode, $rtNum, $rwNum, $bulanAngka, $tahunSekarang);
+        $nomorSurat = $this->buildLetterNumber($surat);
 
         $surat->update([
             'letter_number' => $nomorSurat,

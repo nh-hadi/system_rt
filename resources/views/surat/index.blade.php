@@ -87,7 +87,7 @@
                             <div class="flex items-center gap-2.5 shrink-0 flex-wrap sm:flex-nowrap">
                                 <a href="{{ url('/surat/create') }}" class="w-full sm:w-auto px-5 py-2.5 sm:py-3 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-amber-500/25 flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer">
                                     <i class="fas fa-plus-circle text-sm"></i>
-                                    <span>Ajukan Surat Baru</span>
+                                    <span>{{ !empty($isModeWarga) ? 'Ajukan Surat Baru' : 'Buat Surat Warga' }}</span>
                                 </a>
                             </div>
                         </div>
