@@ -160,7 +160,7 @@
 </style>
 <div class="pdf-action-bar no-print">
     <div class="brand-info">
-        <a href="{{ $backUrl ?? url()->previous() }}" onclick="if(window.history.length > 1) { window.history.back(); return false; }" class="btn-back-icon" title="Kembali">
+        <a href="{{ $backUrl ?? url()->previous() }}" onclick="return handleBackClick(this.href);" class="btn-back-icon" title="Kembali">
             <i class="fas fa-arrow-left"></i>
         </a>
         <div class="brand-icon">
@@ -182,6 +182,40 @@
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script>
+    // Tombol Kembali: preview dokumen selalu dibuka di tab baru (target="_blank"),
+    // jadi klik Kembali harus MENUTUP tab preview dan fokus balik ke tab asal.
+    // Bila browser menolak menutup tab, alihkan ke halaman asal di tab yang sama.
+    function handleBackClick(fallbackUrl) {
+        var opener = window.opener;
+        var openedInNewTab = !!opener || window.history.length <= 1;
+
+        if (openedInNewTab) {
+            try {
+                if (opener && !opener.closed) opener.focus();
+            } catch (e) {}
+
+            window.close();
+            setTimeout(function () {
+                if (!window.closed && fallbackUrl) {
+                    window.location.replace(fallbackUrl);
+                }
+            }, 200);
+            return false;
+        }
+
+        if (window.history.length > 1) {
+            window.history.back();
+            return false;
+        }
+
+        if (fallbackUrl) {
+            window.location.href = fallbackUrl;
+            return false;
+        }
+
+        return true;
+    }
+
     function downloadCommonPdf(selector, filename) {
         const el = document.querySelector(selector);
         if (!el || typeof html2pdf === 'undefined') {

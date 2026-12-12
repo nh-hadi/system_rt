@@ -43,8 +43,20 @@
                         </div>
                     </div>
 
+                    @if($errors->any())
+                        <div class="mb-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-start gap-2">
+                            <i class="fas fa-circle-exclamation mt-0.5"></i>
+                            <ul class="list-disc pl-4 space-y-0.5">
+                                @foreach($errors->all() as $err)
+                                    <li>{{ $err }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
                     <form action="{{ route('pengurus.update', $pengurus->id) }}" method="POST">
                         @csrf
+                        @method('PUT')
                         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                             
                             <!-- Left: Profile Preview Card -->
@@ -77,7 +89,7 @@
                                                 <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Jabatan Kepengurusan RT</label>
                                                 <span class="text-[9px] text-indigo-600 font-bold"><i class="fas fa-shield-alt mr-0.5"></i> Sesuai Penetapan Role</span>
                                             </div>
-                                            <select name="position" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-indigo-500 font-bold text-xs text-slate-700">
+                                            <select id="input-jabatan" name="position" onchange="updateSlotLocks()" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-indigo-500 font-bold text-xs text-slate-700">
                                                 @if(isset($roles) && count($roles) > 0)
                                                     @foreach($roles as $r)
                                                         <option value="{{ $r->role }}" {{ old('position', $pengurus->position) == $r->role ? 'selected' : '' }}>
@@ -92,6 +104,7 @@
                                                     <option value="Pengurus" {{ $pengurus->position == 'Pengurus' ? 'selected' : '' }}>Pengurus</option>
                                                 @endif
                                             </select>
+                                            <p id="slot-lock-hint" class="hidden text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5"></p>
                                         </div>
 
                                         <!-- Wilayah RT / RT Berapa -->
@@ -100,10 +113,10 @@
                                                 <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Wilayah RT / Bertugas di RT Berapa</label>
                                                 <span class="text-[9px] text-amber-600 font-bold"><i class="fas fa-map-pin mr-0.5"></i> Multi RT</span>
                                             </div>
-                                            <select name="rt" required class="w-full px-4 py-2.5 bg-amber-50/30 border border-amber-200/80 rounded-xl outline-none focus:border-amber-500 font-bold text-xs text-slate-700">
+                                            <select id="input-rt" name="rt" onchange="updateSlotLocks()" required class="w-full px-4 py-2.5 bg-amber-50/30 border border-amber-200/80 rounded-xl outline-none focus:border-amber-500 font-bold text-xs text-slate-700">
                                                 @if(isset($masterRts) && count($masterRts) > 0)
                                                     @foreach($masterRts as $mRt)
-                                                        <option value="{{ $mRt->nama_rt }}" {{ old('rt', $pengurus->rt) == $mRt->nama_rt ? 'selected' : '' }}>
+                                                        <option value="{{ $mRt->nama_rt }}" {{ \App\Models\Pengurus::rtKey(old('rt', $pengurus->rt)) === \App\Models\Pengurus::rtKey($mRt->nama_rt) ? 'selected' : '' }}>
                                                             {{ $mRt->nama_rt }}
                                                         </option>
                                                     @endforeach
@@ -122,10 +135,23 @@
                                         <!-- Status Keaktifan -->
                                         <div class="space-y-1 md:col-span-2">
                                             <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Status Keaktifan</label>
-                                            <select name="status" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-indigo-500 font-bold text-xs text-slate-700">
+                                            <select id="input-status" name="status" onchange="toggleExitFields()" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-indigo-500 font-bold text-xs text-slate-700">
                                                 <option value="Aktif" {{ old('status', $pengurus->status) == 'Aktif' ? 'selected' : '' }}>Aktif (Menjabat)</option>
-                                                <option value="Demisioner" {{ old('status', $pengurus->status) == 'Demisioner' ? 'selected' : '' }}>Demisioner (Purna Tugas)</option>
+                                                <option value="Demisioner" {{ old('status', $pengurus->status) == 'Demisioner' ? 'selected' : '' }}>OFF / Demisioner (Purna Tugas)</option>
                                             </select>
+                                            <p class="text-[9px] text-slate-400 italic">* OFF / DEMISIONER otomatis membuka kembali slot jabatan &amp; wilayah RT dan memindahkan data ke Riwayat Pengurus.</p>
+                                        </div>
+
+                                        <!-- Info Berhenti (khusus OFF / Demisioner) -->
+                                        <div id="exit-info-fields" class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4 {{ old('status', $pengurus->status) == 'Demisioner' ? '' : 'hidden' }}">
+                                            <div class="space-y-1">
+                                                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tanggal Berhenti</label>
+                                                <input type="date" name="exit_date" value="{{ old('exit_date', $pengurus->exit_date) }}" class="w-full px-4 py-2.5 bg-rose-50/40 border border-rose-200 rounded-xl outline-none focus:border-rose-500 font-bold text-xs text-slate-700">
+                                            </div>
+                                            <div class="space-y-1">
+                                                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Keterangan Berhenti (Opsional)</label>
+                                                <input type="text" name="exit_note" value="{{ old('exit_note', $pengurus->exit_note) }}" placeholder="Contoh: Habis masa bakti / mengundurkan diri" class="w-full px-4 py-2.5 bg-rose-50/40 border border-rose-200 rounded-xl outline-none focus:border-rose-500 font-bold text-xs text-slate-700">
+                                            </div>
                                         </div>
 
                                         <!-- Periode Mulai -->
@@ -165,6 +191,80 @@
     </div>
 
     <script>
+        // Slot jabatan inti yang sudah terisi (pengurus AKTIF lain, record ini dikecualikan)
+        const occupiedSlots = @json($slotMap ?? []);
+
+        function corePositionKey(val) {
+            const s = (val || '').toLowerCase();
+            if (!s) return null;
+            if (s.includes('ketua') && !s.includes('wakil') && !s.includes('rw')) return 'ketua rt';
+            if (s.includes('sekretaris')) return 'sekretaris';
+            if (s.includes('bendahara')) return 'bendahara';
+            return null;
+        }
+
+        function rtKey(val) {
+            const digits = (val || '').replace(/\D/g, '');
+            return digits ? digits.slice(0, 2).padStart(2, '0') : (val || '').toLowerCase().trim();
+        }
+
+        function updateSlotLocks() {
+            const posSel = document.getElementById('input-jabatan');
+            const rtSel = document.getElementById('input-rt');
+            const hint = document.getElementById('slot-lock-hint');
+            if (!posSel || !rtSel) return;
+
+            const core = corePositionKey(posSel.value);
+
+            Array.from(rtSel.options).forEach(opt => {
+                if (!opt.value || opt.value === 'Semua RT (Tingkat RW)') return;
+                if (!opt.dataset.baseLabel) opt.dataset.baseLabel = opt.textContent.trim();
+                const taken = core ? occupiedSlots[core + '|' + rtKey(opt.value)] : null;
+                opt.disabled = !!taken;
+                opt.textContent = taken ? `${opt.dataset.baseLabel} (Sudah terisi: ${taken})` : opt.dataset.baseLabel;
+            });
+
+            Array.from(posSel.options).forEach(opt => {
+                if (!opt.value) return;
+                if (!opt.dataset.baseLabel) opt.dataset.baseLabel = opt.textContent.trim();
+                const c = corePositionKey(opt.value);
+                const taken = c ? occupiedSlots[c + '|' + rtKey(rtSel.value)] : null;
+                opt.disabled = !!taken;
+                opt.textContent = taken ? `${opt.dataset.baseLabel} (${rtSel.value} terisi: ${taken})` : opt.dataset.baseLabel;
+            });
+
+            let msg = '';
+            if (rtSel.selectedOptions[0]?.disabled) {
+                const firstRt = Array.from(rtSel.options).find(o => !o.disabled && o.value);
+                if (firstRt) {
+                    rtSel.value = firstRt.value;
+                    msg = `Wilayah ${firstRt.dataset.baseLabel || firstRt.value} dipilih otomatis (opsi lain sudah terisi).`;
+                }
+            }
+            if (posSel.selectedOptions[0]?.disabled) {
+                const firstPos = Array.from(posSel.options).find(o => !o.disabled && o.value);
+                posSel.value = firstPos ? firstPos.value : '';
+                if (posSel.value) {
+                    msg = `Jabatan ${firstPos.dataset.baseLabel || firstPos.value} dipilih otomatis (jabatan lain sudah terisi).`;
+                }
+            }
+
+            if (hint) {
+                hint.textContent = msg;
+                hint.classList.toggle('hidden', !msg);
+            }
+        }
+
+        function toggleExitFields() {
+            const status = document.getElementById('input-status')?.value;
+            document.getElementById('exit-info-fields')?.classList.toggle('hidden', status !== 'Demisioner');
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            updateSlotLocks();
+            toggleExitFields();
+        });
+
         function previewAvatar(input) {
             if (input.files && input.files[0]) {
                 var reader = new FileReader();

@@ -447,7 +447,7 @@
                                                     <i class="fas fa-home text-xs text-indigo-500"></i>
                                                     <span>{{ $channel->house_number }}</span>
                                                     @if($channel->kk?->rt_rw)
-                                                        <span class="text-slate-300 dark:text-slate-600">â€¢</span>
+                                                        <span class="text-slate-300 dark:text-slate-600">&bull;</span>
                                                         <span>{{ $channel->kk->rt_rw }}</span>
                                                     @endif
                                                 </p>
@@ -512,8 +512,8 @@
                                 @php
                                     $chatPartnerName = $isPengurus ? $activeChannel->user->name : 'Pengurus & Bendahara RT 02 / RW 09';
                                     $chatPartnerSubtitle = $isPengurus 
-                                        ? ('Rumah ' . $activeChannel->house_number . ($activeChannel->warga?->phone ? ' â€¢ ' . $activeChannel->warga->phone : ($activeChannel->user->phone ? ' â€¢ ' . $activeChannel->user->phone : '')))
-                                        : ('Sekretariat RT â€¢ Hotline Pengurus' . ($pengurusContact ? ' (' . $pengurusContact->name . ')' : ''));
+                                        ? ('Rumah ' . $activeChannel->house_number . ($activeChannel->warga?->phone ? ' • ' . $activeChannel->warga->phone : ($activeChannel->user->phone ? ' • ' . $activeChannel->user->phone : '')))
+                                        : ('Sekretariat RT • Hotline Pengurus' . ($pengurusContact ? ' (' . $pengurusContact->name . ')' : ''));
                                     $chatPartnerPhone = $isPengurus ? ($activeChannel->warga?->phone ?: $activeChannel->user->phone) : ($pengurusContact?->phone);
                                     $chatPartnerWa = $isPengurus ? ($activeChannel->warga?->wa_number ?: $activeChannel->user->wa_number) : ($pengurusWa ?? null);
                                 @endphp
@@ -564,7 +564,7 @@
                                                 @else
                                                     <span class="text-emerald-600 dark:text-emerald-400 font-medium">Online</span>
                                                 @endif
-                                                <span class="text-slate-300 dark:text-slate-600">â€¢</span>
+                                                <span class="text-slate-300 dark:text-slate-600">&bull;</span>
                                                 <span class="truncate">{{ $chatPartnerSubtitle }}</span>
                                             </p>
                                         </div>
@@ -710,7 +710,7 @@
                                         <div class="flex flex-col {{ $isSelf ? 'items-end' : 'items-start' }} space-y-1 message-bubble-item" data-id="{{ $msg->id }}" data-pembayaran-id="{{ $msg->pembayaran_iuran_id }}">
                                             <div class="flex items-center gap-2 px-1 text-xs text-slate-400 font-semibold">
                                                 <span>{{ $msg->sender?->name ?? 'Pengurus RT' }}</span>
-                                                <span>â€¢</span>
+                                                <span>&bull;</span>
                                                 <span>{{ $msg->created_at->format('d M, H:i') }}</span>
                                                 @if(!$isSelf && !$msg->is_read)
                                                     <span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-rose-500 text-white">Baru</span>
@@ -905,7 +905,7 @@
                                                 </div>
                                                 <div>
                                                     <h4 class="text-xs sm:text-sm font-bold text-amber-950 dark:text-amber-200">
-                                                        Chat Terkunci â€” Akun Baru Belum Dikonfirmasi
+                                                        Chat Terkunci &mdash; Akun Baru Belum Dikonfirmasi
                                                     </h4>
                                                     <p class="text-[11px] sm:text-xs text-amber-800 dark:text-amber-300">
                                                         Periksa data lengkap warga pendaftar lalu klik <b>Konfirmasi Akun</b> untuk membuka akses chat dan mengaktifkan warga.
@@ -930,26 +930,26 @@
                                             <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-0.5">Balas:</span>
                                             @if($isPengurus)
                                                 <button type="button" onclick="fillInput('Iuran sudah diverifikasi dan masuk kas RT, terima kasih pak!')" class="px-3 py-1.5 bg-white dark:bg-[#2a3942] hover:bg-emerald-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-full text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 border border-slate-200/80 dark:border-slate-700">
-                                                    âœ“ Iuran diterima
+                                                    <i class="fas fa-check"></i> Iuran diterima
                                                 </button>
                                                 <button type="button" onclick="fillInput('Bukti transfer tidak terbaca jelas, mohon kirimkan ulang foto struk yang terang ya.')" class="px-3 py-1.5 bg-white dark:bg-[#2a3942] hover:bg-indigo-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-full text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 border border-slate-200/80 dark:border-slate-700">
-                                                    ðŸ“· Minta struk ulang
+                                                    <i class="fas fa-receipt"></i> Minta struk ulang
                                                 </button>
                                                 <button type="button" onclick="fillInput('Mohon dicek kembali, dana transfer belum masuk ke rekening kas RT.')" class="px-3 py-1.5 bg-white dark:bg-[#2a3942] hover:bg-indigo-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-full text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 border border-slate-200/80 dark:border-slate-700">
-                                                    âš ï¸ Dana belum masuk
+                                                    <i class="fas fa-triangle-exclamation"></i> Dana belum masuk
                                                 </button>
                                             @else
                                                 <button type="button" onclick="fillInput('Selamat siang pak bendahara, saya sudah transfer iuran kas RT ya.')" class="px-3 py-1.5 bg-white dark:bg-[#2a3942] hover:bg-emerald-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-full text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 border border-slate-200/80 dark:border-slate-700">
-                                                    ðŸ’³ Sudah transfer iuran
+                                                    <i class="fas fa-money-bill-transfer"></i> Sudah transfer iuran
                                                 </button>
                                                 <button type="button" onclick="fillInput('Mohon kuitansi digital resminya ya pak bendahara.')" class="px-3 py-1.5 bg-white dark:bg-[#2a3942] hover:bg-indigo-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-full text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 border border-slate-200/80 dark:border-slate-700">
-                                                    ðŸ“„ Minta kuitansi
+                                                    <i class="fas fa-file-invoice"></i> Minta kuitansi
                                                 </button>
                                                 <button type="button" onclick="fillInput('Apakah iuran kas RT untuk bulan ini sudah lunas pak?')" class="px-3 py-1.5 bg-white dark:bg-[#2a3942] hover:bg-sky-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-full text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 border border-slate-200/80 dark:border-slate-700">
-                                                    â“ Cek status iuran
+                                                    <i class="fas fa-circle-question"></i> Cek status iuran
                                                 </button>
                                                 <button type="button" onclick="fillInput('Terima kasih banyak pak pengurus atas konfirmasinya.')" class="px-3 py-1.5 bg-white dark:bg-[#2a3942] hover:bg-emerald-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-full text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 border border-slate-200/80 dark:border-slate-700">
-                                                    ðŸ™ Terima kasih
+                                                    <i class="fas fa-hands-praying"></i> Terima kasih
                                                 </button>
                                             @endif
                                         </div>
@@ -980,7 +980,7 @@
                                                 <div id="attachment-indicator" class="hidden absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-xs text-emerald-700 font-bold bg-emerald-100 dark:bg-emerald-950 px-2.5 py-1 rounded-full border border-emerald-300">
                                                     <i class="fas fa-image text-xs"></i>
                                                     <span id="attachment-name" class="truncate max-w-[100px]">Gambar</span>
-                                                    <button type="button" onclick="clearAttachment()" class="text-rose-500 hover:text-rose-700 ml-1 font-bold">âœ•</button>
+                                                    <button type="button" onclick="clearAttachment()" class="text-rose-500 hover:text-rose-700 ml-1 font-bold"><i class="fas fa-xmark"></i></button>
                                                 </div>
                                             </div>
 
@@ -1007,7 +1007,7 @@
                 <h3 class="font-black text-sm uppercase tracking-wider flex items-center gap-2 font-heading">
                     <i class="fas fa-circle-check"></i> Konfirmasi Setoran Iuran
                 </h3>
-                <button type="button" onclick="closeVerifikasiModal()" class="w-6 h-6 rounded-md hover:bg-white/20 flex items-center justify-center text-xs">âœ•</button>
+                <button type="button" onclick="closeVerifikasiModal()" class="w-6 h-6 rounded-md hover:bg-white/20 flex items-center justify-center text-xs"><i class="fas fa-xmark"></i></button>
             </div>
             <form id="form-verifikasi-pembayaran" method="POST" action="">
                 @csrf
@@ -1040,7 +1040,7 @@
                 <h3 class="font-black text-sm uppercase tracking-wider flex items-center gap-2 font-heading">
                     <i class="fas fa-times-circle"></i> Tolak Pembayaran Iuran
                 </h3>
-                <button type="button" onclick="closeTolakModal()" class="w-6 h-6 rounded-md hover:bg-white/20 flex items-center justify-center text-xs">âœ•</button>
+                <button type="button" onclick="closeTolakModal()" class="w-6 h-6 rounded-md hover:bg-white/20 flex items-center justify-center text-xs"><i class="fas fa-xmark"></i></button>
             </div>
             <form id="form-tolak-pembayaran" method="POST" action="">
                 @csrf
@@ -1071,7 +1071,7 @@
                 <h3 class="font-black text-sm uppercase tracking-wider flex items-center gap-2 font-heading">
                     <i class="fas fa-comment-medical text-amber-300"></i> Mulai Chat Warga Baru
                 </h3>
-                <button type="button" onclick="closeNewChatModal()" class="w-6 h-6 rounded-md hover:bg-white/20 flex items-center justify-center text-xs">âœ•</button>
+                <button type="button" onclick="closeNewChatModal()" class="w-6 h-6 rounded-md hover:bg-white/20 flex items-center justify-center text-xs"><i class="fas fa-xmark"></i></button>
             </div>
 
             <!-- Search input filter -->
@@ -1106,7 +1106,7 @@
                                 <h4 class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">{{ $w->name }}</h4>
                                 <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate flex items-center gap-1.5 mt-0.5">
                                     <span class="inline-flex items-center gap-0.5"><i class="fas fa-home text-[10px] text-slate-400"></i> No. {{ $houseNo }}</span>
-                                    <span>â€¢</span>
+                                    <span>&bull;</span>
                                     <span class="font-mono">{{ $targetPhone }}</span>
                                 </p>
                             </div>
@@ -1139,7 +1139,7 @@
                 <h3 class="font-black text-sm uppercase tracking-wider flex items-center gap-2 font-heading">
                     <i class="fas fa-file-invoice-dollar text-amber-300"></i> Kirim Setoran &amp; Bukti Iuran RT
                 </h3>
-                <button type="button" onclick="closeBayarIuranModal()" class="w-6 h-6 rounded-md hover:bg-white/20 flex items-center justify-center text-xs">âœ•</button>
+                <button type="button" onclick="closeBayarIuranModal()" class="w-6 h-6 rounded-md hover:bg-white/20 flex items-center justify-center text-xs"><i class="fas fa-xmark"></i></button>
             </div>
 
             <form action="{{ route('portal-warga.tagihan.bayar') }}" method="POST" enctype="multipart/form-data">
@@ -1240,7 +1240,7 @@
                     <a id="lightbox-download" href="#" target="_blank" download class="px-2.5 py-1 bg-white/20 hover:bg-white/30 rounded-lg text-white text-xs flex items-center gap-1">
                         <i class="fas fa-download"></i> Unduh
                     </a>
-                    <button type="button" onclick="closeLightbox()" class="w-7 h-7 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center text-white">âœ•</button>
+                    <button type="button" onclick="closeLightbox()" class="w-7 h-7 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center text-white"><i class="fas fa-xmark"></i></button>
                 </div>
             </div>
             <img id="lightbox-img" src="" class="max-h-[80vh] w-auto max-w-full rounded-2xl object-contain shadow-2xl border border-white/20" alt="Preview">
@@ -1578,7 +1578,7 @@
 
                                     <!-- Actions -->
                                     <div class="mt-3.5 flex items-center gap-2">
-                                        <a href="/portal-warga/kuitansi/${pembayaranId}?print=1" target="_blank" class="flex-1 py-2.5 px-3 rounded-xl bg-[#1d54d8] hover:bg-[#13389a] active:scale-[0.98] text-white text-xs font-bold text-center flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer">
+                                        <a href="/portal-warga/kuitansi/${pembayaranId}?print=1&back={{ urlencode(route('notifikasi.index')) }}" target="_blank" class="flex-1 py-2.5 px-3 rounded-xl bg-[#1d54d8] hover:bg-[#13389a] active:scale-[0.98] text-white text-xs font-bold text-center flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer">
                                             <i class="fas fa-print text-xs"></i> Cetak / Simpan PDF
                                         </a>
                                         <button type="button" onclick="Swal.close();" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition-all cursor-pointer">
@@ -1637,7 +1637,7 @@
             bubbleDiv.innerHTML = `
                 <div class="flex items-center gap-1.5 px-1 text-xs text-slate-400 font-semibold">
                     <span>${data.sender_name}</span>
-                    <span>â€¢</span>
+                    <span>&bull;</span>
                     <span>${data.time}</span>
                 </div>
                 <div class="max-w-[85%] sm:max-w-md rounded-2xl px-4 py-2.5 shadow-xs ${bubbleBg}">

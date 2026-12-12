@@ -306,7 +306,7 @@
                                                         <i class="fas fa-spinner fa-spin text-xs"></i> Sedang diverifikasi RT
                                                     </span>
                                                     <span class="text-[9px] text-slate-400 block truncate">
-                                                        Metode: {{ $pem->payment_method ?? 'Transfer' }} â€¢ {{ date('d M Y', strtotime($pem->payment_date ?? now())) }}
+                                                        Metode: {{ $pem->payment_method ?? 'Transfer' }} &bull; {{ date('d M Y', strtotime($pem->payment_date ?? now())) }}
                                                     </span>
                                                 </div>
                                             @endif
@@ -401,7 +401,7 @@
                                         <div class="flex items-start justify-between gap-2">
                                             <div>
                                                 <h4 class="text-xs font-black text-slate-800">{{ $pem->iuran->title ?? 'Iuran RT' }}</h4>
-                                                <p class="text-[10px] text-slate-400 font-medium">Periode: {{ $pem->period_month }} â€¢ {{ $pem->payment_date ? date('d M Y', strtotime($pem->payment_date)) : '-' }}</p>
+                                                <p class="text-[10px] text-slate-400 font-medium">Periode: {{ $pem->period_month }} &bull; {{ $pem->payment_date ? date('d M Y', strtotime($pem->payment_date)) : '-' }}</p>
                                             </div>
                                             <div class="text-right shrink-0">
                                                 <p class="text-xs font-black font-mono text-slate-900">Rp {{ number_format($pem->amount_paid, 0, ',', '.') }}</p>
@@ -1113,7 +1113,7 @@
                                 previewThumb.src = canvas.toDataURL('image/jpeg', 0.8);
                             }
                             if (statsEl) {
-                                statsEl.innerHTML = `<strong>${displayOrig}</strong> âž” <strong class="text-emerald-700 font-mono">${displayComp}</strong> <span class="px-1.5 py-0.2 bg-emerald-100 text-emerald-800 rounded font-bold text-[9.5px]">Hemat ${savedPercent}%</span>`;
+                                statsEl.innerHTML = `<strong>${displayOrig}</strong> &rarr; <strong class="text-emerald-700 font-mono">${displayComp}</strong> <span class="px-1.5 py-0.2 bg-emerald-100 text-emerald-800 rounded font-bold text-[9.5px]">Hemat ${savedPercent}%</span>`;
                             }
                         }, 'image/jpeg', 0.78);
                     };

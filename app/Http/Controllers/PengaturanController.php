@@ -343,7 +343,8 @@ class PengaturanController extends Controller
                 'kelurahan' => $request->kelurahan,
                 'kecamatan' => $request->kecamatan,
                 'kota_kabupaten' => $request->kota_kabupaten,
-                'provinsi' => $request->provinsi,
+                // provinsi NOT NULL di DB: form tidak mengirim field ini
+                'provinsi' => $request->filled('provinsi') ? $request->provinsi : ($existing->provinsi ?? 'Jawa Barat'),
                 'notes' => $request->notes,
                 'updated_at' => now(),
             ];

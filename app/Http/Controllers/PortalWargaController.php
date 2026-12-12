@@ -861,6 +861,43 @@ class PortalWargaController extends Controller
     }
 
     /**
+     * Tentukan URL tombol "Kembali" pada kuitansi.
+     *
+     * Kuitansi sering dibuka di tab baru sehingga riwayat browser kosong dan
+     * window.history.back() tidak bisa dipakai. Urutan: ?back= eksplisit,
+     * referer yang masih host sama, lalu default sesuai mode aktif.
+     */
+    protected function resolveKuitansiBackUrl(Request $request, ?PembayaranIuran $pembayaran = null): string
+    {
+        $explicit = trim((string) $request->query('back', ''));
+        if ($explicit !== '' && !preg_match('#^https?://#i', $explicit)) {
+            return url($explicit);
+        }
+
+        $referer = (string) $request->headers->get('referer', '');
+        if ($referer !== '') {
+            $host = parse_url($referer, PHP_URL_HOST);
+            $path = (string) parse_url($referer, PHP_URL_PATH);
+
+            if ($host === $request->getHost() && $path !== '' && !str_contains($path, '/kuitansi/')) {
+                return $referer;
+            }
+        }
+
+        // Mode warga: kembali ke daftar tagihan pribadi
+        if (session('active_portal_mode') === 'warga' || optional(Auth::user())->isWarga()) {
+            return route('portal-warga.tagihan');
+        }
+
+        // Mode pengurus/admin: kembali ke halaman iuran yang sedang dikelola
+        if ($pembayaran?->iuran_id) {
+            return route('iuran.show', $pembayaran->iuran_id);
+        }
+
+        return route('iuran.index');
+    }
+
+    /**
      * Cetak / Tampilkan Kuitansi Resmi Pembayaran Iuran Warga (Mendukung Web View & JSON Modal)
      */
     public function kuitansi(Request $request, $id)
@@ -947,6 +984,8 @@ class PortalWargaController extends Controller
             ? \Illuminate\Support\Facades\DB::table('app_settings')->first()
             : null;
 
+        $backUrl = $this->resolveKuitansiBackUrl($request, $pembayaran);
+
         if ($request->ajax() || $request->wantsJson()) {
             $payerName = $pembayaran->warga?->name ?? ($pembayaran->kartuKeluarga?->kepalaKeluarga?->name ?? 'Warga');
             $houseNum = $pembayaran->kartuKeluarga?->house_number ?? ($pembayaran->kartuKeluarga?->address ?? '-');
@@ -973,7 +1012,7 @@ class PortalWargaController extends Controller
                 'verified_role' => $verifierUser?->role ?? 'Bendahara RT',
                 'payment_status' => $combinedStatus,
                 'breakdown' => $breakdown,
-                'print_url' => url("/portal-warga/kuitansi/{$pembayaran->id}") . $idsQuery,
+                'print_url' => url("/portal-warga/kuitansi/{$pembayaran->id}") . $idsQuery . '&back=' . urlencode($backUrl),
                 'proof_url' => $pembayaran->proof_file ? asset('storage/' . $pembayaran->proof_file) : null,
             ]);
         }
@@ -985,7 +1024,8 @@ class PortalWargaController extends Controller
             'totalAmount',
             'periodSummary',
             'combinedStatus',
-            'breakdown'
+            'breakdown',
+            'backUrl'
         ));
     }
 }

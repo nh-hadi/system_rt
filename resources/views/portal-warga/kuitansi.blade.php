@@ -104,7 +104,7 @@
         'title' => 'KUITANSI PEMBAYARAN IURAN',
         'subtitle' => $kwtNumber . ' • ' . $namaWarga,
         'icon' => 'fa-receipt',
-        'backUrl' => route('portal-warga.tagihan'),
+        'backUrl' => $backUrl ?? route('portal-warga.tagihan'),
         'targetSelector' => '.kuitansi-container',
         'filename' => 'Kuitansi-' . str_replace('/', '-', $kwtNumber) . '.pdf',
     ])

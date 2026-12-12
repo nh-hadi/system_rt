@@ -122,9 +122,7 @@
                                                         $genderName = !empty($w->gender) ? ($w->gender === 'L' || strtolower($w->gender) === 'laki-laki' ? 'Laki-Laki' : 'Perempuan') : 'Laki-Laki';
                                                         $agama = $w->religion ?: 'Islam';
                                                         $kewarganegaraan = 'WNI (Indonesia)';
-                                                        $blokRumah = ($w->blok ? 'Blok ' . $w->blok : '') . ($w->nomor_rumah ? ' No. ' . $w->nomor_rumah : '');
-                                                        $rtRw = 'RT. ' . ($w->rt ?? '02') . ' RW. ' . ($w->rw ?? '01');
-                                                        $alamatFull = trim(($blokRumah ? $blokRumah . ' ' : '') . $rtRw . ', Desa Cikarageman, Kec. Setu, Kab. Bekasi');
+                                                        $alamatFull = $w->kartuKeluarga?->alamatLengkap($w->rt, $w->rw) ?: 'Cluster Orchid E';
                                                     @endphp
                                                     <option value="{{ $w->id }}" 
                                                         data-name="{{ $w->name }}" 

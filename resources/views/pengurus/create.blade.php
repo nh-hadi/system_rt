@@ -54,6 +54,17 @@
                         </div>
                     </div>
 
+                    @if($errors->any())
+                        <div class="mb-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-start gap-2">
+                            <i class="fas fa-circle-exclamation mt-0.5"></i>
+                            <ul class="list-disc pl-4 space-y-0.5">
+                                @foreach($errors->all() as $err)
+                                    <li>{{ $err }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
                     <!-- Form Layout -->
                     <form id="form-create-pengurus" action="{{ url('/pengurus/store') }}" method="POST" enctype="multipart/form-data" class="w-full">
                         @csrf
@@ -223,7 +234,7 @@
                                                 <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-600">
                                                     <i class="fas fa-user-shield text-xs"></i>
                                                 </div>
-                                                <select id="input-jabatan" name="position" onchange="updatePreviewBadge(this.value)" required class="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-indigo-600 focus:bg-white font-bold text-xs text-slate-800">
+                                                <select id="input-jabatan" name="position" onchange="updatePreviewBadge(this.value); updateSlotLocks()" required class="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-indigo-600 focus:bg-white font-bold text-xs text-slate-800">
                                                     <option value="" disabled selected>-- Pilih Jabatan Pengurus Sesuai Role --</option>
                                                     @if(isset($roles) && count($roles) > 0)
                                                         @foreach($roles as $r)
@@ -252,7 +263,7 @@
                                                 <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 group-focus-within:text-amber-500">
                                                     <i class="fas fa-building text-xs"></i>
                                                 </div>
-                                                <select id="input-rt" name="rt" onchange="updatePreviewRt(this.value)" required class="w-full pl-9 pr-3 py-2.5 bg-amber-50/30 border border-amber-200/80 rounded-xl outline-none focus:border-amber-500 focus:bg-white font-bold text-xs text-slate-800">
+                                                <select id="input-rt" name="rt" onchange="updatePreviewRt(this.value); updateSlotLocks()" required class="w-full pl-9 pr-3 py-2.5 bg-amber-50/30 border border-amber-200/80 rounded-xl outline-none focus:border-amber-500 focus:bg-white font-bold text-xs text-slate-800">
                                                     @if(isset($masterRts) && count($masterRts) > 0)
                                                         @foreach($masterRts as $mRt)
                                                             <option value="{{ $mRt->nama_rt }}" {{ old('rt', 'RT 02') == $mRt->nama_rt ? 'selected' : '' }}>
@@ -271,6 +282,8 @@
                                                 </select>
                                             </div>
                                             <p class="text-[9px] text-slate-400 italic">* Pilih unit RT tempat pengurus ini bertugas dan mengelola warga</p>
+                                            <p id="slot-lock-hint" class="hidden text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5"></p>
+
                                         </div>
 
                                         <!-- Periode Mulai -->
@@ -404,6 +417,80 @@
     <script>
         // Database Warga untuk Live Search & Auto-Fill
         const wargasList = @json($wargas);
+        // Slot jabatan inti yang sudah terisi (dari controller, hanya pengurus AKTIF)
+        const occupiedSlots = @json($slotMap ?? []);
+        // Mapping blok rumah => RT (master blok dari menu Pengaturan)
+        const blokRtMap = @json($blokRtMap ?? []);
+
+        function corePositionKey(val) {
+            const s = (val || '').toLowerCase();
+            if (!s) return null;
+            if (s.includes('ketua') && !s.includes('wakil') && !s.includes('rw')) return 'ketua rt';
+            if (s.includes('sekretaris')) return 'sekretaris';
+            if (s.includes('bendahara')) return 'bendahara';
+            return null;
+        }
+
+        function rtKey(val) {
+            const digits = (val || '').replace(/\D/g, '');
+            return digits ? digits.slice(0, 2).padStart(2, '0') : (val || '').toLowerCase().trim();
+        }
+
+        function updateSlotLocks() {
+            const posSel = document.getElementById('input-jabatan');
+            const rtSel = document.getElementById('input-rt');
+            const hint = document.getElementById('slot-lock-hint');
+            if (!posSel || !rtSel) return;
+
+            const core = corePositionKey(posSel.value);
+
+            // 1. Kunci opsi RT yang slot jabatan intinya sudah terisi
+            Array.from(rtSel.options).forEach(opt => {
+                if (!opt.value) return;
+                if (!opt.dataset.baseLabel) opt.dataset.baseLabel = opt.textContent.trim();
+                const taken = core ? occupiedSlots[core + '|' + rtKey(opt.value)] : null;
+                opt.disabled = !!taken;
+                opt.textContent = taken ? `${opt.dataset.baseLabel} (Sudah terisi: ${taken})` : opt.dataset.baseLabel;
+            });
+
+            // 2. Kunci opsi jabatan yang sudah terisi pada RT terpilih
+            Array.from(posSel.options).forEach(opt => {
+                if (!opt.value) return;
+                if (!opt.dataset.baseLabel) opt.dataset.baseLabel = opt.textContent.trim();
+                const c = corePositionKey(opt.value);
+                const taken = c ? occupiedSlots[c + '|' + rtKey(rtSel.value)] : null;
+                opt.disabled = !!taken;
+                opt.textContent = taken ? `${opt.dataset.baseLabel} (${rtSel.value} terisi: ${taken})` : opt.dataset.baseLabel;
+            });
+
+            // 3. Jika pilihan aktif jadi terkunci, pindahkan ke opsi tersedia pertama
+            let msg = '';
+            if (rtSel.selectedOptions[0]?.disabled) {
+                const firstRt = Array.from(rtSel.options).find(o => !o.disabled && o.value);
+                if (firstRt) {
+                    rtSel.value = firstRt.value;
+                    updatePreviewRt(firstRt.value);
+                    msg = `Wilayah ${firstRt.dataset.baseLabel || firstRt.value} dipilih otomatis (opsi lain sudah terisi).`;
+                }
+            }
+            if (posSel.selectedOptions[0]?.disabled) {
+                const firstPos = Array.from(posSel.options).find(o => !o.disabled && o.value);
+                posSel.value = firstPos ? firstPos.value : '';
+                updatePreviewBadge(posSel.value);
+                if (posSel.value) {
+                    msg = `Jabatan ${firstPos.dataset.baseLabel || firstPos.value} dipilih otomatis (jabatan lain sudah terisi).`;
+                }
+            }
+
+            if (hint) {
+                hint.textContent = msg;
+                hint.classList.toggle('hidden', !msg);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', updateSlotLocks);
+
+
 
         function handleWargaSearch(query) {
             const resultsBox = document.getElementById('warga-search-results');
@@ -512,12 +599,19 @@
             updatePreviewNama(warga.name);
             updatePreviewNik(warga.nik);
 
-            // Auto match RT if found in citizen's KK rt_rw
-            if (warga.kartu_keluarga?.rt_rw) {
+            // Auto detect RT: utamakan mapping blok rumah dari Master Blok (Pengaturan), fallback ke rt_rw KK
+            const rtSelect = document.getElementById('input-rt');
+            const blokKey = String(warga.blok || warga.kartu_keluarga?.blok || '')
+                .replace(/^Blok\s+/i, '').trim();
+            const mappedRt = blokKey ? blokRtMap[blokKey] : null;
+
+            if (mappedRt) {
+                rtSelect.value = mappedRt;
+                updatePreviewRt(mappedRt);
+            } else if (warga.kartu_keluarga?.rt_rw) {
                 const rtMatch = warga.kartu_keluarga.rt_rw.match(/RT\s*0?(\d+)/i);
                 if (rtMatch && rtMatch[1]) {
                     const formattedRt = 'RT ' + String(rtMatch[1]).padStart(2, '0');
-                    const rtSelect = document.getElementById('input-rt');
                     for (let opt of rtSelect.options) {
                         if (opt.value === formattedRt) {
                             rtSelect.value = formattedRt;
@@ -527,6 +621,9 @@
                     }
                 }
             }
+
+            // Pasang ulang kunci slot setelah RT terisi otomatis
+            updateSlotLocks();
 
             if (warga.photo) {
                 const previewImg = document.getElementById('preview-photo');

@@ -115,12 +115,12 @@
                             <div class="flex items-center gap-1">
                                 <label class="text-xs font-bold text-slate-500 mr-1">Wilayah:</label>
                                 <select onchange="window.location.href = this.value" class="px-3 py-1.5 bg-slate-100 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 outline-none">
-                                    <option value="{{ route('bagan-pengurus', ['rt' => 'RT 02']) }}" {{ $selectedRt === 'RT 02' ? 'selected' : '' }}>RT 02 (Utama)</option>
+                                    <option value="{{ route('bagan-pengurus', ['rt' => 'RT 02']) }}" {{ \App\Models\Pengurus::rtKey($selectedRt) === '02' ? 'selected' : '' }}>RT 02 (Utama)</option>
                                     <option value="{{ route('bagan-pengurus', ['rt' => 'all']) }}" {{ $selectedRt === 'all' ? 'selected' : '' }}>Semua Wilayah RT</option>
                                     @if(isset($masterRts))
                                         @foreach($masterRts as $mrt)
-                                            @if($mrt->code !== 'RT 02')
-                                                <option value="{{ route('bagan-pengurus', ['rt' => $mrt->code]) }}" {{ $selectedRt === $mrt->code ? 'selected' : '' }}>{{ $mrt->code }}</option>
+                                            @if(\App\Models\Pengurus::rtKey($mrt->nama_rt) !== '02')
+                                                <option value="{{ route('bagan-pengurus', ['rt' => $mrt->nama_rt]) }}" {{ \App\Models\Pengurus::rtKey($selectedRt) === \App\Models\Pengurus::rtKey($mrt->nama_rt) ? 'selected' : '' }}>{{ $mrt->nama_rt }}</option>
                                             @endif
                                         @endforeach
                                     @endif
@@ -168,14 +168,14 @@
                                     CLUSTER ORCHID E • HARVEST CITY
                                 </h3>
                                 <p class="text-xs sm:text-sm font-bold text-slate-700 uppercase tracking-widest mt-1">
-                                    RUKUN TETANGGA 02 / RUKUN WARGA 09 • PERIODE 2026 - 2029
+                                    {{ $selectedRt === 'all' ? 'SELURUH UNIT RT' : strtoupper($selectedRt) }} / RUKUN WARGA 09 • PERIODE 2026 - 2029
                                 </p>
                             </div>
 
                             <!-- Logo Garuda / Lambang RT di Kanan -->
                             <div class="w-16 h-16 sm:w-20 sm:h-20 shrink-0 bg-gradient-to-br from-amber-400 to-amber-600 rounded-xl p-1 border-2 border-slate-900 shadow flex flex-col items-center justify-center text-slate-950 text-center">
                                 <i class="fas fa-shield-halved text-2xl sm:text-3xl"></i>
-                                <span class="text-[8px] sm:text-[9px] font-black uppercase tracking-tighter mt-0.5">RT 02 RESMI</span>
+                                <span class="text-[8px] sm:text-[9px] font-black uppercase tracking-tighter mt-0.5">{{ $selectedRt === 'all' ? 'SEMUA RT' : strtoupper($selectedRt) }} RESMI</span>
                             </div>
 
                         </div>
@@ -206,10 +206,10 @@
                                     </div>
                                     <div class="p-2 text-center bg-emerald-50/50 flex-1 flex flex-col justify-center">
                                         <h4 class="text-xs sm:text-sm font-black text-slate-950 uppercase truncate">
-                                            {{ $pembinaItem->warga?->name ?? 'PEMBINA RT 02' }}
+                                            {{ $pembinaItem->warga?->name ?? 'Belum Ditetapkan' }}
                                         </h4>
                                         <p class="text-[10px] text-slate-600 font-mono mt-0.5 truncate">
-                                            {{ $pembinaItem->warga?->kartuKeluarga?->house_number ?? 'Cluster Orchid E' }}
+                                            {{ $pembinaItem->warga?->kartuKeluarga?->house_number ?? '-' }}
                                         </p>
                                     </div>
                                 </div>
@@ -237,14 +237,14 @@
                                 <!-- Konten Kanan -->
                                 <div class="flex-1 min-w-0 flex flex-col">
                                     <div class="bg-amber-500 text-slate-950 text-center py-1.5 px-2 border-b-2 border-slate-900 font-black text-xs sm:text-sm uppercase tracking-wider">
-                                        {{ $ketuaItem->position ?? 'KETUA RT 02' }}
+                                        {{ $ketuaItem->position ?? 'KETUA RT' }}
                                     </div>
                                     <div class="p-2.5 text-center bg-amber-50/40 flex-1 flex flex-col justify-center">
                                         <h3 class="text-sm sm:text-base font-black text-slate-950 uppercase truncate">
-                                            {{ $ketuaItem->warga?->name ?? 'Bapak Hendra Wijaya' }}
+                                            {{ $ketuaItem->warga?->name ?? '-' }}
                                         </h3>
                                         <p class="text-xs font-bold text-slate-700 font-mono mt-0.5 truncate">
-                                            <i class="fas fa-home text-slate-900 mr-1"></i> {{ $ketuaItem->warga?->kartuKeluarga?->house_number ?? 'Blok B2 No. 08' }}
+                                            <i class="fas fa-home text-slate-900 mr-1"></i> {{ $ketuaItem->warga?->kartuKeluarga?->house_number ?? '-' }}
                                         </p>
                                         @if($ketuaItem && !empty($ketuaItem->warga?->phone))
                                             <p class="text-[10.5px] text-emerald-700 font-bold mt-1">
@@ -402,6 +402,30 @@
 
                         </div>
 
+                        <!-- ================= MANTAN PENGURUS (OFF / DEMISIONER) ================= -->
+                        @if($demisionerList->isNotEmpty())
+                            <div class="mt-10 pt-5 border-t-2 border-dashed border-slate-400 relative z-10 no-print">
+                                <div class="text-center mb-3">
+                                    <span class="px-3 py-1 bg-slate-700 text-white font-black text-[10px] uppercase tracking-widest rounded shadow-sm">
+                                        Arsip Mantan Pengurus (OFF / Demisioner)
+                                    </span>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                                    @foreach($demisionerList as $arsip)
+                                        <div class="bg-white/70 border border-slate-300 rounded-lg p-2.5 flex items-center justify-between gap-2">
+                                            <div class="min-w-0">
+                                                <div class="text-[11px] font-black text-slate-800 uppercase truncate">{{ $arsip->warga?->name ?? '-' }}</div>
+                                                <div class="text-[10px] text-slate-600 truncate">{{ $arsip->position }} &bull; {{ $arsip->rt_label }}</div>
+                                            </div>
+                                            <div class="text-[9.5px] font-mono text-slate-500 whitespace-nowrap text-right">
+                                                {{ $arsip->period_start }} - {{ $arsip->exit_date?->format('Y') ?? $arsip->period_end }}
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+
                         <!-- ================= FOOTER TANDA TANGAN PAPAN RESMI ================= -->
                         <div class="mt-12 pt-6 border-t-2 border-slate-900 flex flex-col sm:flex-row items-center justify-between text-xs font-bold text-slate-800 gap-4">
                             <div class="text-center sm:text-left">
@@ -409,12 +433,12 @@
                                 <p>Pada Tanggal: <strong>01 Januari 2026</strong></p>
                             </div>
                             <div class="text-center sm:text-right">
-                                <p class="uppercase">Pengurus RT 02 / RW 09</p>
-                                <p class="font-extrabold uppercase mt-1">Ketua RT 02 Orchid E</p>
+                                <p class="uppercase">Pengurus {{ $selectedRt === 'all' ? 'Seluruh RT' : $selectedRt }} / RW 09</p>
+                                <p class="font-extrabold uppercase mt-1">Ketua {{ $selectedRt === 'all' ? 'RT' : $selectedRt }} Orchid E</p>
                                 <div class="h-12 flex items-center justify-center sm:justify-end">
                                     <span class="text-slate-300 italic">[Tanda Tangan & Cap Resmi]</span>
                                 </div>
-                                <p class="font-black underline uppercase">{{ $ketuaItem->warga?->name ?? 'Bapak Hendra Wijaya' }}</p>
+                                <p class="font-black underline uppercase">{{ $ketuaItem->warga?->name ?? '-' }}</p>
                             </div>
                         </div>
 

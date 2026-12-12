@@ -117,6 +117,51 @@ class KartuKeluarga extends Model
     }
 
     /**
+     * Alamat domisili satu baris siap cetak:
+     * "Cluster Orchid E, Blok E4 No. 10, RT 02 / RW 09".
+     *
+     * Nama cluster diambil dari kolom address tanpa pengulangan blok di belakangnya;
+     * bila belum memuat huruf blok, huruf blok dipakai sebagai penutup nama cluster.
+     */
+    public function alamatLengkap(?string $rt = null, ?string $rw = null): string
+    {
+        $cluster = trim((string) preg_replace('/\s+/', ' ', (string) ($this->address ?? '')));
+        $blok = $this->parsed_blok;
+        $nomor = $this->parsed_nomor_rumah;
+
+        if ($blok !== '-') {
+            $cluster = trim((string) preg_replace(
+                '/[\s,]*\b' . preg_quote($blok, '/') . '\b$/i',
+                '',
+                $cluster
+            ));
+        }
+        if ($cluster === '') {
+            $cluster = 'Cluster Orchid';
+        }
+
+        $blokLetter = $blok !== '-' && preg_match('/^[A-Za-z]+/', $blok, $m) ? $m[0] : '';
+        if ($blokLetter !== '' && !preg_match('/\b' . preg_quote($blokLetter, '/') . '$/i', $cluster)) {
+            $cluster = trim($cluster . ' ' . $blokLetter);
+        }
+
+        $parts = [$cluster];
+        if ($blok !== '-') {
+            $parts[] = 'Blok ' . $blok . ($nomor !== '-' ? ' No. ' . $nomor : '');
+        } elseif ($nomor !== '-') {
+            $parts[] = 'No. ' . $nomor;
+        }
+
+        $rtVal = trim((string) ($rt ?? $this->rt ?? ''));
+        $rwVal = trim((string) ($rw ?? $this->rw ?? ''));
+        if ($rtVal !== '') {
+            $parts[] = 'RT ' . $rtVal . ($rwVal !== '' ? ' / RW ' . $rwVal : '');
+        }
+
+        return implode(', ', array_filter($parts, fn ($p) => trim((string) $p) !== ''));
+    }
+
+    /**
      * Ekstrak nama blok murni (misal: "E4", "E6", "E3b")
      */
     public function getParsedBlokAttribute(): string

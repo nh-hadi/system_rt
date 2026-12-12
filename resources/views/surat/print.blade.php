@@ -569,21 +569,30 @@
     $judulSurat = strtoupper($surat->type ?: 'SURAT KETERANGAN PENGANTAR');
     $kalimatPenutup = "Demikian surat keterangan ini dibuat untuk dapat dipergunakan sesuai dengan keperluannya.";
 
+    // Wilayah pengurus: cukup nama cluster, alamat administratif lengkap sudah ada di kop surat.
+    $wilayahPengurus = "RT. {$rtNum} RW. {$rwNum} Cluster Orchid E, Harvest City";
+
+    // Alamat domisili satu baris: "Cluster Orchid E, Blok E4 No. 10, RT 02 / RW 09"
+    $kkWarga = $surat->warga?->kartuKeluarga;
+    $alamatDomisili = $kkWarga
+        ? $kkWarga->alamatLengkap($rtNum, $rwNum)
+        : "Cluster Orchid E, RT {$rtNum} / RW {$rwNum}";
+
     if (str_contains($typeLower, 'domisili')) {
         $typeCode = 'SKD';
-        $kalimatPembuka = "Yang bertanda tangan di bawah ini Pengurus RT. {$rtNum} RW. {$rwNum} Cluster Orchid E Harvest City, Desa Cikarageman Kecamatan Setu Kabupaten Bekasi, menerangkan dengan sebenarnya bahwa :";
+        $kalimatPembuka = "Yang bertanda tangan di bawah ini Pengurus {$wilayahPengurus}, menerangkan dengan sebenarnya bahwa :";
     } elseif (str_contains($typeLower, 'kematian')) {
         $typeCode = 'SKK';
-        $kalimatPembuka = "Yang bertanda tangan di bawah ini Pengurus RT. {$rtNum} RW. {$rwNum} Cluster Orchid E Harvest City, Desa Cikarageman Kecamatan Setu Kabupaten Bekasi, menerangkan dengan sebenarnya bahwa warga kami :";
+        $kalimatPembuka = "Yang bertanda tangan di bawah ini Pengurus {$wilayahPengurus}, menerangkan dengan sebenarnya bahwa warga kami :";
     } elseif (str_contains($typeLower, 'tidak mampu') || str_contains($typeLower, 'sktm')) {
         $typeCode = 'SKTM';
-        $kalimatPembuka = "Yang bertanda tangan di bawah ini Pengurus RT. {$rtNum} RW. {$rwNum} Cluster Orchid E Harvest City, Desa Cikarageman Kecamatan Setu Kabupaten Bekasi, menerangkan bahwa :";
+        $kalimatPembuka = "Yang bertanda tangan di bawah ini Pengurus {$wilayahPengurus}, menerangkan bahwa :";
     } elseif (str_contains($typeLower, 'usaha') || str_contains($typeLower, 'sku')) {
         $typeCode = 'SKU';
-        $kalimatPembuka = "Yang bertanda tangan di bawah ini Pengurus RT. {$rtNum} RW. {$rwNum} Cluster Orchid E Harvest City, Desa Cikarageman Kecamatan Setu Kabupaten Bekasi, menerangkan bahwa :";
+        $kalimatPembuka = "Yang bertanda tangan di bawah ini Pengurus {$wilayahPengurus}, menerangkan bahwa :";
     } elseif (str_contains($typeLower, 'pengantar')) {
         $typeCode = 'SKP';
-        $kalimatPembuka = "Yang bertanda tangan di bawah ini Pengurus RT. {$rtNum} RW. {$rwNum} Cluster Orchid E Harvest City, Desa Cikarageman Kecamatan Setu Kabupaten Bekasi, menerangkan bahwa :";
+        $kalimatPembuka = "Yang bertanda tangan di bawah ini Pengurus {$wilayahPengurus}, menerangkan bahwa :";
     } else {
         // Singkatan dari huruf awal setiap kata untuk jenis custom
         $words = preg_split('/\s+/', trim($surat->type ?? ''));
@@ -595,7 +604,7 @@
             }
         }
         $typeCode = $acronym ?: 'SK';
-        $kalimatPembuka = "Yang bertanda tangan di bawah ini Pengurus RT. {$rtNum} RW. {$rwNum} Cluster Orchid E Harvest City, Desa Cikarageman Kecamatan Setu Kabupaten Bekasi, menerangkan bahwa :";
+        $kalimatPembuka = "Yang bertanda tangan di bawah ini Pengurus {$wilayahPengurus}, menerangkan bahwa :";
     }
 
     $bulanAngka = date('m', strtotime($surat->request_date ?? now()));
@@ -706,7 +715,7 @@
                 <td class="col-label">Alamat Domisili</td>
                 <td class="col-sep">:</td>
                 <td class="alamat-text">
-                    {{ $surat->warga?->kartuKeluarga?->address ?? 'Harvest City Cluster Orchid E' }} Blok {{ $surat->warga?->kartuKeluarga?->house_number ?? '...' }} RT. {{ $rtNum }} RW. {{ $rwNum }}<br>
+                    {{ $alamatDomisili }}<br>
                     Desa Cikarageman, Kecamatan Setu, Kabupaten Bekasi
                 </td>
             </tr>

@@ -116,6 +116,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/edit/{id}', [PengurusController::class, 'edit'])->name('edit');
         Route::put('/update/{id}', [PengurusController::class, 'update'])->name('update');
         Route::delete('/destroy/{id}', [PengurusController::class, 'destroy'])->name('destroy');
+Route::post('/restore/{id}', [PengurusController::class, 'restore'])->name('restore');
         Route::post('/sync-roles', [PengurusController::class, 'syncAllRoles'])->name('sync-roles');
     });
 
