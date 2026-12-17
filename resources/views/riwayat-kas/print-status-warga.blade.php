@@ -1,8 +1,13 @@
+@php
+    $currYear = (int) ($selectedYear ?? request('year', date('Y')));
+    $yy = substr((string) $currYear, -2);
+    $yearOptions = $availableYears ?? collect([(int) date('Y'), $currYear])->unique()->sortDesc()->values();
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>REKAPITULASI IURAN IPL WARGA BLOK OE - TAHUN {{ date('Y') }}</title>
+    <title>REKAPITULASI IURAN IPL WARGA BLOK OE - TAHUN {{ $currYear }}</title>
     <style>
         @page {
             size: A4 landscape;
@@ -156,6 +161,12 @@
             background-color: #ef4444 !important;
             color: #ffffff !important;
             font-weight: bold !important;
+        }
+
+        /* Belum wajib iuran (sebelum tanggal/bulan mulai kewajiban): hitam solid */
+        .belum-wajib-cell {
+            background-color: #000000 !important;
+            color: #000000 !important;
         }
 
         .text-bold {
@@ -327,20 +338,42 @@
 </head>
 <body>
 
+    @php
+        $yearOptionsHtml = '';
+        foreach ($yearOptions as $yr) {
+            $url = e(request()->fullUrlWithQuery(['year' => $yr]));
+            $sel = ((int) $yr === $currYear) ? ' selected' : '';
+            $yearOptionsHtml .= "<option value=\"{$url}\"{$sel}>Tahun {$yr}</option>";
+        }
+        $extraControls = '
+            <div style="display: inline-flex; align-items: center; gap: 10px; padding: 4px 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">
+                <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; color: #334155;">
+                    <i class="fas fa-calendar-alt" style="color: #0b63d6;"></i>
+                    <select onchange="window.location.href = this.value" style="border: none; background: transparent; font-size: 12px; font-weight: 800; color: #0f172a; cursor: pointer; outline: none;">
+                        ' . $yearOptionsHtml . '
+                    </select>
+                </span>
+                <span style="width: 1px; height: 16px; background: #cbd5e1;"></span>
+                <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 600; color: #475569; white-space: nowrap;">
+                    <span style="display: inline-block; width: 11px; height: 11px; background: #000000; border-radius: 2px;"></span>
+                    Belum Wajib
+                </span>
+            </div>
+        ';
+    @endphp
+
     @include('layouts.pdf-action-bar', [
-        'title' => 'REKAPITULASI IURAN WARGA ' . date('Y'),
+        'title' => 'REKAPITULASI IURAN WARGA ' . $currYear,
         'subtitle' => 'Cluster Orchid E • Harvest City',
         'icon' => 'fa-table-list',
         'backUrl' => route('riwayat-kas.index'),
         'targetSelector' => '.kertas-dokumen',
-        'filename' => 'Rekap-Iuran-Warga-' . date('Y') . '.pdf',
+        'filename' => 'Rekap-Iuran-Warga-' . $currYear . '.pdf',
+        'maxWidth' => '29.7cm',
+        'extraControls' => $extraControls,
     ])
 
-
     @php
-        $currYear = date('Y');
-        $yy = date('y');
-
         // Ambil data KK terurut
         $allKkList = \App\Models\KartuKeluarga::with(['kepalaKeluarga', 'wargas'])->orderBy('house_number', 'asc')->get();
 
@@ -444,9 +477,15 @@
                             // Kumpulkan status pembayaran per 12 bulan (Lunas & Cicilan) menggunakan parser kanonik
                             $monthsPaidCount = 0;
                             $monthsCicilanCount = 0;
+                            $billableMonthsCount = 0;
                             $monthCells = [];
 
                             for ($m = 1; $m <= 12; $m++) {
+                                $isBillable = $kk->isBilledFrom($currYear, $m);
+                                if ($isBillable) {
+                                    $billableMonthsCount++;
+                                }
+
                                 $matchedRows = $kkPem->filter(function ($p) use ($m, $currYear) {
                                     $parsed = \App\Services\IuranAllocationService::parsePeriod((string) $p->period_month, $p->payment_date?->format('Y-m-d'));
                                     return $parsed['year'] === (int) $currYear && $parsed['month'] === $m;
@@ -464,13 +503,15 @@
                                         $pDate = $latest->payment_date ? \Carbon\Carbon::parse($latest->payment_date)->translatedFormat('j-M-y') : '1-okt-' . $yy;
                                         $monthCells[$m] = ['status' => 'Lunas', 'text' => strtolower($pDate)];
                                     }
+                                } elseif (!$isBillable) {
+                                    $monthCells[$m] = ['status' => 'Belum Wajib', 'text' => ''];
                                 } else {
                                     $monthCells[$m] = null;
                                 }
                             }
 
-                            $isZeroPaid = ($monthsPaidCount === 0 && $monthsCicilanCount === 0);
-                            $isFullPaid = ($monthsPaidCount === 12);
+                            $isZeroPaid = ($billableMonthsCount > 0 && $monthsPaidCount === 0 && $monthsCicilanCount === 0);
+                            $isFullPaid = ($billableMonthsCount > 0 && $monthsPaidCount >= $billableMonthsCount);
                         @endphp
                         <tr>
                             <td>{{ $globalNo++ }}</td>
@@ -489,12 +530,16 @@
                                     <td class="{{ $rowColor }}">{{ $cell['text'] }}</td>
                                 @elseif($cell && $cell['status'] === 'Cicilan')
                                     <td style="background-color: #fef3c7 !important; color: #92400e; font-weight: bold;">{{ $cell['text'] }}</td>
+                                @elseif($cell && $cell['status'] === 'Belum Wajib')
+                                    <td class="belum-wajib-cell" title="Belum wajib iuran"></td>
                                 @else
                                     <td></td>
                                 @endif
                             @endfor
 
-                            @if($isZeroPaid)
+                            @if($billableMonthsCount === 0 && $monthsPaidCount === 0 && $monthsCicilanCount === 0)
+                                <td style="color: #64748b;">belum wajib</td>
+                            @elseif($isZeroPaid)
                                 <td class="belum-bayar-nama">belum bayar</td>
                             @elseif($isFullPaid)
                                 <td class="{{ $rowColor }} text-bold">lunas</td>

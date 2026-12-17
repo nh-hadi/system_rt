@@ -6,6 +6,8 @@ use App\Models\PaymentMethod;
 use App\Models\MasterRt;
 use App\Models\MasterRw;
 use App\Models\MasterBlok;
+use App\Models\MasterRumah;
+use App\Models\SuratTemplate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Schema\Blueprint;
@@ -194,7 +196,7 @@ class PengaturanController extends Controller
         $this->ensureMasterRtsAndRwsExist();
 
         $paymentMethods = PaymentMethod::orderBy('order_num', 'asc')->orderBy('id', 'asc')->get();
-        $masterRts = MasterRt::with('bloks')->orderBy('id', 'asc')->get();
+        $masterRts = MasterRt::with('bloks.rumahs')->orderBy('id', 'asc')->get();
         $masterRws = MasterRw::orderBy('id', 'asc')->get();
 
         // Data profil RT
@@ -203,7 +205,19 @@ class PengaturanController extends Controller
             $appSetting = DB::table('app_settings')->first();
         }
 
-        return view('pengaturan.index', compact('paymentMethods', 'masterRts', 'masterRws', 'appSetting'));
+        $suratTemplates = Schema::hasTable('surat_templates')
+            ? SuratTemplate::orderBy('sort_order')->orderBy('id')->get()
+            : collect();
+        $availableSuratFields = SuratTemplate::availableFields();
+
+        return view('pengaturan.index', compact(
+            'paymentMethods',
+            'masterRts',
+            'masterRws',
+            'appSetting',
+            'suratTemplates',
+            'availableSuratFields'
+        ));
     }
 
     /**
@@ -492,5 +506,171 @@ class PengaturanController extends Controller
 
         return redirect()->route('pengaturan.index', ['tab' => 'wilayah'])
             ->with('success', "{$namaBlok} berhasil dihapus.");
+    }
+
+    /**
+     * Tambah Master Nomor Rumah ke dalam Blok
+     */
+    public function storeMasterRumah(Request $request)
+    {
+        $this->ensureMasterRtsAndRwsExist();
+
+        $request->validate([
+            'master_blok_id' => 'required|exists:master_bloks,id',
+            'nomor_rumah' => 'required|string|max:1000',
+        ], [
+            'master_blok_id.required' => 'Pilih blok terlebih dahulu.',
+            'master_blok_id.exists' => 'Blok tidak valid.',
+            'nomor_rumah.required' => 'Nomor rumah wajib diisi.',
+        ]);
+
+        $blok = MasterBlok::findOrFail($request->master_blok_id);
+        $items = array_filter(array_map('trim', preg_split('/[,\r\n]+/', $request->nomor_rumah)));
+
+        $added = 0;
+        foreach ($items as $rawNomor) {
+            $nomorRumah = preg_replace_callback('/^(\d+)/', fn ($m) => str_pad($m[1], 2, '0', STR_PAD_LEFT), $rawNomor);
+            $rumah = MasterRumah::firstOrCreate([
+                'master_blok_id' => $blok->id,
+                'nomor_rumah' => $nomorRumah,
+            ]);
+            if ($rumah->wasRecentlyCreated) {
+                $added++;
+            }
+        }
+
+        $msg = $added > 0
+            ? "{$added} nomor rumah berhasil disimpan ke Blok {$blok->nama_blok}."
+            : "Nomor rumah tersebut sudah ada di Blok {$blok->nama_blok}.";
+
+        return redirect()->route('pengaturan.index', ['tab' => 'wilayah'])
+            ->with('success', $msg);
+    }
+
+    /**
+     * Hapus Master Nomor Rumah
+     */
+    public function destroyMasterRumah($id)
+    {
+        $this->ensureMasterRtsAndRwsExist();
+        $rumah = MasterRumah::findOrFail($id);
+        $nomorRumah = $rumah->nomor_rumah;
+        $rumah->delete();
+
+        return redirect()->route('pengaturan.index', ['tab' => 'wilayah'])
+            ->with('success', "No. {$nomorRumah} berhasil dihapus.");
+    }
+
+    /**
+     * Tambah Template Daftar Surat Baru
+     */
+    public function storeSuratTemplate(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:191',
+            'code' => 'required|string|max:30',
+            'title' => 'required|string|max:191',
+            'kop_header' => 'nullable|string',
+            'opening_text' => 'nullable|string',
+            'body_text' => 'nullable|string',
+            'closing_text' => 'nullable|string',
+            'visible_fields' => 'nullable|array',
+            'rt_name' => 'nullable|string|max:120',
+            'rw_name' => 'nullable|string|max:120',
+            'city_name' => 'nullable|string|max:100',
+            'sort_order' => 'nullable|integer',
+        ]);
+
+        SuratTemplate::create([
+            'name' => $validated['name'],
+            'code' => strtoupper(trim($validated['code'])),
+            'title' => strtoupper(trim($validated['title'])),
+            'kop_header' => $validated['kop_header'] ?? null,
+            'opening_text' => $validated['opening_text'] ?? null,
+            'body_text' => $validated['body_text'] ?? null,
+            'closing_text' => $validated['closing_text'] ?? null,
+            'visible_fields' => $request->input('visible_fields', []),
+            'show_pemohon_ttd' => $request->boolean('show_pemohon_ttd'),
+            'show_rt_ttd' => $request->boolean('show_rt_ttd'),
+            'show_rw_ttd' => $request->boolean('show_rw_ttd'),
+            'rt_name' => $validated['rt_name'] ?? null,
+            'rw_name' => $validated['rw_name'] ?? null,
+            'city_name' => $validated['city_name'] ?? 'Bekasi',
+            'is_active' => true,
+            'sort_order' => $validated['sort_order'] ?? (SuratTemplate::max('sort_order') + 1),
+        ]);
+
+        return redirect()->route('pengaturan.index', ['tab' => 'surat'])
+            ->with('success', "Template surat '{$validated['name']}' berhasil ditambahkan.");
+    }
+
+    /**
+     * Update Template Daftar Surat
+     */
+    public function updateSuratTemplate(Request $request, $id)
+    {
+        $template = SuratTemplate::findOrFail($id);
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:191',
+            'code' => 'required|string|max:30',
+            'title' => 'required|string|max:191',
+            'kop_header' => 'nullable|string',
+            'opening_text' => 'nullable|string',
+            'body_text' => 'nullable|string',
+            'closing_text' => 'nullable|string',
+            'visible_fields' => 'nullable|array',
+            'rt_name' => 'nullable|string|max:120',
+            'rw_name' => 'nullable|string|max:120',
+            'city_name' => 'nullable|string|max:100',
+            'sort_order' => 'nullable|integer',
+        ]);
+
+        $template->update([
+            'name' => $validated['name'],
+            'code' => strtoupper(trim($validated['code'])),
+            'title' => strtoupper(trim($validated['title'])),
+            'kop_header' => $validated['kop_header'] ?? null,
+            'opening_text' => $validated['opening_text'] ?? null,
+            'body_text' => $validated['body_text'] ?? null,
+            'closing_text' => $validated['closing_text'] ?? null,
+            'visible_fields' => $request->input('visible_fields', []),
+            'show_pemohon_ttd' => $request->boolean('show_pemohon_ttd'),
+            'show_rt_ttd' => $request->boolean('show_rt_ttd'),
+            'show_rw_ttd' => $request->boolean('show_rw_ttd'),
+            'rt_name' => $validated['rt_name'] ?? null,
+            'rw_name' => $validated['rw_name'] ?? null,
+            'city_name' => $validated['city_name'] ?? 'Bekasi',
+            'sort_order' => $validated['sort_order'] ?? $template->sort_order,
+        ]);
+
+        return redirect()->route('pengaturan.index', ['tab' => 'surat'])
+            ->with('success', "Template surat '{$template->name}' berhasil diperbarui.");
+    }
+
+    /**
+     * Toggle status aktif/nonaktif Template Surat
+     */
+    public function toggleSuratTemplate($id)
+    {
+        $template = SuratTemplate::findOrFail($id);
+        $template->update(['is_active' => !$template->is_active]);
+
+        $statusText = $template->is_active ? 'diaktifkan' : 'dinonaktifkan';
+        return redirect()->route('pengaturan.index', ['tab' => 'surat'])
+            ->with('success', "Template surat '{$template->name}' berhasil {$statusText}.");
+    }
+
+    /**
+     * Hapus Template Surat
+     */
+    public function destroySuratTemplate($id)
+    {
+        $template = SuratTemplate::findOrFail($id);
+        $name = $template->name;
+        $template->delete();
+
+        return redirect()->route('pengaturan.index', ['tab' => 'surat'])
+            ->with('success', "Template surat '{$name}' berhasil dihapus.");
     }
 }

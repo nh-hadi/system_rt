@@ -207,6 +207,17 @@
                                     <i class="fas fa-user-plus text-xs sm:text-sm"></i>
                                     <span>+ Anggota</span>
                                 </a>
+                                @php
+                                    $headOfFamily = $kk->kepalaKeluarga ?? $kk->wargas->firstWhere('is_head_of_family', true) ?? $kk->wargas->first();
+                                @endphp
+                                @if($headOfFamily)
+                                    <button type="button" onclick="openMoveOutModal()"
+                                        class="px-4 py-2 bg-white/15 hover:bg-white/25 active:scale-95 text-white rounded-lg font-bold text-xs sm:text-sm uppercase tracking-wider backdrop-blur-md border border-white/20 shadow-xs transition-all flex items-center justify-center gap-1.5"
+                                        title="Warga Pindah / Akhiri Sewa">
+                                        <i class="fas fa-right-from-bracket text-rose-300 text-xs sm:text-sm"></i>
+                                        <span>Warga Pindah</span>
+                                    </button>
+                                @endif
                             </div>
                         </div>
 
@@ -258,12 +269,12 @@
                                 </p>
                             </div>
 
-                            <!-- 6. KATEGORI EKONOMI -->
+                            <!-- 6. KATEGORI WARGA -->
                             <div class="p-2.5 sm:p-3 bg-white/10 backdrop-blur-md rounded-lg border border-white/15 shadow-xs">
-                                <span class="text-[11px] sm:text-xs font-bold text-teal-200 uppercase tracking-wider block">Ekonomi</span>
+                                <span class="text-[11px] sm:text-xs font-bold text-teal-200 uppercase tracking-wider block">Kategori Warga</span>
                                 <p class="font-bold text-white text-xs sm:text-sm truncate mt-0.5 flex items-center gap-1.5">
-                                    <i class="fas fa-hand-holding-dollar text-teal-300 text-xs"></i>
-                                    <span class="truncate">{{ $kk->status_ekonomi ?? 'Mampu' }}</span>
+                                    <i class="fas fa-user-tag text-teal-300 text-xs"></i>
+                                    <span class="truncate">{{ $kk->status_ekonomi ?? 'Regular' }}</span>
                                 </p>
                             </div>
 
@@ -475,7 +486,12 @@
                                                     <span class="px-2 py-0.5 rounded-lg text-[11px] sm:text-xs font-black uppercase {{ $isPending ? 'bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-300' : ($isDitolak ? 'bg-orange-100 dark:bg-orange-900 text-orange-800 dark:text-orange-300' : 'bg-rose-100 dark:bg-rose-900 text-rose-800 dark:text-rose-300') }}">
                                                         {{ $isPending ? 'MENUNGGU VERIFIKASI' : ($isDitolak ? 'STRUK DITOLAK' : 'BELUM LUNAS') }}
                                                     </span>
-                                                    <span class="text-[11px] sm:text-xs text-slate-500 font-bold uppercase tracking-wider">Periode {{ $iuran->type }}</span>
+                                                    <span class="text-[11px] sm:text-xs text-slate-500 font-bold uppercase tracking-wider">
+                                                        Periode {{ $t['period_label'] ?? $iuran->type }}
+                                                        @if(!empty($t['months']) && $t['months'] > 1)
+                                                            &bull; {{ $t['months'] }} bulan
+                                                        @endif
+                                                    </span>
                                                 </div>
                                                 <h4 class="text-sm sm:text-base font-black text-slate-900 dark:text-white uppercase truncate">{{ $iuran->title }}</h4>
                                                 <p class="text-sm sm:text-base font-mono font-black text-rose-600 dark:text-rose-400">Rp {{ number_format($iuran->amount, 0, ',', '.') }}</p>
@@ -600,6 +616,56 @@
     </script>
     <!-- SweetAlert2 CDN -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    {{-- Form & dialog Warga Pindah / Akhiri Sewa --}}
+    @if($headOfFamily ?? false)
+        <form id="form-move-out" action="{{ route('warga.end-residency', $headOfFamily->id) }}" method="POST" class="hidden">
+            @csrf
+            <input type="hidden" name="end_date" id="move_out_end_date">
+        </form>
+
+        <script>
+            /**
+             * Dialog konfirmasi pindah: minta tanggal keluar, lalu submit form ke endResidency.
+             */
+            function openMoveOutModal() {
+                const today = new Date().toISOString().slice(0, 10);
+
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Warga Pindah / Akhiri Sewa?',
+                    html: `
+                        <p class="text-xs text-slate-600 text-left mb-2">
+                            Warga akan ditandai <strong>NON-AKTIF</strong>, hunian aktif ditutup,
+                            login unit dimatikan, dan tagihan periode ke depan kembali ke 50% atas nama pemilik.
+                            Riwayat tagihan tetap tersimpan.
+                        </p>
+                        <label class="block text-[11px] font-bold text-slate-700 text-left mb-1">Tanggal Keluar</label>
+                        <input type="date" id="swal-end-date" value="${today}" class="swal2-input" style="font-size:0.8rem;height:2.2rem;margin:0;">
+                    `,
+                    showCancelButton: true,
+                    confirmButtonText: 'Ya, Proses Pindah',
+                    cancelButtonText: 'Batal',
+                    confirmButtonColor: '#e11d48',
+                    cancelButtonColor: '#64748b',
+                    preConfirm: () => {
+                        const value = document.getElementById('swal-end-date').value;
+                        if (!value) {
+                            Swal.showValidationMessage('Tanggal keluar wajib diisi.');
+                            return false;
+                        }
+                        return value;
+                    }
+                }).then((result) => {
+                    if (!result.isConfirmed) return;
+
+                    document.getElementById('move_out_end_date').value = result.value;
+                    document.getElementById('form-move-out').submit();
+                });
+            }
+        </script>
+    @endif
+
     @include('layouts.auto-reload')
 </body>
 </html>

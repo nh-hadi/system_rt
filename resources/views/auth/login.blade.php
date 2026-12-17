@@ -285,21 +285,21 @@
                     <!-- Email Input -->
                     <div class="space-y-0.5 xs:space-y-1">
                         <label for="email" class="block text-[10px] xs:text-[11.5px] font-bold text-slate-700 dark:text-slate-200">
-                            Email Pengurus / Warga
+                            Email / Username Hunian
                         </label>
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                                 <i class="fas fa-envelope text-xs xs:text-[13px]"></i>
                             </div>
                             <input 
-                                type="email" 
+                                type="text" 
                                 id="email" 
                                 name="email" 
                                 value="{{ old('email') }}" 
                                 required 
                                 autofocus
-                                autocomplete="email"
-                                placeholder="nama@gmail.com"
+                                autocomplete="username"
+                                placeholder="nama@gmail.com atau E4/01"
                                 class="w-full pl-9 xs:pl-9.5 pr-3 py-1.5 xs:py-2.5 bg-slate-50 dark:bg-slate-800/90 border @error('email') border-rose-500 @else border-slate-300 dark:border-slate-700 @enderror rounded-xl text-slate-900 dark:text-white placeholder-slate-400 text-[11px] xs:text-[13px] focus:bg-white focus:outline-none input-glow transition-all font-medium"
                             >
                         </div>

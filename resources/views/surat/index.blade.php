@@ -84,8 +84,13 @@
                             </div>
 
                             <!-- Right Section: Primary Action Button -->
-                            <div class="flex items-center gap-2.5 shrink-0 flex-wrap sm:flex-nowrap">
-                                <a href="{{ url('/surat/create') }}" class="w-full sm:w-auto px-5 py-2.5 sm:py-3 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-amber-500/25 flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer">
+                            <div class="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
+                                @if(empty($isModeWarga))
+                                    <a href="{{ route('pengaturan.index', ['tab' => 'surat']) }}" title="Pengaturan Daftar Surat" class="px-3.5 py-2.5 sm:py-3 bg-white/15 hover:bg-white/25 text-white rounded-xl border border-white/20 flex items-center justify-center transition-all active:scale-95 shrink-0">
+                                        <i class="fas fa-cog text-sm"></i>
+                                    </a>
+                                @endif
+                                <a href="{{ url('/surat/create') }}" class="flex-1 sm:flex-initial sm:w-auto px-5 py-2.5 sm:py-3 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-amber-500/25 flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer">
                                     <i class="fas fa-plus-circle text-sm"></i>
                                     <span>{{ !empty($isModeWarga) ? 'Ajukan Surat Baru' : 'Buat Surat Warga' }}</span>
                                 </a>
@@ -148,7 +153,20 @@
                             </div>
 
                             <!-- Month & Year Select Form -->
-                            <form method="GET" action="{{ route('surat.index') }}" class="flex items-center gap-2 shrink-0">
+                            <form method="GET" action="{{ route('surat.index') }}" class="flex items-center gap-2 shrink-0 flex-wrap">
+                                <div class="relative">
+                                    <select name="type" onchange="this.form.submit()" class="h-10 pl-3 pr-8 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-200 outline-none focus:border-indigo-600 cursor-pointer appearance-none">
+                                        <option value="all" {{ empty($selectedType) || $selectedType === 'all' ? 'selected' : '' }}>Semua Jenis Surat</option>
+                                        @foreach($availableTypes ?? [] as $tName)
+                                            <option value="{{ $tName }}" {{ ($selectedType ?? '') === $tName ? 'selected' : '' }}>
+                                                {{ $tName }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <div class="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none text-slate-400">
+                                        <i class="fas fa-chevron-down text-[10px]"></i>
+                                    </div>
+                                </div>
                                 <div class="relative">
                                     <select name="month" onchange="this.form.submit()" class="h-10 pl-3 pr-8 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-200 outline-none focus:border-indigo-600 cursor-pointer appearance-none">
                                         <option value="all" {{ $selectedMonth === 'all' ? 'selected' : '' }}>Semua Bulan</option>
@@ -369,6 +387,11 @@
                                                         <button type="button" onclick="cetakSuratLangsung({{ $surat->id }}, '{{ route('surat.print', $surat->id) }}')" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-lg text-xs font-black uppercase tracking-wider transition-all inline-flex items-center gap-1.5 shadow-sm cursor-pointer" title="Cetak / Simpan PDF Tanpa Pindah Tab">
                                                             <i class="fas fa-print text-[11px]"></i> Cetak PDF
                                                         </button>
+                                                    @endif
+                                                    @if(!$isModeWarga)
+                                                        <a href="{{ route('surat.edit', $surat->id) }}" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg text-xs font-black uppercase tracking-wider transition-all inline-flex items-center gap-1 shadow-sm" title="Edit Isi Surat Resmi">
+                                                            <i class="fas fa-edit text-[11px]"></i> Edit
+                                                        </a>
                                                     @endif
                                                 </div>
                                             </td>

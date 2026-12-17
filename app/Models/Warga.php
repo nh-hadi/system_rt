@@ -12,6 +12,9 @@ class Warga extends Model
 {
     use HasFactory;
 
+    public const STATUS_AKTIF = 'AKTIF';
+    public const STATUS_NON_AKTIF = 'NON-AKTIF';
+
     protected $table = 'wargas';
 
     protected $fillable = [
@@ -31,6 +34,7 @@ class Warga extends Model
         'relation',
         'photo',
         'is_head_of_family',
+        'status',
     ];
 
     /**
@@ -250,5 +254,35 @@ class Warga extends Model
     {
         return $this->hasMany(Surat::class, 'warga_id');
     }
-}
+
+    /**
+     * Unit rumah yang dimiliki warga ini (bisa lebih dari satu).
+     */
+    public function ownedHouses(): HasMany
+    {
+        return $this->hasMany(House::class, 'owner_id');
+    }
+    /**
+     * Seluruh riwayat huni warga ini sebagai penyewa/penghuni.
+     */
+    public function tenancies(): HasMany
+    {
+        return $this->hasMany(Tenancy::class, 'resident_id');
+    }
+
+    /**
+     * Hunian aktif saat ini (null bila tidak sedang menempati unit mana pun).
+     */
+    public function activeTenancy(): ?Tenancy
+    {
+        return $this->tenancies()->active()->latest('start_date')->first();
+    }
+
+    /**
+     * Rumah utama yang dipakai untuk login pemantauan.
+     */
+    public function primaryHouse(): ?House
+    {
+        return $this->ownedHouses()->primary()->first();
+    }}
 

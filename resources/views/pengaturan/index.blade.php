@@ -181,7 +181,23 @@
                             <i class="fas fa-id-badge text-sm shrink-0"></i>
                             <span class="whitespace-nowrap">Profil RT</span>
                         </button>
+
+                        <!-- Tab 4: Daftar Surat -->
+                        <button 
+                            type="button" 
+                            onclick="switchSettingTab('surat')" 
+                            id="tab-btn-surat" 
+                            class="flex-1 py-2.5 xs:py-3 px-3 xs:px-4 rounded-xl font-extrabold text-xs sm:text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2 text-slate-800 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-white shrink-0 active:scale-98"
+                        >
+                            <i class="fas fa-file-signature text-sm shrink-0"></i>
+                            <span class="whitespace-nowrap">Daftar Surat</span>
+                            <span id="tab-badge-surat" class="px-2 py-0.5 rounded-full text-xs bg-slate-300/80 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-mono font-black">
+                                {{ $suratTemplates->count() }}
+                            </span>
+                        </button>
                     </div>
+
+                    @include('pengaturan.partials.surat-templates')
 
 
                     <!-- ================= TAB 1: DAFTAR METODE PEMBAYARAN KAS RT ================= -->
@@ -504,22 +520,61 @@
                                                 </form>
                                             </div>
 
-                                            <!-- List Badge Blok di RT ini -->
-                                            <div>
-                                                <div class="flex flex-wrap gap-2 items-center min-h-[30px]">
-                                                    @forelse($rt->bloks as $blk)
-                                                        <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 shadow-2xs">
-                                                            <span>{{ $blk->nama_blok }}</span>
-                                                            <form action="{{ route('pengaturan.master-blok.destroy', $blk->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus {{ addslashes($blk->nama_blok) }}?')">
+                                            <!-- List Blok & Turunan No Rumah di RT ini -->
+                                            <div class="space-y-2.5">
+                                                @forelse($rt->bloks as $blk)
+                                                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700/80 space-y-2.5">
+                                                        <div class="flex items-center justify-between gap-2">
+                                                            <div class="flex items-center gap-2">
+                                                                <span class="px-2.5 py-1 rounded-lg bg-slate-200/80 dark:bg-slate-800 text-xs sm:text-sm font-black text-slate-900 dark:text-white">
+                                                                    Blok {{ $blk->nama_blok }}
+                                                                </span>
+                                                                <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                                                    {{ $blk->rumahs->count() }} No. Rumah
+                                                                </span>
+                                                            </div>
+                                                            <form action="{{ route('pengaturan.master-blok.destroy', $blk->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus Blok {{ addslashes($blk->nama_blok) }} beserta seluruh nomor rumahnya?')">
                                                                 @csrf
                                                                 @method('DELETE')
-                                                                <button type="submit" class="text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 text-sm font-black leading-none cursor-pointer p-0.5" title="Hapus blok">&times;</button>
+                                                                <button type="submit" class="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 text-sm font-black leading-none cursor-pointer px-1.5 py-0.5" title="Hapus blok">&times;</button>
                                                             </form>
-                                                        </span>
-                                                    @empty
-                                                        <span class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 italic">Belum ada blok di {{ $rt->nama_rt }}. Tambahkan di bawah.</span>
-                                                    @endforelse
-                                                </div>
+                                                        </div>
+
+                                                        <!-- Daftar No Rumah -->
+                                                        <div class="flex flex-wrap gap-1.5 items-center">
+                                                            @forelse($blk->rumahs->sortBy('nomor_rumah', SORT_NATURAL | SORT_FLAG_CASE) as $rmh)
+                                                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-xs font-bold text-slate-800 dark:text-slate-200 shadow-2xs">
+                                                                    <span>No. {{ $rmh->nomor_rumah }}</span>
+                                                                    <form action="{{ route('pengaturan.master-rumah.destroy', $rmh->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus No. {{ addslashes($rmh->nomor_rumah) }}?')">
+                                                                        @csrf
+                                                                        @method('DELETE')
+                                                                        <button type="submit" class="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 text-xs font-black leading-none cursor-pointer" title="Hapus nomor rumah">&times;</button>
+                                                                    </form>
+                                                                </span>
+                                                            @empty
+                                                                <span class="text-xs text-slate-500 dark:text-slate-400 italic">Belum ada nomor rumah di Blok {{ $blk->nama_blok }}.</span>
+                                                            @endforelse
+                                                        </div>
+
+                                                        <!-- Inline Form Tambah No Rumah ke Blok ini -->
+                                                        <form action="{{ route('pengaturan.master-rumah.store') }}" method="POST" class="flex gap-2">
+                                                            @csrf
+                                                            <input type="hidden" name="master_blok_id" value="{{ $blk->id }}">
+                                                            <input 
+                                                                type="text" 
+                                                                name="nomor_rumah" 
+                                                                placeholder="Masukkan no. rumah (bisa banyak, pisah koma: 01, 02, 03, 12A)..." 
+                                                                required 
+                                                                class="flex-1 px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white placeholder:text-slate-500 focus:outline-none input-glow font-medium"
+                                                            >
+                                                            <button type="submit" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-extrabold shrink-0 shadow-2xs active:scale-95 transition-all cursor-pointer">
+                                                                Simpan
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                @empty
+                                                    <span class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 italic">Belum ada blok di {{ $rt->nama_rt }}. Tambahkan di bawah.</span>
+                                                @endforelse
                                             </div>
 
                                             <!-- Inline Form Tambah Blok ke RT ini -->
@@ -907,16 +962,20 @@
             const tabBank = document.getElementById('tab-content-bank');
             const tabWilayah = document.getElementById('tab-content-wilayah');
             const tabProfil = document.getElementById('tab-content-profil');
+            const tabSurat = document.getElementById('tab-content-surat');
             const btnBank = document.getElementById('tab-btn-bank');
             const btnWilayah = document.getElementById('tab-btn-wilayah');
             const btnProfil = document.getElementById('tab-btn-profil');
+            const btnSurat = document.getElementById('tab-btn-surat');
             const badgeBank = document.getElementById('tab-badge-bank');
             const badgeWilayah = document.getElementById('tab-badge-wilayah');
+            const badgeSurat = document.getElementById('tab-badge-surat');
 
             // Hide all tabs
             tabBank.classList.add('hidden');
             tabWilayah.classList.add('hidden');
             tabProfil.classList.add('hidden');
+            if (tabSurat) tabSurat.classList.add('hidden');
 
             const activeBtnClasses = 'bg-white dark:bg-slate-900 text-[#2a2185] dark:text-indigo-400 shadow-sm';
             const inactiveBtnClasses = 'text-slate-800 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-white';
@@ -926,9 +985,11 @@
             btnBank.className = `${baseClasses} ${inactiveBtnClasses}`;
             btnWilayah.className = `${baseClasses} ${inactiveBtnClasses}`;
             btnProfil.className = `${baseClasses} ${inactiveBtnClasses}`;
+            if (btnSurat) btnSurat.className = `${baseClasses} ${inactiveBtnClasses}`;
 
             if (badgeBank) badgeBank.className = 'px-2 py-0.5 rounded-full text-xs bg-slate-300/80 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-mono font-black';
             if (badgeWilayah) badgeWilayah.className = 'px-2 py-0.5 rounded-full text-xs bg-slate-300/80 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-mono font-black';
+            if (badgeSurat) badgeSurat.className = 'px-2 py-0.5 rounded-full text-xs bg-slate-300/80 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-mono font-black';
 
             if (tab === 'bank') {
                 tabBank.classList.remove('hidden');
@@ -941,6 +1002,10 @@
             } else if (tab === 'profil') {
                 tabProfil.classList.remove('hidden');
                 btnProfil.className = `${baseClasses} ${activeBtnClasses}`;
+            } else if (tab === 'surat' && tabSurat) {
+                tabSurat.classList.remove('hidden');
+                btnSurat.className = `${baseClasses} ${activeBtnClasses}`;
+                if (badgeSurat) badgeSurat.className = 'px-2 py-0.5 rounded-full text-xs bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-200 font-mono font-black';
             }
 
             // Sync URL parameter silently
@@ -950,6 +1015,53 @@
         }
 
         // Methods Modals
+        function openSuratTemplateModal(tpl = null) {
+            const modal = document.getElementById('modal-surat-template');
+            const form = document.getElementById('form-surat-template');
+            const methodInput = document.getElementById('surat-form-method');
+            const titleEl = document.getElementById('modal-surat-title');
+
+            if (tpl) {
+                titleEl.textContent = 'Edit Template Surat: ' + tpl.name;
+                form.action = '/pengaturan/surat-template/' + tpl.id;
+                methodInput.value = 'PUT';
+                document.getElementById('tpl-name').value = tpl.name || '';
+                document.getElementById('tpl-code').value = tpl.code || '';
+                document.getElementById('tpl-title').value = tpl.title || '';
+                document.getElementById('tpl-kop').value = tpl.kop_header || '';
+                document.getElementById('tpl-opening').value = tpl.opening_text || '';
+                document.getElementById('tpl-body').value = tpl.body_text || '';
+                document.getElementById('tpl-closing').value = tpl.closing_text || '';
+                document.getElementById('tpl-city').value = tpl.city_name || 'Bekasi';
+                document.getElementById('tpl-show-pemohon').checked = !!tpl.show_pemohon_ttd;
+                document.getElementById('tpl-show-rt').checked = !!tpl.show_rt_ttd;
+                document.getElementById('tpl-show-rw').checked = !!tpl.show_rw_ttd;
+
+                const fields = Array.isArray(tpl.visible_fields) ? tpl.visible_fields : [];
+                document.querySelectorAll('.tpl-field-checkbox').forEach(cb => {
+                    cb.checked = fields.includes(cb.value);
+                });
+            } else {
+                titleEl.textContent = 'Tambah Jenis Surat';
+                form.action = "{{ route('pengaturan.surat-template.store') }}";
+                methodInput.value = 'POST';
+                form.reset();
+                document.getElementById('tpl-city').value = 'Bekasi';
+                document.getElementById('tpl-show-pemohon').checked = true;
+                document.getElementById('tpl-show-rt').checked = true;
+                document.getElementById('tpl-show-rw').checked = true;
+                document.querySelectorAll('.tpl-field-checkbox').forEach(cb => {
+                    cb.checked = cb.value !== 'keperluan';
+                });
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeSuratTemplateModal() {
+            document.getElementById('modal-surat-template').classList.add('hidden');
+        }
+
         function openCreateMethodModal() {
             document.getElementById('modal-create-method').classList.remove('hidden');
         }

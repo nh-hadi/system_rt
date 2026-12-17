@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\LoginActivity;
+use App\Models\House;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -53,7 +54,10 @@ class AuthController extends Controller
 
         $captchaQuestion = "{$n1} + {$n2} = ?";
 
-        return view('auth.login', compact('captchaQuestion', 'availableUsers'));
+        // Login hunian memakai username unit; akun pengurus tetap memakai email.
+        $loginHint = 'nama@gmail.com atau username hunian (mis. E4/01)';
+
+        return view('auth.login', compact('captchaQuestion', 'availableUsers', 'loginHint'));
     }
 
     /**
@@ -341,13 +345,18 @@ class AuthController extends Controller
             ]);
         }
 
-        // 4. Validasi Format Input
+        // 4. Validasi Format Input (mendukung email pengurus/warga & username hunian)
+        $identifier = trim((string) $request->input('email', ''));
+        $usernameRule = str_contains($identifier, '@')
+            ? ['required', 'string', 'email', 'max:255']
+            : ['required', 'string', 'max:100'];
+
         $request->validate([
-            'email' => ['required', 'string', 'email', 'max:255'],
+            'email' => $usernameRule,
             'password' => ['required', 'string'],
             'captcha' => ['required', 'numeric'],
         ], [
-            'email.required' => 'Alamat email wajib diisi.',
+            'email.required' => 'Email atau username hunian wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'password.required' => 'Kata sandi wajib diisi.',
             'captcha.required' => 'Jawaban verifikasi keamanan wajib diisi.',
@@ -376,6 +385,12 @@ class AuthController extends Controller
             'password' => (string) $request->input('password', ''),
         ];
         $remember = $request->boolean('remember');
+
+        // 6a. Login berbasis rumah: identifier "E4/01" memakai akun hunian.
+        $houseLogin = $this->attemptHouseLogin($request, $ip);
+        if ($houseLogin instanceof \Illuminate\Http\RedirectResponse) {
+            return $houseLogin;
+        }
 
         if (Auth::attempt($credentials, $remember)) {
             $user = Auth::user();
@@ -475,6 +490,150 @@ class AuthController extends Controller
         return back()
             ->withInput($request->except('password', 'captcha', 'website_rt_check'))
             ->withErrors(['email' => $warningMsg]);
+    }
+
+    /**
+     * Login berbasis rumah (username hunian seperti "E4/01").
+     *
+     * Akun login hunian dipakai oleh penghuni aktif (penyewa) atau pemilik.
+     * Pemilik dengan beberapa rumah cukup memakai rumah utamanya (is_primary_home)
+     * untuk memantau seluruh properti, karena akun tetap terikat ke warga pemilik.
+     *
+     * @return \Illuminate\Http\RedirectResponse|null Null jika identifier bukan username hunian.
+     */
+    private function attemptHouseLogin(Request $request, string $ip): ?\Illuminate\Http\RedirectResponse
+    {
+        $identifier = trim((string) $request->input('email', ''));
+        if ($identifier === '' || str_contains($identifier, '@')) {
+            return null;
+        }
+
+        $house = House::query()
+            ->whereRaw('LOWER(username) = ?', [strtolower($identifier)])
+            ->first();
+
+        if (!$house) {
+            return null;
+        }
+
+        if (!$house->is_login_enabled) {
+            RateLimiter::hit(Str::transliterate($identifier . '|' . $ip), 60);
+            $this->logSecurityAttempt(null, $identifier, $ip, $request->userAgent(), 'LOGIN_BLOCKED', 'House login disabled');
+            $this->regenerateCaptcha();
+
+            return back()
+                ->withInput($request->except('password', 'captcha', 'website_rt_check'))
+                ->withErrors(['email' => "Login untuk unit {$house->username} sedang dinonaktifkan. Hubungi Pengurus RT."]);
+        }
+
+        if (!Auth::validate(['email' => $this->houseAccountEmail($house), 'password' => (string) $request->input('password', '')])) {
+            $credentialsValid = $this->ensureHouseAccount($house)
+                && \Illuminate\Support\Facades\Hash::check((string) $request->input('password', ''), $house->password);
+
+            if (!$credentialsValid) {
+                RateLimiter::hit(Str::transliterate($identifier . '|' . $ip), 60);
+                $this->logSecurityAttempt(null, $identifier, $ip, $request->userAgent(), 'FAILED_CREDENTIALS', 'Invalid house password');
+                $this->regenerateCaptcha();
+
+                return back()
+                    ->withInput($request->except('password', 'captcha', 'website_rt_check'))
+                    ->withErrors(['email' => "Username atau kata sandi unit {$house->username} salah."]);
+            }
+
+            // Sinkronkan kata sandi akun portal dengan kata sandi unit yang baru saja cocok.
+            $account = User::where('email', $this->houseAccountEmail($house))->first();
+            if ($account) {
+                $account->forceFill(['password' => $house->password])->save();
+            }
+        } else {
+            $this->ensureHouseAccount($house);
+        }
+
+        $account = User::where('email', $this->houseAccountEmail($house))->first();
+
+        if (!$account) {
+            $this->regenerateCaptcha();
+
+            return back()
+                ->withInput($request->except('password', 'captcha', 'website_rt_check'))
+                ->withErrors(['email' => "Akun portal untuk unit {$house->username} belum tersedia. Hubungi Pengurus RT."]);
+        }
+
+        if ($account->status !== 'Aktif' && !$account->isAdmin()) {
+            $this->regenerateCaptcha();
+
+            return back()
+                ->withInput($request->except('password', 'captcha', 'website_rt_check'))
+                ->withErrors(['email' => 'Akun hunian ini belum diaktifkan oleh Pengurus RT.']);
+        }
+
+        Auth::login($account, $request->boolean('remember'));
+        $request->session()->regenerate();
+
+        // Simpan konteks rumah aktif agar portal warga bisa menampilkan unit yang dipakai login.
+        session([
+            'active_house_id' => $house->id,
+            'active_house_username' => $house->username,
+        ]);
+
+        $this->logSecurityAttempt($account->id, $account->email, $ip, $request->userAgent(), 'SUCCESS', 'Authenticated via house login ' . $house->username);
+
+        try {
+            $account->forceFill(['last_login_at' => now(), 'last_login_ip' => $ip])->save();
+        } catch (\Throwable $e) {
+            // Abaikan bila kolom audit belum tersedia
+        }
+
+        return redirect()->route('portal-warga.index')
+            ->with('welcome_user', ['name' => $account->name, 'role' => 'Warga ' . $house->username])
+            ->with('success', "Selamat datang! Anda masuk sebagai penghuni unit {$house->username}.");
+    }
+
+    /**
+     * Email akun portal yang dipakai untuk login sebuah unit.
+     */
+    private function houseAccountEmail(House $house): string
+    {
+        return strtolower(str_replace('/', '-', $house->username)) . '@hunian.rt.local';
+    }
+
+    /**
+     * Pastikan akun portal untuk unit tersedia dan terhubung ke penghuni/pemilik.
+     */
+    private function ensureHouseAccount(House $house): ?User
+    {
+        $email = $this->houseAccountEmail($house);
+        $account = User::where('email', $email)->first();
+
+        $resident = $house->activeTenant() ?? $house->owner;
+
+        if ($account) {
+            if (!$account->warga_id && $resident) {
+                $account->forceFill(['warga_id' => $resident->id])->save();
+            }
+
+            return $account;
+        }
+
+        if (!$resident) {
+            return null;
+        }
+
+        return User::create([
+            'name' => $resident->name,
+            'email' => $email,
+            'phone' => $resident->phone,
+            'nik' => $resident->nik,
+            'house_number' => $house->unit_label,
+            'blok' => $house->blok,
+            'nomor_rumah' => $house->no_rumah,
+            'rt' => $house->rt,
+            'rw' => $house->rw,
+            'password' => $house->password,
+            'role' => 'Warga',
+            'status' => 'Aktif',
+            'warga_id' => $resident->id,
+        ]);
     }
 
     /**

@@ -59,9 +59,9 @@
                                             @endforeach
                                         </select>
                                         <select name="year" onchange="this.form.submit()" class="px-2 py-0.5 bg-white/15 hover:bg-white/25 text-white rounded-md text-[10px] sm:text-xs font-bold border border-white/25 backdrop-blur-md focus:outline-none cursor-pointer [&>option]:text-slate-800">
-                                            @for($y = date('Y') - 1; $y <= date('Y') + 1; $y++)
-                                                <option value="{{ $y }}" {{ $curYear === $y ? 'selected' : '' }}>{{ $y }}</option>
-                                            @endfor
+                                            @foreach(($availableYears ?? range(2020, (int) date('Y') + 2)) as $y)
+                                                <option value="{{ $y }}" {{ $curYear === (int) $y ? 'selected' : '' }}>{{ $y }}</option>
+                                            @endforeach
                                         </select>
                                     </form>
                                 </div>
@@ -71,7 +71,10 @@
                                 <p class="hidden sm:block text-xs text-blue-100/90 font-medium mt-1">Kelola iuran rutin bulanan, harian, mingguan, dan dana insidental secara transparan</p>
                             </div>
 
-                            <div class="flex items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="document.getElementById('modal-tahun-anggaran').classList.remove('hidden')" class="w-full sm:w-auto px-3.5 py-2 sm:px-4 sm:py-2.5 bg-white/15 hover:bg-white/25 text-white border border-white/25 rounded-xl font-extrabold text-[11px] sm:text-xs uppercase tracking-wider backdrop-blur-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95">
+                                    <i class="fas fa-calendar-alt text-xs sm:text-sm"></i> Tahun Anggaran
+                                </button>
                                 <a href="{{ url('/iuran/create') }}" class="w-full sm:w-auto px-4 py-2 sm:px-5 sm:py-2.5 bg-emerald-400 hover:bg-emerald-300 text-slate-950 rounded-xl font-extrabold text-[11px] sm:text-xs uppercase tracking-wider shadow-lg shadow-emerald-400/20 transition-all flex items-center justify-center gap-2 active:scale-95">
                                     <i class="fas fa-plus-circle text-xs sm:text-sm"></i> Buat Program Iuran
                                 </a>
@@ -329,6 +332,64 @@
             });
         @endif
     </script>
+    <!-- Modal Kelola Tahun Anggaran -->
+    <div id="modal-tahun-anggaran" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200">
+            <div class="bg-gradient-to-r from-[#0c2368] to-[#1d54d8] px-5 py-4 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-black uppercase tracking-wider flex items-center gap-2">
+                        <i class="fas fa-calendar-check text-emerald-400"></i> Tahun Anggaran Iuran
+                    </h3>
+                    <p class="text-[11px] text-blue-100 mt-0.5">Tambah, tutup buku, atau hapus tahun anggaran</p>
+                </div>
+                <button type="button" onclick="document.getElementById('modal-tahun-anggaran').classList.add('hidden')" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center text-white cursor-pointer">
+                    <i class="fas fa-times text-xs"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4">
+                <form method="POST" action="{{ route('iuran.years.store') }}" class="flex items-center gap-2">
+                    @csrf
+                    <input type="number" name="year" min="2000" max="2099" placeholder="Contoh: 2021" required class="flex-1 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-500">
+                    <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black uppercase tracking-wider cursor-pointer transition-all">
+                        <i class="fas fa-plus mr-1"></i> Tambah
+                    </button>
+                </form>
+
+                <div class="max-h-64 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
+                    @forelse(($iuranYears ?? collect()) as $iy)
+                        <div class="flex items-center justify-between px-3.5 py-2.5 hover:bg-slate-50">
+                            <div class="flex items-center gap-2.5">
+                                <span class="text-sm font-black text-slate-800">{{ $iy->year }}</span>
+                                @if($iy->is_closed)
+                                    <span class="px-2 py-0.5 bg-rose-100 text-rose-700 rounded-md text-[10px] font-extrabold uppercase">Tutup Buku</span>
+                                @else
+                                    <span class="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-md text-[10px] font-extrabold uppercase">Aktif</span>
+                                @endif
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <form method="POST" action="{{ route('iuran.years.toggle-close', $iy->id) }}">
+                                    @csrf
+                                    <button type="submit" class="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase cursor-pointer transition-all {{ $iy->is_closed ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-amber-50 text-amber-700 hover:bg-amber-100' }}">
+                                        {{ $iy->is_closed ? 'Buka Buku' : 'Tutup Buku' }}
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ route('iuran.years.destroy', $iy->id) }}" onsubmit="return confirm('Hapus tahun anggaran {{ $iy->year }}?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center cursor-pointer transition-all" title="Hapus Tahun">
+                                        <i class="fas fa-trash text-[10px]"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="p-4 text-center text-xs text-slate-400 font-medium">Belum ada tahun anggaran terdaftar.</div>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+    </div>
     @include('layouts.auto-reload')
 </body>
 </html>

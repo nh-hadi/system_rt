@@ -4,9 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-
 class KartuKeluarga extends Model
 {
     use HasFactory;
@@ -14,7 +14,9 @@ class KartuKeluarga extends Model
     protected $table = 'kartu_keluargas';
 
     protected $fillable = [
+        'house_id',
         'residence_status',
+        'billing_start_date',
         'status_ekonomi',
         'house_number',
         'blok',
@@ -89,7 +91,42 @@ class KartuKeluarga extends Model
      */
     protected function casts(): array
     {
-        return [];
+        return [
+            'billing_start_date' => 'date',
+        ];
+    }
+
+    /**
+     * Bulan pertama kewajiban iuran keluarga ini.
+     * Null berarti belum diatur pengurus sehingga mengikuti awal program iuran.
+     */
+    public function billingStart(): ?\Carbon\Carbon
+    {
+        return $this->billing_start_date?->copy()->startOfMonth();
+    }
+
+    /**
+     * Apakah keluarga ini sudah wajib membayar iuran pada bulan & tahun tertentu.
+     */
+    public function isBilledFrom(int $year, int $month): bool
+    {
+        $start = $this->billingStart();
+        if (!$start) {
+            return true;
+        }
+
+        return ($year > (int) $start->year)
+            || ($year === (int) $start->year && $month >= (int) $start->month);
+    }
+
+    /**
+     * Label periode mulai tagihan siap tampil (contoh: "Maret 2021").
+     */
+    public function getBillingStartLabelAttribute(): ?string
+    {
+        $start = $this->billingStart();
+
+        return $start?->locale('id')->translatedFormat('F Y');
     }
 
     /**
@@ -98,6 +135,14 @@ class KartuKeluarga extends Model
     public function wargas(): HasMany
     {
         return $this->hasMany(Warga::class, 'kartu_keluarga_id');
+    }
+
+    /**
+     * Rumah utama KK ini pada Master Rumah.
+     */
+    public function house(): BelongsTo
+    {
+        return $this->belongsTo(House::class, 'house_id');
     }
 
     /**

@@ -97,9 +97,9 @@
                                         <span class="text-emerald-600">Tidak Ada Tagihan</span>
                                     @endif
                                 </h2>
-                                <span class="text-[9px] sm:text-[10px] font-bold {{ $countBelumLunas > 0 ? 'text-amber-600' : 'text-emerald-600' }} flex items-center gap-1 mt-0.5 truncate">
-                                    <i class="fas {{ $countBelumLunas > 0 ? 'fa-clock' : 'fa-check-circle' }} text-[8.5px]"></i>
-                                    {{ $countBelumLunas > 0 ? $countBelumLunas . ' Belum Lunas' : 'Semua Lunas' }}
+                                <span class="text-[9px] sm:text-[10px] font-bold {{ $countBelumLunas > 0 ? 'text-amber-600' : 'text-emerald-600' }} flex items-center gap-1 mt-0.5 truncate" title="{{ $rentangTunggakan ?? 'Semua Lunas' }}">
+                                    <i class="fas {{ $countBelumLunas > 0 ? 'fa-clock' : 'fa-check-circle' }} text-[8.5px] shrink-0"></i>
+                                    <span class="truncate">{{ $countBelumLunas > 0 ? ($countBelumLunas . ' Bln • ' . ($rentangTunggakan ?? 'Belum Lunas')) : 'Semua Lunas' }}</span>
                                 </span>
                             </div>
                         </div>
@@ -188,7 +188,9 @@
                                             </div>
                                             <div>
                                                 <h4 class="text-xs font-black text-amber-900">Perhatian: {{ $countBelumLunas }} Tagihan Belum Dibayar</h4>
-                                                <p class="text-[10.5px] sm:text-[11px] text-amber-700 leading-tight mt-0.5">Total nominal: <strong>Rp {{ number_format($totalTagihanNominal, 0, ',', '.') }}</strong></p>
+                                                <p class="text-[10.5px] sm:text-[11px] text-amber-700 leading-tight mt-0.5">
+                                                    Periode: <strong>{{ $rentangTunggakan ?? '-' }}</strong> &bull; Total: <strong>Rp {{ number_format($totalTagihanNominal, 0, ',', '.') }}</strong>
+                                                </p>
                                             </div>
                                         </div>
                                         <a href="{{ route('portal-warga.tagihan') }}" class="w-full sm:w-auto px-3 py-1.5 sm:px-4 sm:py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wider shrink-0 text-center shadow-md shadow-amber-500/20 transition-all">
@@ -222,7 +224,7 @@
                                                 </div>
                                                 <div class="min-w-0">
                                                     <h4 class="text-xs font-black text-slate-800 truncate capitalize">{{ $iuran->title }}</h4>
-                                                    <p class="text-[10px] sm:text-[10.5px] text-slate-400 font-medium truncate mt-0.5">Tipe: {{ $iuran->type }} • Periode {{ date('F Y') }}</p>
+                                                    <p class="text-[10px] sm:text-[10.5px] text-slate-500 font-semibold truncate mt-0.5">Periode: {{ $item['period'] ?? date('F Y') }} &bull; {{ $iuran->type }}</p>
                                                 </div>
                                             </div>
 

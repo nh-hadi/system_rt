@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AppNotification;
 use App\Models\Iuran;
+use App\Models\IuranYear;
 use App\Models\KartuKeluarga;
 use App\Models\PembayaranIuran;
 use App\Models\RiwayatKas;
@@ -12,6 +13,7 @@ use App\Services\IuranAllocationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 
 class IuranController extends Controller
 {
@@ -28,7 +30,12 @@ class IuranController extends Controller
         $selectedMonth = $request->query('month', (string) date('n'));
         $selectedYear = (int) $request->query('year', date('Y'));
 
-        $iurans = Iuran::withCount('pembayaranIurans')
+        $iurans = Iuran::with('iuranYear')
+            ->withCount('pembayaranIurans')
+            ->where(function ($q) use ($selectedYear) {
+                $q->whereHas('iuranYear', fn ($yq) => $yq->where('year', $selectedYear))
+                    ->orWhereNull('iuran_year_id');
+            })
             ->when($search, function ($query, $search) {
                 $query->where('title', 'like', "%{$search}%");
             })
@@ -50,7 +57,15 @@ class IuranController extends Controller
         $totalLunasKk = (clone $lunasQuery)->distinct('kartu_keluarga_id')->count('kartu_keluarga_id');
         $totalBelumLunas = max(0, $totalKk - $totalLunasKk);
 
-        return view('iuran.index', compact('iurans', 'totalTerkumpul', 'totalKk', 'totalLunasKk', 'totalBelumLunas', 'selectedMonth', 'selectedYear'));
+        IuranYear::ensureDefaults();
+        $iuranYears = IuranYear::orderBy('year')->get();
+        $availableYears = $iuranYears->pluck('year')->toArray();
+        if (!in_array($selectedYear, $availableYears, true)) {
+            $availableYears[] = $selectedYear;
+            sort($availableYears);
+        }
+
+        return view('iuran.index', compact('iurans', 'totalTerkumpul', 'totalKk', 'totalLunasKk', 'totalBelumLunas', 'selectedMonth', 'selectedYear', 'availableYears', 'iuranYears'));
     }
 
     /**
@@ -58,8 +73,77 @@ class IuranController extends Controller
      */
     public function create()
     {
+        IuranYear::ensureDefaults();
+        $iuranYears = IuranYear::orderBy('year')->get();
         $kartuKeluargas = KartuKeluarga::with('kepalaKeluarga')->get();
-        return view('iuran.create', compact('kartuKeluargas'));
+        return view('iuran.create', compact('kartuKeluargas', 'iuranYears'));
+    }
+
+    /**
+     * Tambah tahun anggaran iuran baru
+     */
+    public function storeYear(Request $request)
+    {
+        $validated = $request->validate([
+            'year' => 'required|integer|min:2000|max:2099|unique:iuran_years,year',
+            'notes' => 'nullable|string|max:255',
+        ], [
+            'year.unique' => 'Tahun anggaran tersebut sudah terdaftar.',
+        ]);
+
+        IuranYear::create([
+            'year' => (int) $validated['year'],
+            'is_closed' => false,
+            'notes' => $validated['notes'] ?? null,
+        ]);
+
+        return back()->with('success', 'Tahun anggaran ' . $validated['year'] . ' berhasil ditambahkan.');
+    }
+
+    /**
+     * Toggle status Tutup Buku / Aktif pada tahun anggaran
+     */
+    public function toggleYearClose($id)
+    {
+        $iuranYear = IuranYear::findOrFail($id);
+        $iuranYear->update(['is_closed' => !$iuranYear->is_closed]);
+
+        $statusLabel = $iuranYear->is_closed ? 'ditutup (Tutup Buku)' : 'dibuka kembali (Aktif)';
+        return back()->with('success', 'Tahun anggaran ' . $iuranYear->year . ' berhasil ' . $statusLabel . '.');
+    }
+
+    /**
+     * Hapus tahun anggaran iuran
+     */
+    public function destroyYear($id)
+    {
+        $iuranYear = IuranYear::findOrFail($id);
+        $year = $iuranYear->year;
+        $iuranYear->delete();
+
+        return back()->with('success', 'Tahun anggaran ' . $year . ' berhasil dihapus.');
+    }
+
+    /**
+     * Atur nominal tarif iuran khusus untuk tahun tertentu
+     */
+    public function updateYearRate(Request $request, $id)
+    {
+        $iuran = Iuran::findOrFail($id);
+
+        $validated = $request->validate([
+            'year' => 'required|integer|min:2000|max:' . ((int) date('Y') + 5),
+            'amount' => 'required|numeric|min:0',
+        ]);
+
+        $yearlyAmounts = is_array($iuran->yearly_amounts) ? $iuran->yearly_amounts : [];
+        $yearlyAmounts[(string) $validated['year']] = (float) $validated['amount'];
+
+        $iuran->update([
+            'yearly_amounts' => $yearlyAmounts,
+        ]);
+
+        return back()->with('success', 'Tarif iuran tahun ' . $validated['year'] . ' berhasil diperbarui menjadi Rp ' . number_format((float) $validated['amount'], 0, ',', '.'));
     }
 
     /**
@@ -68,6 +152,7 @@ class IuranController extends Controller
     public function store(Request $request)
     {
         $request->validate([
+            'iuran_year_id' => 'required|exists:iuran_years,id',
             'title' => 'required|string|max:255',
             'type' => 'required|in:Bulanan,Mingguan,Harian,Insidental',
             'amount' => 'required|numeric|min:0',
@@ -75,6 +160,7 @@ class IuranController extends Controller
         ]);
 
         Iuran::create([
+            'iuran_year_id' => $request->iuran_year_id,
             'title' => $request->title,
             'type' => $request->type,
             'amount' => $request->amount,
@@ -90,7 +176,7 @@ class IuranController extends Controller
      */
     public function show(Request $request, $id)
     {
-        $iuran = Iuran::with(['pembayaranIurans.kartuKeluarga.kepalaKeluarga'])->findOrFail($id);
+        $iuran = Iuran::with(['iuranYear', 'pembayaranIurans.kartuKeluarga.kepalaKeluarga'])->findOrFail($id);
         $kartuKeluargas = KartuKeluarga::with('kepalaKeluarga')->get();
         $totalKk = $kartuKeluargas->count();
 
@@ -98,7 +184,13 @@ class IuranController extends Controller
         if ($selectedMonth !== 'all') {
             $selectedMonth = (string) max(1, min(12, (int) $selectedMonth));
         }
-        $selectedYear = (int) $request->query('year', date('Y'));
+        $selectedYear = (int) ($iuran->iuranYear?->year ?? $request->query('year', date('Y')));
+
+        $kartuKeluargas = $kartuKeluargas->filter(function ($kkItem) use ($selectedYear) {
+            $start = $kkItem->billingStart();
+            return !$start || $start->year <= $selectedYear;
+        })->values();
+        $totalKk = $kartuKeluargas->count();
 
         $applyPeriodFilter = function ($query) use ($selectedMonth, $selectedYear) {
             if ($selectedMonth !== 'all') {
@@ -147,8 +239,21 @@ class IuranController extends Controller
 
         $countLunas = count($lunasKkIds);
         $countPending = count($pendingKkIds);
-        $countBelum = max(0, $totalKk - $countLunas - $countPending);
 
+        // KK yang belum wajib iuran pada periode terpilih tidak dihitung sebagai penunggak
+        $billedKkCount = $kartuKeluargas->filter(function ($kkItem) use ($selectedMonth, $selectedYear) {
+            $start = $kkItem->billingStart();
+            if (!$start) {
+                return true;
+            }
+            if ($selectedMonth !== 'all') {
+                return $kkItem->isBilledFrom($selectedYear, (int) $selectedMonth);
+            }
+
+            return $kkItem->isBilledFrom($selectedYear, 12);
+        })->count();
+
+        $countBelum = max(0, $billedKkCount - $countLunas - $countPending);
         // Ambil pembayaran aktif per KK untuk periode terpilih (Pending tidak difilter bulan agar tetap terlihat butuh konfirmasi)
         $pembayarans = PembayaranIuran::where('iuran_id', $id)
             ->where('status', '!=', 'Ditolak')
@@ -156,59 +261,38 @@ class IuranController extends Controller
             ->get()
             ->keyBy('kartu_keluarga_id');
 
-        // Hitung ringkasan status 12 bulan untuk seluruh KK pada tahun terpilih (termasuk Cicilan)
-        $tarif = (float) ($iuran->amount ?? 0);
-        $yearVerifiedPayments = PembayaranIuran::where('iuran_id', $id)
-            ->whereIn('status', ['Lunas', 'Cicilan'])
-            ->orderBy('payment_date', 'asc')
-            ->orderBy('id', 'asc')
-            ->get();
+        $tarif = $iuran->getAmountForYear($selectedYear);
 
         $kkMonthSummary = [];
+        $kkPreviousYearArrears = [];
+        $billingFloorYear = (int) ($iuran->iuranYear?->year ?? $selectedYear);
         foreach ($kartuKeluargas as $kkItem) {
-            $kkMonthSummary[$kkItem->id] = [];
-            for ($m = 1; $m <= 12; $m++) {
-                $kkMonthSummary[$kkItem->id][$m] = [
-                    'paid' => 0.0,
-                    'remaining' => $tarif,
-                    'status' => 'Tunggak',
-                    'latest_payment_id' => null,
-                    'latest_payment_date' => null,
-                    'latest_payment_method' => null,
-                ];
-            }
-        }
+            $kkMonthSummary[$kkItem->id] = IuranAllocationService::getMonthlySummaryForKk(
+                (int) $id,
+                (int) $kkItem->id,
+                $tarif,
+                $selectedYear,
+                $kkItem
+            );
 
-        foreach ($yearVerifiedPayments as $yp) {
-            $parsed = IuranAllocationService::parsePeriod((string) $yp->period_month, $yp->payment_date?->format('Y-m-d'));
-            if ($parsed['year'] !== $selectedYear || !$parsed['month']) {
-                continue;
-            }
-            $kkId = (int) $yp->kartu_keluarga_id;
-            $m = $parsed['month'];
-            if (!isset($kkMonthSummary[$kkId][$m])) {
-                continue;
-            }
-            $kkMonthSummary[$kkId][$m]['paid'] += (float) $yp->amount_paid;
-            $kkMonthSummary[$kkId][$m]['latest_payment_id'] = $yp->id;
-            $kkMonthSummary[$kkId][$m]['latest_payment_date'] = $yp->payment_date?->format('Y-m-d');
-            $kkMonthSummary[$kkId][$m]['latest_payment_method'] = $yp->payment_method;
-        }
-
-        foreach ($kkMonthSummary as $kkId => $monthsArr) {
-            foreach ($monthsArr as $m => $info) {
-                $paid = $info['paid'];
-                if ($tarif <= 0 && $paid > 0) {
-                    $kkMonthSummary[$kkId][$m]['status'] = 'Lunas';
-                    $kkMonthSummary[$kkId][$m]['remaining'] = 0.0;
-                } elseif ($paid >= $tarif && $tarif > 0) {
-                    $kkMonthSummary[$kkId][$m]['status'] = 'Lunas';
-                    $kkMonthSummary[$kkId][$m]['remaining'] = 0.0;
-                } elseif ($paid > 0) {
-                    $kkMonthSummary[$kkId][$m]['status'] = 'Cicilan';
-                    $kkMonthSummary[$kkId][$m]['remaining'] = max(0.0, $tarif - $paid);
+            $startYear = $kkItem->billingStart()?->year ?? $billingFloorYear;
+            $unpaidPrevYears = [];
+            for ($py = max($startYear, $billingFloorYear); $py < $selectedYear; $py++) {
+                $pySummary = IuranAllocationService::getMonthlySummaryForKk((int) $id, (int) $kkItem->id, $iuran->getAmountForYear($py), $py, $kkItem);
+                $hasUnpaid = collect($pySummary)->contains(fn ($mInfo) => in_array($mInfo['status'] ?? '', ['Tunggak', 'Cicilan'], true));
+                if ($hasUnpaid) {
+                    $unpaidPrevYears[] = $py;
                 }
             }
+            $kkPreviousYearArrears[$kkItem->id] = $unpaidPrevYears;
+        }
+
+        // Rentang tahun anggaran yang terdaftar
+        IuranYear::ensureDefaults();
+        $availableYears = IuranYear::orderBy('year')->pluck('year')->toArray();
+        if (!in_array($selectedYear, $availableYears, true)) {
+            $availableYears[] = $selectedYear;
+            sort($availableYears);
         }
 
         return view('iuran.show', compact(
@@ -216,14 +300,45 @@ class IuranController extends Controller
             'kartuKeluargas',
             'pembayarans',
             'kkMonthSummary',
+            'kkPreviousYearArrears',
             'totalKk',
             'countLunas',
             'countPending',
             'countBelum',
             'totalTerkumpul',
             'selectedMonth',
-            'selectedYear'
+            'selectedYear',
+            'availableYears'
         ));
+    }
+
+    /**
+     * Atur awal kewajiban iuran (bulan mulai tagihan) untuk satu Kartu Keluarga.
+     */
+    public function updateBillingStart(Request $request, $id)
+    {
+        $request->validate([
+            'kartu_keluarga_id' => 'required|exists:kartu_keluargas,id',
+            'billing_start_date' => 'nullable|date',
+        ], [
+            'billing_start_date.date' => 'Format bulan mulai tagihan tidak valid.',
+        ]);
+
+        $kk = KartuKeluarga::findOrFail($request->kartu_keluarga_id);
+        $start = $request->filled('billing_start_date')
+            ? Carbon::parse($request->billing_start_date)->startOfMonth()->toDateString()
+            : null;
+
+        $kk->update(['billing_start_date' => $start]);
+
+        $label = $kk->fresh()->billing_start_label;
+
+        return redirect()->route('iuran.show', $id)->with(
+            'success',
+            $label
+                ? "Kewajiban iuran KK ini kini dihitung mulai {$label}."
+                : 'Batas mulai tagihan KK ini dihapus; kembali mengikuti periode awal program iuran.'
+        );
     }
 
     /**
@@ -238,7 +353,7 @@ class IuranController extends Controller
             'amount_paid' => 'required|numeric|min:0',
             'payment_date' => 'required|date',
             'payment_method' => 'required|in:Cash,Transfer,QRIS',
-            'proof_file' => 'nullable|image|max:2048',
+            'proof_file' => 'required|file|mimes:jpg,jpeg,png,pdf|max:4096',
         ]);
 
         $proofPath = null;
@@ -273,7 +388,7 @@ class IuranController extends Controller
                 $periods = [date('F Y')];
             }
 
-            $tarif = (float) ($iuran->amount ?? 0);
+            $tarif = $iuran->getAmountForYear($selectedYear);
             $sisaUang = (float) $request->amount_paid;
             $lastIndex = count($periods) - 1;
             foreach ($periods as $idx => $pLabel) {
@@ -285,7 +400,7 @@ class IuranController extends Controller
                 } else {
                     $parsed = IuranAllocationService::parsePeriod((string) $pLabel, $request->payment_date);
                     $summary = ($parsed['year'])
-                        ? IuranAllocationService::getMonthlySummaryForKk($iuran->id, $kk->id, $tarif, $parsed['year'])
+                        ? IuranAllocationService::getMonthlySummaryForKk($iuran->id, $kk->id, $tarif, $parsed['year'], $kk)
                         : [];
                     $sisaTagihanBulan = ($parsed['month'] && isset($summary[$parsed['month']]))
                         ? (float) $summary[$parsed['month']]['remaining']
@@ -389,6 +504,121 @@ class IuranController extends Controller
     public function rejectPayment(Request $request, $id)
     {
         return app(NotifikasiController::class)->tolakPembayaran($request, $id);
+    }
+
+    /**
+     * Perbarui data transaksi pembayaran iuran oleh Administrator
+     */
+    public function updatePayment(Request $request, $id)
+    {
+        $pembayaran = PembayaranIuran::findOrFail($id);
+
+        $validated = $request->validate([
+            'period_month' => 'required|string|max:50',
+            'payment_date' => 'required|date',
+            'payment_method' => 'required|in:Cash,Transfer,QRIS',
+            'amount_paid' => 'required|numeric|min:0',
+            'status' => 'required|in:Lunas,Cicilan',
+            'notes' => 'nullable|string|max:500',
+        ]);
+
+        DB::transaction(function () use ($pembayaran, $validated) {
+            $oldAmount = (float) $pembayaran->amount_paid;
+            $newAmount = (float) $validated['amount_paid'];
+
+            $pembayaran->update([
+                'period_month' => trim($validated['period_month']),
+                'payment_date' => $validated['payment_date'],
+                'payment_method' => $validated['payment_method'],
+                'amount_paid' => $newAmount,
+                'status' => $validated['status'],
+                'notes' => $validated['notes'] ?? $pembayaran->notes,
+            ]);
+
+            // Sinkronkan mutasi kas terkait jika ada
+            $kas = RiwayatKas::where('iuran_payment_id', $pembayaran->id)->first();
+            if (!$kas && !empty($pembayaran->proof_file)) {
+                $siblingIds = PembayaranIuran::where('kartu_keluarga_id', $pembayaran->kartu_keluarga_id)
+                    ->where('proof_file', $pembayaran->proof_file)
+                    ->pluck('id');
+                if ($siblingIds->isNotEmpty()) {
+                    $kas = RiwayatKas::whereIn('iuran_payment_id', $siblingIds)->first();
+                }
+            }
+
+            if ($kas) {
+                $updatedKasAmount = max(0, (float) $kas->amount - $oldAmount + $newAmount);
+                $kas->update([
+                    'amount' => $updatedKasAmount,
+                    'transaction_date' => $validated['payment_date'],
+                ]);
+            }
+        });
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Data pembayaran berhasil diperbarui.',
+            ]);
+        }
+
+        return redirect()->back()->with('success', 'Data pembayaran berhasil diperbarui.');
+    }
+
+    /**
+     * Hapus satu transaksi pembayaran iuran oleh Administrator
+     */
+    public function destroyPayment(Request $request, $id)
+    {
+        $pembayaran = PembayaranIuran::findOrFail($id);
+
+        DB::transaction(function () use ($pembayaran) {
+            $kas = RiwayatKas::where('iuran_payment_id', $pembayaran->id)->first();
+
+            if ($kas) {
+                $nextSibling = null;
+                if (!empty($pembayaran->proof_file)) {
+                    $nextSibling = PembayaranIuran::where('kartu_keluarga_id', $pembayaran->kartu_keluarga_id)
+                        ->where('proof_file', $pembayaran->proof_file)
+                        ->where('id', '!=', $pembayaran->id)
+                        ->orderBy('id')
+                        ->first();
+                }
+
+                if ($nextSibling) {
+                    $kas->update([
+                        'iuran_payment_id' => $nextSibling->id,
+                        'amount' => max(0, (float) $kas->amount - (float) $pembayaran->amount_paid),
+                    ]);
+                } else {
+                    $kas->delete();
+                }
+            } elseif (!empty($pembayaran->proof_file)) {
+                $siblingIds = PembayaranIuran::where('kartu_keluarga_id', $pembayaran->kartu_keluarga_id)
+                    ->where('proof_file', $pembayaran->proof_file)
+                    ->where('id', '!=', $pembayaran->id)
+                    ->pluck('id');
+                if ($siblingIds->isNotEmpty()) {
+                    $siblingKas = RiwayatKas::whereIn('iuran_payment_id', $siblingIds)->first();
+                    if ($siblingKas) {
+                        $siblingKas->update([
+                            'amount' => max(0, (float) $siblingKas->amount - (float) $pembayaran->amount_paid),
+                        ]);
+                    }
+                }
+            }
+
+            $pembayaran->delete();
+        });
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Transaksi pembayaran berhasil dihapus.',
+            ]);
+        }
+
+        return redirect()->back()->with('success', 'Transaksi pembayaran berhasil dihapus.');
     }
 
     /**

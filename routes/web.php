@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\File;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\WargaController;
+use App\Http\Controllers\HouseController;
 use App\Http\Controllers\PengurusController;
 use App\Http\Controllers\IuranController;
 use App\Http\Controllers\RiwayatKasController;
@@ -101,7 +102,24 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/edit/{id}', [WargaController::class, 'edit'])->name('edit');
             Route::put('/update/{id}', [WargaController::class, 'update'])->name('update');
             Route::match(['DELETE', 'POST'], '/destroy/{id}', [WargaController::class, 'destroy'])->name('destroy');
+            Route::post('/end-residency/{id}', [WargaController::class, 'endResidency'])->name('end-residency');
         });
+    });
+
+    // Modul Master Rumah (Unit) - Sumber data utama alamat & akun login hunian
+    Route::prefix('master-rumah')->name('houses.')->middleware('menu.permission:houses')->group(function () {
+        Route::get('/', [HouseController::class, 'index'])->name('index');
+        Route::get('/create', [HouseController::class, 'create'])->name('create');
+        Route::post('/store', [HouseController::class, 'store'])->name('store');
+        Route::post('/generate-blok', [HouseController::class, 'generateBlock'])->name('generate-block');
+        Route::get('/{house}', [HouseController::class, 'show'])->name('show');
+        Route::get('/{house}/edit', [HouseController::class, 'edit'])->name('edit');
+        Route::put('/{house}', [HouseController::class, 'update'])->name('update');
+        Route::post('/{house}/reset-password', [HouseController::class, 'resetPassword'])->name('reset-password');
+        Route::post('/{house}/toggle-active', [HouseController::class, 'toggleActive'])->name('toggle-active');
+        Route::delete('/{house}', [HouseController::class, 'destroy'])->name('destroy');
+        Route::post('/{house}/penyewa', [HouseController::class, 'assignTenant'])->name('assign-tenant');
+        Route::post('/{house}/akhiri-sewa', [HouseController::class, 'endTenancy'])->name('end-tenancy');
     });
 
     // Modul Bagan Kepengurusan RT (Diproteksi menu: bagan_pengurus)
@@ -131,8 +149,15 @@ Route::post('/restore/{id}', [PengurusController::class, 'restore'])->name('rest
         Route::post('/store', [IuranController::class, 'store'])->name('store');
         Route::get('/show/{id}', [IuranController::class, 'show'])->name('show');
         Route::post('/store-payment/{id}', [IuranController::class, 'storePayment'])->name('store-payment');
+        Route::post('/billing-start/{id}', [IuranController::class, 'updateBillingStart'])->name('billing-start');
+        Route::post('/year-rate/{id}', [IuranController::class, 'updateYearRate'])->name('year-rate');
+        Route::post('/years', [IuranController::class, 'storeYear'])->name('years.store');
+        Route::post('/years/{id}/toggle-close', [IuranController::class, 'toggleYearClose'])->name('years.toggle-close');
+        Route::delete('/years/{id}', [IuranController::class, 'destroyYear'])->name('years.destroy');
         Route::post('/verify-payment/{id}', [IuranController::class, 'verifyPayment'])->name('verify-payment');
         Route::post('/reject-payment/{id}', [IuranController::class, 'rejectPayment'])->name('reject-payment');
+        Route::put('/payment/{id}', [IuranController::class, 'updatePayment'])->name('payment.update');
+        Route::delete('/payment/{id}', [IuranController::class, 'destroyPayment'])->name('payment.destroy');
         Route::delete('/destroy/{id}', [IuranController::class, 'destroy'])->name('destroy');
     });
 
@@ -162,6 +187,8 @@ Route::post('/restore/{id}', [PengurusController::class, 'restore'])->name('rest
         Route::get('/', [SuratController::class, 'index'])->name('index');
         Route::get('/create', [SuratController::class, 'create'])->name('create');
         Route::post('/store', [SuratController::class, 'store'])->name('store');
+        Route::get('/edit/{id}', [SuratController::class, 'edit'])->name('edit');
+        Route::put('/update/{id}', [SuratController::class, 'update'])->name('update');
         Route::post('/approve/{id}', [SuratController::class, 'approve'])->name('approve');
         Route::post('/reject/{id}', [SuratController::class, 'reject'])->name('reject');
         Route::delete('/cancel/{id}', [SuratController::class, 'cancel'])->name('cancel');
@@ -220,6 +247,13 @@ Route::post('/restore/{id}', [PengurusController::class, 'restore'])->name('rest
         Route::delete('/master-rw/{id}', [PengaturanController::class, 'destroyMasterRw'])->name('master-rw.destroy');
         Route::post('/master-blok', [PengaturanController::class, 'storeMasterBlok'])->name('master-blok.store');
         Route::delete('/master-blok/{id}', [PengaturanController::class, 'destroyMasterBlok'])->name('master-blok.destroy');
+        Route::post('/master-rumah', [PengaturanController::class, 'storeMasterRumah'])->name('master-rumah.store');
+        Route::delete('/master-rumah/{id}', [PengaturanController::class, 'destroyMasterRumah'])->name('master-rumah.destroy');
+
+        Route::post('/surat-template', [PengaturanController::class, 'storeSuratTemplate'])->name('surat-template.store');
+        Route::put('/surat-template/{id}', [PengaturanController::class, 'updateSuratTemplate'])->name('surat-template.update');
+        Route::post('/surat-template/{id}/toggle', [PengaturanController::class, 'toggleSuratTemplate'])->name('surat-template.toggle');
+        Route::delete('/surat-template/{id}', [PengaturanController::class, 'destroySuratTemplate'])->name('surat-template.destroy');
     });
 
     // Modul Manajemen Hak Akses & Role Menu (Diproteksi menu: hak_akses / Super Admin)

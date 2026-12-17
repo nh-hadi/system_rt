@@ -20,6 +20,10 @@
                 Request::is('pengurus/*') => ['Detail Pengurus RT', 'fas fa-user-shield text-indigo-500'],
                 Request::is('pengurus') => ['Data Pengurus RT', 'fas fa-user-shield text-indigo-500'],
 
+                Request::is('master-rumah/create') => ['Tambah Unit Rumah', 'fas fa-house-circle-check text-cyan-500'],
+                Request::is('master-rumah/*/edit') => ['Edit Unit Rumah', 'fas fa-house-chimney-crack text-cyan-500'],
+                Request::is('master-rumah*') => ['Master Rumah', 'fas fa-house-chimney text-cyan-500'],
+
                 Request::is('warga/create') => ['Tambah Warga / KK', 'fas fa-user-plus text-emerald-500'],
                 Request::is('warga/add-member*') => ['Tambah Anggota Keluarga', 'fas fa-users-line text-emerald-500'],
                 Request::is('warga/*/edit') => ['Edit Data Warga', 'fas fa-user-pen text-emerald-500'],

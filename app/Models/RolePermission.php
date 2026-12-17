@@ -43,6 +43,12 @@ class RolePermission extends Model
                 'category'    => 'Kependudukan',
                 'description' => 'Kelola data Kartu Keluarga (KK) dan anggota warga RT',
             ],
+            'houses' => [
+                'name'        => 'Master Rumah',
+                'icon'        => 'fas fa-house-chimney',
+                'category'    => 'Kependudukan',
+                'description' => 'Kelola unit rumah, pemilik, penyewa, akun login hunian, & riwayat huni',
+            ],
             'pengurus' => [
                 'name'        => 'Data Pengurus RT',
                 'icon'        => 'fas fa-user-shield',
@@ -171,15 +177,15 @@ class RolePermission extends Model
     {
         switch ($role) {
             case 'Ketua RT':
-                return in_array($menuKey, ['dashboard', 'warga', 'pengurus', 'bagan_pengurus', 'iuran', 'tagihan_saya', 'riwayat_kas', 'pengumuman', 'surat', 'pesan', 'notifikasi', 'log_keamanan', 'profil']);
+                return in_array($menuKey, ['dashboard', 'warga', 'houses', 'pengurus', 'bagan_pengurus', 'iuran', 'tagihan_saya', 'riwayat_kas', 'pengumuman', 'surat', 'pesan', 'notifikasi', 'log_keamanan', 'profil']);
             case 'Sekretaris':
-                return in_array($menuKey, ['dashboard', 'warga', 'pengurus', 'bagan_pengurus', 'tagihan_saya', 'pengumuman', 'surat', 'pesan', 'notifikasi', 'profil']);
+                return in_array($menuKey, ['dashboard', 'warga', 'houses', 'pengurus', 'bagan_pengurus', 'tagihan_saya', 'pengumuman', 'surat', 'pesan', 'notifikasi', 'profil']);
             case 'Bendahara':
-                return in_array($menuKey, ['dashboard', 'iuran', 'tagihan_saya', 'riwayat_kas', 'pengumuman', 'pesan', 'notifikasi', 'bagan_pengurus', 'profil']);
+                return in_array($menuKey, ['dashboard', 'houses', 'iuran', 'tagihan_saya', 'riwayat_kas', 'pengumuman', 'pesan', 'notifikasi', 'bagan_pengurus', 'profil']);
             case 'Seksi Keamanan':
-                return in_array($menuKey, ['dashboard', 'warga', 'tagihan_saya', 'pengumuman', 'pesan', 'notifikasi', 'log_keamanan', 'bagan_pengurus', 'profil']);
+                return in_array($menuKey, ['dashboard', 'warga', 'houses', 'tagihan_saya', 'pengumuman', 'pesan', 'notifikasi', 'log_keamanan', 'bagan_pengurus', 'profil']);
             case 'Pengurus':
-                return in_array($menuKey, ['dashboard', 'warga', 'pengurus', 'bagan_pengurus', 'iuran', 'tagihan_saya', 'riwayat_kas', 'pengumuman', 'surat', 'pesan', 'notifikasi', 'pengaturan', 'profil']);
+                return in_array($menuKey, ['dashboard', 'warga', 'houses', 'pengurus', 'bagan_pengurus', 'iuran', 'tagihan_saya', 'riwayat_kas', 'pengumuman', 'surat', 'pesan', 'notifikasi', 'pengaturan', 'profil']);
             case 'Warga':
                 return in_array($menuKey, ['portal_warga', 'tagihan_saya', 'pengumuman', 'surat', 'pesan', 'notifikasi', 'bagan_pengurus', 'profil']);
             default:

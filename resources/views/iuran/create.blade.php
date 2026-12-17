@@ -29,7 +29,7 @@
 
             <!-- Main Content Area (Full Screen Width) -->
             <main class="content-area p-5 w-full">
-                <div class="w-full pb-10">
+                <div class="w-full pb-24 md:pb-10">
                     
                     <!-- Header Banner -->
                     <div class="bg-gradient-to-r from-indigo-600 to-violet-600 rounded-xl p-5 text-white shadow-md mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -106,6 +106,23 @@
 
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         
+                                         <!-- Tahun Anggaran -->
+                                        <div class="space-y-1 sm:col-span-2 group">
+                                            <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tahun Anggaran</label>
+                                            <div class="relative">
+                                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-600">
+                                                    <i class="fas fa-calendar-check text-xs"></i>
+                                                </div>
+                                                <select name="iuran_year_id" required class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-indigo-600 focus:bg-white font-bold text-xs text-slate-800">
+                                                    @foreach($iuranYears as $iy)
+                                                        <option value="{{ $iy->id }}" {{ (int) old('iuran_year_id') === $iy->id || ((int) date('Y') === $iy->year && !old('iuran_year_id')) ? 'selected' : '' }}>
+                                                            {{ $iy->year }} {{ $iy->is_closed ? '(Tutup Buku)' : '(Aktif)' }}
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                        </div>
+
                                          <!-- Nama Program Iuran -->
                                         <div class="space-y-1 sm:col-span-2 group">
                                             <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Nama Program Iuran</label>
@@ -214,7 +231,7 @@
 
                                     <div class="space-y-4">
                                         
-                                        <!-- Opsi Target Warga (4 Opsi Lengkap: Semua, Mampu, Kurang Mampu, Manual) -->
+                                        <!-- Opsi Target Warga (4 Opsi Lengkap: Semua, Regular, Non Reguler, Manual) -->
                                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                                             
                                             <!-- Opsi 1: Semua Warga -->
@@ -222,25 +239,25 @@
                                                 <input type="radio" name="target_type" value="semua" checked onchange="toggleTargetSelection('semua')" class="w-4 h-4 text-indigo-600 mt-0.5">
                                                 <div>
                                                     <p class="text-xs font-black text-slate-800">Semua Warga (RT 02)</p>
-                                                    <p class="text-[9.5px] text-slate-500 mt-0.5">Seluruh {{ count($kartuKeluargas) }} KK (Mampu & Kurang Mampu)</p>
+                                                    <p class="text-[9.5px] text-slate-500 mt-0.5">Seluruh {{ count($kartuKeluargas) }} KK (Regular & Non Reguler)</p>
                                                 </div>
                                             </label>
 
-                                            <!-- Opsi 2: Khusus Warga Mampu -->
+                                            <!-- Opsi 2: Khusus Warga Regular -->
                                             <label class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-3 cursor-pointer hover:border-indigo-500 hover:bg-indigo-50/20 transition-all">
-                                                <input type="radio" name="target_type" value="mampu" onchange="toggleTargetSelection('mampu')" class="w-4 h-4 text-indigo-600 mt-0.5">
+                                                <input type="radio" name="target_type" value="regular" onchange="toggleTargetSelection('regular')" class="w-4 h-4 text-indigo-600 mt-0.5">
                                                 <div>
-                                                    <p class="text-xs font-black text-slate-800">Khusus Warga Mampu</p>
-                                                    <p class="text-[9.5px] text-indigo-600 font-bold mt-0.5">{{ $kartuKeluargas->where('status_ekonomi', '!=', 'Kurang Mampu')->count() }} KK Mampu</p>
+                                                    <p class="text-xs font-black text-slate-800">Khusus Warga Regular</p>
+                                                    <p class="text-[9.5px] text-indigo-600 font-bold mt-0.5">{{ $kartuKeluargas->where('status_ekonomi', '!=', 'Non Reguler')->count() }} KK Regular</p>
                                                 </div>
                                             </label>
 
-                                            <!-- Opsi 3: Khusus Warga Kurang Mampu -->
+                                            <!-- Opsi 3: Khusus Warga Non Reguler -->
                                             <label class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-3 cursor-pointer hover:border-rose-500 hover:bg-rose-50/20 transition-all">
-                                                <input type="radio" name="target_type" value="kurang_mampu" onchange="toggleTargetSelection('kurang_mampu')" class="w-4 h-4 text-rose-600 mt-0.5">
+                                                <input type="radio" name="target_type" value="non_reguler" onchange="toggleTargetSelection('non_reguler')" class="w-4 h-4 text-rose-600 mt-0.5">
                                                 <div>
-                                                    <p class="text-xs font-black text-slate-800">Khusus Kurang Mampu</p>
-                                                    <p class="text-[9.5px] text-rose-600 font-bold mt-0.5">{{ $kartuKeluargas->where('status_ekonomi', 'Kurang Mampu')->count() }} KK Kurang Mampu</p>
+                                                    <p class="text-xs font-black text-slate-800">Khusus Non Reguler</p>
+                                                    <p class="text-[9.5px] text-rose-600 font-bold mt-0.5">{{ $kartuKeluargas->where('status_ekonomi', 'Non Reguler')->count() }} KK Non Reguler</p>
                                                 </div>
                                             </label>
 
@@ -265,11 +282,11 @@
                                                     <button type="button" onclick="filterChecklistEkonomi('all')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[10px] font-bold transition-all">
                                                         Pilih Semua
                                                     </button>
-                                                    <button type="button" onclick="filterChecklistEkonomi('mampu')" class="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-[10px] font-bold transition-all">
-                                                        Khusus Mampu
+                                                    <button type="button" onclick="filterChecklistEkonomi('regular')" class="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-[10px] font-bold transition-all">
+                                                        Khusus Regular
                                                     </button>
-                                                    <button type="button" onclick="filterChecklistEkonomi('kurang_mampu')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-[10px] font-bold transition-all">
-                                                        Khusus Kurang Mampu
+                                                    <button type="button" onclick="filterChecklistEkonomi('non_reguler')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-[10px] font-bold transition-all">
+                                                        Khusus Non Reguler
                                                     </button>
                                                     <button type="button" onclick="filterChecklistEkonomi('none')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-500 rounded-lg text-[10px] font-bold transition-all">
                                                         Kosongkan
@@ -279,17 +296,17 @@
 
                                             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-60 overflow-y-auto p-3 bg-slate-50 rounded-xl border border-slate-200">
                                                 @forelse($kartuKeluargas as $kk)
-                                                    @php $isKm = ($kk->status_ekonomi ?? 'Mampu') === 'Kurang Mampu'; @endphp
+                                                    @php $isNonReguler = ($kk->status_ekonomi ?? 'Regular') === 'Non Reguler'; @endphp
                                                     <label class="flex items-center justify-between p-2 bg-white rounded-lg border border-slate-200 text-xs font-bold text-slate-800 cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/40 transition-all shadow-xs">
                                                         <div class="flex items-center gap-2.5 truncate min-w-0">
-                                                            <input type="checkbox" name="target_kks[]" value="{{ $kk->id }}" data-ekonomi="{{ $isKm ? 'kurang mampu' : 'mampu' }}" checked class="kk-target-checkbox rounded text-indigo-600 w-4 h-4 shrink-0">
+                                                            <input type="checkbox" name="target_kks[]" value="{{ $kk->id }}" data-ekonomi="{{ $isNonReguler ? 'non reguler' : 'regular' }}" checked class="kk-target-checkbox rounded text-indigo-600 w-4 h-4 shrink-0">
                                                             <div class="truncate min-w-0">
                                                                 <span class="truncate block">{{ $kk->kepalaKeluarga?->name ?? 'Keluarga Warga' }}</span>
                                                                 <span class="text-[9.5px] text-slate-400 font-mono block">{{ $kk->house_number ?? $kk->address ?? '-' }}</span>
                                                             </div>
                                                         </div>
-                                                        <span class="px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-wider shrink-0 {{ $isKm ? 'bg-rose-50 text-rose-600 border border-rose-200' : 'bg-indigo-50 text-indigo-600 border border-indigo-200' }}">
-                                                            {{ $isKm ? 'KURANG MAMPU' : 'MAMPU' }}
+                                                        <span class="px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-wider shrink-0 {{ $isNonReguler ? 'bg-rose-50 text-rose-600 border border-rose-200' : 'bg-indigo-50 text-indigo-600 border border-indigo-200' }}">
+                                                            {{ $isNonReguler ? 'NON REGULER' : 'REGULAR' }}
                                                         </span>
                                                     </label>
                                                 @empty
@@ -365,21 +382,21 @@
             if (type === 'spesifik') {
                 wrapper.classList.remove('hidden');
                 if (previewText) previewText.innerText = 'WARGA TERPILIH (MANUAL)';
-            } else if (type === 'mampu') {
+            } else if (type === 'regular') {
                 wrapper.classList.add('hidden');
-                if (previewText) previewText.innerText = 'KHUSUS WARGA MAMPU';
+                if (previewText) previewText.innerText = 'KHUSUS WARGA REGULAR';
                 checkboxes.forEach(cb => {
-                    cb.checked = (cb.dataset.ekonomi !== 'kurang mampu');
+                    cb.checked = (cb.dataset.ekonomi !== 'non reguler');
                 });
-            } else if (type === 'kurang_mampu') {
+            } else if (type === 'non_reguler') {
                 wrapper.classList.add('hidden');
-                if (previewText) previewText.innerText = 'KHUSUS WARGA KURANG MAMPU';
+                if (previewText) previewText.innerText = 'KHUSUS WARGA NON REGULER';
                 checkboxes.forEach(cb => {
-                    cb.checked = (cb.dataset.ekonomi === 'kurang mampu');
+                    cb.checked = (cb.dataset.ekonomi === 'non reguler');
                 });
             } else {
                 wrapper.classList.add('hidden');
-                if (previewText) previewText.innerText = 'SEMUA WARGA (MAMPU & KURANG MAMPU)';
+                if (previewText) previewText.innerText = 'SEMUA WARGA (REGULAR & NON REGULER)';
                 checkboxes.forEach(cb => {
                     cb.checked = true;
                 });
@@ -391,10 +408,10 @@
             checkboxes.forEach(cb => {
                 if (filter === 'all') {
                     cb.checked = true;
-                } else if (filter === 'mampu') {
-                    cb.checked = (cb.dataset.ekonomi !== 'kurang mampu');
-                } else if (filter === 'kurang_mampu') {
-                    cb.checked = (cb.dataset.ekonomi === 'kurang mampu');
+                } else if (filter === 'regular') {
+                    cb.checked = (cb.dataset.ekonomi !== 'non reguler');
+                } else if (filter === 'non_reguler') {
+                    cb.checked = (cb.dataset.ekonomi === 'non reguler');
                 } else if (filter === 'none') {
                     cb.checked = false;
                 }

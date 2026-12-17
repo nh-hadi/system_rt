@@ -133,94 +133,84 @@
                                         <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">1. Informasi Kartu Keluarga (KK)</h3>
                                     </div>
 
-                                    <!-- Baris 1: RT, RW, Blok, Nomor Rumah Terpisah -->
-                                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-4">
-                                        
-                                        <!-- Dropdown RT -->
+                                    <!-- Baris 1: Pilih Rumah dari Master Rumah (searchable) -->
+                                    <div class="space-y-3 mb-4">
                                         <div class="space-y-1 group">
-                                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Wilayah RT <span class="text-rose-500">*</span></label>
+                                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Rumah / Unit (Master Rumah) <span class="text-rose-500">*</span></label>
                                             <div class="relative">
-                                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-600">
-                                                    <i class="fas fa-map-pin text-xs"></i>
+                                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-600 z-10">
+                                                    <i class="fas fa-house-chimney text-xs"></i>
                                                 </div>
-                                                <select name="rt" id="create_rt_select" onchange="onCreateRtChanged()" required class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-indigo-600 focus:bg-white font-bold text-xs text-slate-800">
-                                                    <option value="">Pilih RT</option>
-                                                    @if(isset($masterRts) && $masterRts->count() > 0)
-                                                        @foreach($masterRts as $mRt)
-                                                            @php $mDigits = preg_replace('/\D/', '', $mRt->nama_rt); @endphp
-                                                            <option value="{{ $mDigits }}" {{ (preg_replace('/\D/', '', old('rt', '02')) == $mDigits) ? 'selected' : '' }}>
-                                                                {{ $mRt->nama_rt }}
-                                                            </option>
-                                                        @endforeach
-                                                    @else
-                                                        <option value="02" selected>RT 02</option>
-                                                        <option value="04">RT 04</option>
-                                                        <option value="05">RT 05</option>
-                                                    @endif
+                                                <input type="search" id="house_search" autocomplete="off" readonly
+                                                    placeholder="Ketik blok / no rumah / kode unit, mis. E4 atau E4/01"
+                                                    oninput="filterHouseOptions(this.value)" onfocus="this.removeAttribute('readonly'); openHouseList()"
+                                                    class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-indigo-600 focus:bg-white font-bold text-xs text-slate-800 placeholder:text-slate-300">
+                                                <input type="hidden" name="house_id" id="house_id" value="{{ old('house_id') }}" required>
+
+                                                <div id="house_options" class="hidden absolute z-30 mt-1 w-full max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-lg">
+                                                    @forelse($houses as $houseOption)
+                                                        <button type="button"
+                                                            class="house-option w-full text-left px-3 py-2 hover:bg-indigo-50 border-b border-slate-100 last:border-0"
+                                                            data-id="{{ $houseOption->id }}"
+                                                            data-label="{{ $houseOption->address_label }}"
+                                                            data-search="{{ strtoupper($houseOption->blok . ' ' . $houseOption->no_rumah . ' ' . $houseOption->username . ' RT ' . $houseOption->rt) }}"
+                                                            onclick="selectHouseOption(this)">
+                                                            <span class="block text-[11px] font-bold text-slate-800">{{ $houseOption->address_label }}</span>
+                                                            <span class="block text-[10px] text-slate-500 font-medium">
+                                                                Login {{ $houseOption->username }} &middot; {{ $houseOption->occupancy_label }}
+                                                                @if($houseOption->owner) &middot; Pemilik: {{ $houseOption->owner->name }} @endif
+                                                            </span>
+                                                        </button>
+                                                    @empty
+                                                        <p class="px-3 py-3 text-[11px] text-slate-400 font-semibold">Belum ada unit di Master Rumah. Tambahkan unit terlebih dahulu.</p>
+                                                    @endforelse
+                                                </div>
+                                            </div>
+                                            <p class="text-[9.5px] text-slate-400 font-medium">Alamat (RT, RW, Blok, No. Rumah) otomatis mengikuti unit yang dipilih.</p>
+                                            @error('house_id')
+                                                <p class="text-[10px] text-rose-500 font-semibold mt-1">{{ $message }}</p>
+                                            @enderror
+                                        </div>
+
+                                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                            <div class="space-y-1 group">
+                                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Peran Warga</label>
+                                                <select name="occupancy_role" id="create_occupancy_role" onchange="syncTenantFields()"
+                                                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-indigo-600 focus:bg-white font-bold text-xs text-slate-800">
+                                                    <option value="PEMILIK" {{ old('occupancy_role') === 'PEMILIK' ? 'selected' : '' }}>Pemilik</option>
+                                                    <option value="PENYEWA" {{ old('occupancy_role') === 'PENYEWA' ? 'selected' : '' }}>Penyewa</option>
+                                                </select>
+                                            </div>
+
+                                            <div class="space-y-1 group">
+                                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Tanggal Mulai Menetap</label>
+                                                <input type="date" name="start_date" id="create_start_date" value="{{ old('start_date') }}"
+                                                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-indigo-600 focus:bg-white font-bold text-xs text-slate-800">
+                                                <p id="start_date_hint" class="text-[9.5px] text-slate-400 font-medium">Opsional untuk pemilik.</p>
+                                            </div>
+
+                                            <div class="space-y-1 group">
+                                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Kategori Unit</label>
+                                                <select name="residency_category"
+                                                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-indigo-600 focus:bg-white font-bold text-xs text-slate-800">
+                                                    <option value="REGULER" {{ old('residency_category') === 'REGULER' ? 'selected' : '' }}>Reguler</option>
+                                                    <option value="NON_REGULER" {{ old('residency_category') === 'NON_REGULER' ? 'selected' : '' }}>Non Reguler</option>
                                                 </select>
                                             </div>
                                         </div>
 
-                                        <!-- Dropdown RW -->
-                                        <div class="space-y-1 group">
-                                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Wilayah RW <span class="text-rose-500">*</span></label>
-                                            <div class="relative">
-                                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-600">
-                                                    <i class="fas fa-map text-xs"></i>
-                                                </div>
-                                                <select name="rw" id="create_rw_select" onchange="onCreateRtChanged()" required class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-indigo-600 focus:bg-white font-bold text-xs text-slate-800">
-                                                    @if(isset($masterRws) && $masterRws->count() > 0)
-                                                        @foreach($masterRws as $mRw)
-                                                            @php $rwDigits = preg_replace('/\D/', '', $mRw->nama_rw); @endphp
-                                                            <option value="{{ $rwDigits }}" {{ (preg_replace('/\D/', '', old('rw', '09')) == $rwDigits) ? 'selected' : '' }}>
-                                                                {{ $mRw->nama_rw }}
-                                                            </option>
-                                                        @endforeach
-                                                    @else
-                                                        <option value="09" selected>RW 09</option>
-                                                    @endif
-                                                </select>
-                                            </div>
-                                        </div>
-
-                                        <!-- Dropdown Blok (Otomatis Sesuai RT) -->
-                                        <div class="space-y-1 group">
-                                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Blok Rumah <span class="text-rose-500">*</span></label>
-                                            <div class="relative">
-                                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-600">
-                                                    <i class="fas fa-th-large text-xs"></i>
-                                                </div>
-                                                <select name="blok" id="create_blok_select" onchange="syncCreateHousePreview()" required class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-indigo-600 focus:bg-white font-bold text-xs text-slate-800">
-                                                    <option value="">Pilih Blok</option>
-                                                    @php
-                                                        $defRt = isset($masterRts) ? $masterRts->first(fn($r) => preg_replace('/\D/', '', $r->nama_rt) === preg_replace('/\D/', '', old('rt', '02'))) : null;
-                                                        $initBloks = $defRt?->bloks ?? collect();
-                                                    @endphp
-                                                    @foreach($initBloks as $b)
-                                                        @php $bClean = preg_replace('/^Blok\s+/i', '', trim($b->nama_blok)); @endphp
-                                                        <option value="{{ $bClean }}" {{ (old('blok') == $bClean) ? 'selected' : '' }}>
-                                                            {{ $bClean }} {{ $b->keterangan ? '('.$b->keterangan.')' : '' }}
-                                                        </option>
-                                                    @endforeach
-                                                </select>
-                                            </div>
-                                        </div>
-
-                                        <!-- Input Nomor Rumah (Angka Murni) -->
-                                        <div class="space-y-1 group">
-                                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Nomor Rumah <span class="text-rose-500">*</span></label>
-                                            <div class="relative">
-                                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-600">
-                                                    <i class="fas fa-hashtag text-xs"></i>
-                                                </div>
-                                                <input type="text" name="nomor_rumah" id="create_no_rumah" value="{{ preg_replace('/^(?:no\.?|nomor)\s*/i', '', trim(old('nomor_rumah', ''))) }}" placeholder="Contoh: 10, 35, 01" required oninput="syncCreateHousePreview()" class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-indigo-600 focus:bg-white font-bold text-xs text-slate-800">
-                                            </div>
-                                        </div>
-
+                                        <label class="flex items-start gap-2.5 bg-violet-50 border border-violet-200 rounded-lg p-3 cursor-pointer">
+                                            <input type="checkbox" name="is_primary_home" value="1" {{ old('is_primary_home') ? 'checked' : '' }}
+                                                class="mt-0.5 w-4 h-4 rounded border-violet-300 text-violet-600 focus:ring-violet-500">
+                                            <span>
+                                                <span class="block text-[11px] font-black text-violet-900 uppercase tracking-wider">Jadikan Rumah Utama (Pemilik)</span>
+                                                <span class="block text-[10px] text-violet-700 font-medium leading-snug">Pemilik dengan beberapa rumah cukup login sekali lewat unit ini untuk memantau seluruh propertinya.</span>
+                                            </span>
+                                        </label>
                                     </div>
 
-                                    <!-- Baris 2: Status Tempat Tinggal & Kategori Ekonomi -->
-                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <!-- Baris 2: Status Tempat Tinggal & Kategori Warga -->
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
 
                                         <!-- Status Kepemilikan Rumah -->
                                         <div class="space-y-1 group">
@@ -236,7 +226,19 @@
                                             </div>
                                         </div>
 
-                                        <!-- Kategori Ekonomi -->
+                                        <!-- Mulai Kewajiban Iuran -->
+                                        <div class="space-y-1 group">
+                                            <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Mulai Tagihan Iuran</label>
+                                            <div class="relative">
+                                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-600">
+                                                    <i class="fas fa-calendar-check text-xs"></i>
+                                                </div>
+                                                <input type="month" name="billing_start_date" value="{{ old('billing_start_date') }}" class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-indigo-600 focus:bg-white font-bold text-xs text-slate-800">
+                                            </div>
+                                            <p class="text-[9.5px] text-slate-400 font-medium">Kosongkan bila ikut periode awal program iuran.</p>
+                                        </div>
+
+                                        <!-- Kategori Warga -->
                                         <div class="space-y-1 group">
                                             <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Kategori Warga</label>
                                             <div class="relative">
@@ -244,8 +246,8 @@
                                                     <i class="fas fa-hand-holding-usd text-xs"></i>
                                                 </div>
                                                 <select name="status_ekonomi" class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-indigo-600 focus:bg-white font-bold text-xs text-slate-800">
-                                                    <option value="Mampu" selected>Warga Mampu</option>
-                                                    <option value="Kurang Mampu">Warga Kurang Mampu</option>
+                                                    <option value="Regular" selected>Warga Regular</option>
+                                                    <option value="Non Reguler">Warga Non Reguler</option>
                                                 </select>
                                             </div>
                                         </div>
@@ -351,10 +353,10 @@
                                             </div>
                                         </div>
 
-                                        <!-- No. Rumah / Blok (Otomatis Terisi) -->
+                                        <!-- Rumah terpilih (otomatis dari Master Rumah) -->
                                         <div class="space-y-1 group">
-                                            <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">No. Rumah / Blok (Gabungan Otomatis)</label>
-                                            <input type="text" name="house_number" id="create_preview_house_number" readonly value="{{ old('house_number') }}" class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg outline-none font-bold text-xs text-slate-600 cursor-not-allowed">
+                                            <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Rumah Terpilih</label>
+                                            <input type="text" id="create_preview_house_number" readonly value="" class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg outline-none font-bold text-xs text-slate-600 cursor-not-allowed">
                                         </div>
 
                                     </div>
@@ -362,63 +364,6 @@
                                     <div class="space-y-1 group">
                                         <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Alamat Jalan & Keterangan Domisili</label>
                                         <textarea name="address" rows="2" placeholder="Jl. Mawar Raya No. 02, RT 02 / RW 09..." class="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-indigo-600 focus:bg-white font-medium text-xs text-slate-800 placeholder:text-slate-300">{{ old('address') }}</textarea>
-                                    </div>
-                                </div>
-
-                                <!-- SECTION 4: Akun Login Portal Warga (Wajib) -->
-                                <div class="bg-gradient-to-br from-white to-indigo-50/40 rounded-xl p-5 shadow-sm border border-indigo-100">
-                                    <div class="flex items-center justify-between pb-3 mb-4 border-b border-indigo-100/80">
-                                        <div class="flex items-center gap-2">
-                                            <div class="w-6 h-6 rounded-md bg-indigo-600 text-white flex items-center justify-center text-xs shadow-sm">
-                                                <i class="fas fa-key"></i>
-                                            </div>
-                                            <div>
-                                                <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">4. Akun Login Portal Warga</h3>
-                                                <p class="text-[10px] text-slate-500">Akses login warga untuk Layanan Mandiri, Pengajuan Surat, & Info Tagihan</p>
-                                            </div>
-                                        </div>
-                                        <span class="px-2 py-0.5 bg-rose-100 text-rose-700 rounded text-[9px] font-black uppercase tracking-wider">Wajib Login</span>
-                                    </div>
-
-                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                        <!-- Email Warga (Wajib) -->
-                                        <div class="space-y-1 group">
-                                            <label class="text-[10px] font-bold text-slate-700 uppercase tracking-wider flex items-center justify-between">
-                                                <span>Alamat Email Warga <span class="text-rose-600 font-black">*</span></span>
-                                                <span class="text-[9px] text-indigo-600 font-bold lowercase">wajib untuk login</span>
-                                            </label>
-                                            <div class="relative">
-                                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-600">
-                                                    <i class="fas fa-envelope text-xs"></i>
-                                                </div>
-                                                <input type="email" name="email" value="{{ old('email') }}" required placeholder="warga@email.com" class="w-full pl-9 pr-3 py-2 bg-white border @error('email') border-rose-500 @else border-slate-200 @enderror rounded-lg outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 font-bold text-xs text-slate-800 placeholder:text-slate-300 transition-all">
-                                            </div>
-                                            @error('email')
-                                                <p class="text-[10px] text-rose-500 font-semibold mt-1">{{ $message }}</p>
-                                            @enderror
-                                        </div>
-
-                                        <!-- Password Warga -->
-                                        <div class="space-y-1 group">
-                                            <label class="text-[10px] font-bold text-slate-700 uppercase tracking-wider flex items-center justify-between">
-                                                <span>Kata Sandi Login</span>
-                                                <span class="text-[9px] text-slate-400 font-normal">min. 8 karakter</span>
-                                            </label>
-                                            <div class="relative">
-                                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-600">
-                                                    <i class="fas fa-lock text-xs"></i>
-                                                </div>
-                                                <input type="password" name="password" placeholder="Otomatis Tanggal Lahir (cth: 14051978)" class="w-full pl-9 pr-3 py-2 bg-white border @error('password') border-rose-500 @else border-slate-200 @enderror rounded-lg outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 font-bold text-xs text-slate-800 placeholder:text-slate-300 transition-all">
-                                            </div>
-                                            @error('password')
-                                                <p class="text-[10px] text-rose-500 font-semibold mt-1">{{ $message }}</p>
-                                            @enderror
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="mt-3 p-2.5 bg-indigo-50/60 rounded-lg border border-indigo-100/80 flex items-start gap-2 text-[10px] text-indigo-900 leading-relaxed">
-                                        <i class="fas fa-info-circle text-indigo-600 mt-0.5 shrink-0"></i>
-                                        <span>Alamat email <strong>wajib diisi</strong> untuk akses portal warga. Jika kolom kata sandi tidak diisi khusus, kata sandi default otomatis menggunakan <strong>Tanggal Lahir (contoh: 14051978)</strong> tanpa spasi atau tanda hubung.</span>
                                     </div>
                                 </div>
 
@@ -441,9 +386,6 @@
     </div>
 
     <script>
-        const masterRtsData = @json($masterRts ?? []);
-        let createSelectedBlok = @json(old('blok', ''));
-
         function previewAvatar(input) {
             if (input.files && input.files[0]) {
                 var reader = new FileReader();
@@ -468,61 +410,82 @@
             if (el) el.innerText = val ? `NIK: ${val}` : 'NIK: 3201xxxxxxxxxxxx';
         }
 
-        function onCreateRtChanged() {
-            const rtSelect = document.getElementById('create_rt_select');
-            const rwSelect = document.getElementById('create_rw_select');
-            const blokSelect = document.getElementById('create_blok_select');
+        // ===== Dropdown pencarian Master Rumah =====
+        function openHouseList() {
+            document.getElementById('house_options')?.classList.remove('hidden');
+        }
+
+        function filterHouseOptions(keyword) {
+            const term = (keyword || '').trim().toUpperCase();
+            const list = document.getElementById('house_options');
+            if (!list) return;
+
+            list.classList.remove('hidden');
+
+            list.querySelectorAll('.house-option').forEach(option => {
+                const haystack = option.dataset.search || '';
+                option.style.display = haystack.includes(term) ? '' : 'none';
+            });
+        }
+
+        function selectHouseOption(option) {
+            const id = option.dataset.id;
+            const label = option.dataset.label;
+
+            document.getElementById('house_id').value = id;
+            document.getElementById('house_search').value = label;
+
+            const preview = document.getElementById('create_preview_house_number');
+            if (preview) preview.value = label;
+
+            // Sinkronkan pratinjau domisili dari label unit (… (RT 02 / RW 09)).
             const rtText = document.getElementById('preview-rt-text');
-
-            if (rtSelect && rwSelect && rtText) {
-                const rt = (rtSelect.value || '02').replace(/\D/g, '').padStart(2, '0');
-                const rw = (rwSelect.value || '09').replace(/\D/g, '').padStart(2, '0');
-                rtText.innerText = `DOMISILI: RT ${rt} / RW ${rw}`;
+            const match = label.match(/\(RT (\d+) \/ RW (\d+)\)/);
+            if (rtText && match) {
+                rtText.innerText = `DOMISILI: RT ${match[1]} / RW ${match[2]}`;
             }
 
-            if (!rtSelect || !blokSelect) return;
-
-            const selectedRt = (rtSelect.value || '').replace(/\D/g, '');
-            const rtObj = masterRtsData.find(item => item.nama_rt.replace(/\D/g, '') === selectedRt);
-
-            blokSelect.innerHTML = '<option value="">Pilih Blok</option>';
-
-            if (rtObj && rtObj.bloks && rtObj.bloks.length > 0) {
-                rtObj.bloks.forEach(b => {
-                    const cleanCode = b.nama_blok.replace(/^Blok\s+/i, '').trim();
-                    const opt = document.createElement('option');
-                    opt.value = cleanCode;
-                    opt.textContent = cleanCode + (b.keterangan ? ` (${b.keterangan})` : '');
-                    if (createSelectedBlok && cleanCode.toUpperCase() === createSelectedBlok.toUpperCase()) {
-                        opt.selected = true;
-                    }
-                    blokSelect.appendChild(opt);
-                });
-            }
-
-            syncCreateHousePreview();
+            document.getElementById('house_options')?.classList.add('hidden');
         }
 
-        function syncCreateHousePreview() {
-            const blokEl = document.getElementById('create_blok_select');
-            const noEl = document.getElementById('create_no_rumah');
-            const previewHouseEl = document.getElementById('create_preview_house_number');
-            if (blokEl && blokEl.value) {
-                createSelectedBlok = blokEl.value;
-            }
-            if (previewHouseEl && blokEl && noEl) {
-                const b = blokEl.value ? blokEl.value.trim() : '';
-                const n = noEl.value ? noEl.value.trim().replace(/^(?:no\.?|nomor)\s*/i, '') : '';
-                previewHouseEl.value = (b && n) ? `${b} No. ${n}` : (b || (n ? `No. ${n}` : ''));
-            }
+        /**
+         * Penentuan PENYEWA mewajibkan Tanggal Mulai Menetap.
+         */
+        function syncTenantFields() {
+            const role = document.getElementById('create_occupancy_role')?.value;
+            const startDate = document.getElementById('create_start_date');
+            const hint = document.getElementById('start_date_hint');
+            if (!startDate || !hint) return;
+
+            const isTenant = role === 'PENYEWA';
+            startDate.required = isTenant;
+            hint.textContent = isTenant
+                ? 'Wajib: rumah otomatis TERISI, login aktif, password direset.'
+                : 'Opsional untuk pemilik.';
+            hint.classList.toggle('text-rose-600', isTenant);
         }
 
-        document.addEventListener('DOMContentLoaded', function() {
-            const blokSelect = document.getElementById('create_blok_select');
-            if (blokSelect && blokSelect.options.length <= 1) {
-                onCreateRtChanged();
+        document.addEventListener('DOMContentLoaded', function () {
+            syncTenantFields();
+
+            const search = document.getElementById('house_search');
+            if (search) {
+                const initialLabel = search.value;
+                if (initialLabel) {
+                    const preview = document.getElementById('create_preview_house_number');
+                    if (preview) preview.value = initialLabel;
+                }
             }
-            syncCreateHousePreview();
+
+            // Tutup daftar rumah saat klik di luar area dropdown.
+            document.addEventListener('click', function (event) {
+                const list = document.getElementById('house_options');
+                const search = document.getElementById('house_search');
+                if (!list || !search) return;
+                if (!list.contains(event.target) && event.target !== search) {
+                    list.classList.add('hidden');
+                }
+            });
         });
     </script>
     @include('layouts.auto-reload')

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AppNotification;
 use App\Models\Message;
 use App\Models\Surat;
+use App\Models\SuratTemplate;
 use App\Models\User;
 use App\Models\Warga;
 use Illuminate\Http\Request;
@@ -53,6 +54,7 @@ class SuratController extends Controller
 
         $status = $request->query('status');
         $search = $request->query('search');
+        $selectedType = $request->query('type');
 
         $currentMonth = date('m');
         $currentYear = date('Y');
@@ -101,6 +103,11 @@ class SuratController extends Controller
             $query->where('warga_id', $selectedWargaId);
         }
 
+        // Filter berdasarkan Jenis Surat spesifik
+        if (!empty($selectedType) && $selectedType !== 'all') {
+            $query->where('type', $selectedType);
+        }
+
         $surats = $query
             ->when($status, function ($query, $status) {
                 $query->where('status', $status);
@@ -145,6 +152,7 @@ class SuratController extends Controller
 
         // Daftar Warga yang pernah mengajukan surat
         $availableWargas = Warga::whereIn('id', Surat::distinct('warga_id')->pluck('warga_id'))->orderBy('name')->get();
+        $availableTypes = SuratTemplate::orderBy('sort_order')->pluck('name');
 
         return view('surat.index', compact(
             'surats',
@@ -155,9 +163,11 @@ class SuratController extends Controller
             'selectedMonth',
             'selectedYear',
             'selectedWargaId',
+            'selectedType',
             'monthsList',
             'yearsList',
-            'availableWargas'
+            'availableWargas',
+            'availableTypes'
         ));
     }
 
@@ -198,7 +208,12 @@ class SuratController extends Controller
             $wargas = Warga::with('kartuKeluarga')->orderBy('name')->get();
         }
 
-        return view('surat.create', compact('wargas', 'isModeWarga', 'selectedWargaId'));
+        $templates = SuratTemplate::where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        return view('surat.create', compact('wargas', 'isModeWarga', 'selectedWargaId', 'templates'));
     }
 
     /**
@@ -209,7 +224,11 @@ class SuratController extends Controller
         $bulanSekarang = (int) date('m');
         $tahunSekarang = (int) date('Y');
 
-        $typeLower = strtolower($surat->type ?? '');
+        $surat->loadMissing('template');
+        if ($surat->template && !empty($surat->template->code)) {
+            $typeCode = strtoupper(trim($surat->template->code));
+        } else {
+            $typeLower = strtolower($surat->type ?? '');
         if (str_contains($typeLower, 'domisili')) {
             $typeCode = 'SKD';
         } elseif (str_contains($typeLower, 'kematian') || str_contains($typeLower, 'meninggal')) {
@@ -231,6 +250,7 @@ class SuratController extends Controller
             }
             $typeCode = $acronym ?: 'SK';
         }
+        }
 
         $rtRwRaw = $surat->warga?->kartuKeluarga?->rt_rw ?? 'RT 01 / RW 09';
         preg_match('/RT\s*(\d+)/i', $rtRwRaw, $rtMatch);
@@ -246,13 +266,20 @@ class SuratController extends Controller
             ->where('id', '!=', $surat->id)
             ->count();
 
+        $romanMonths = [
+            1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV',
+            5 => 'V', 6 => 'VI', 7 => 'VII', 8 => 'VIII',
+            9 => 'IX', 10 => 'X', 11 => 'XI', 12 => 'XII',
+        ];
+        $bulanRomawi = $romanMonths[$bulanSekarang] ?? (string) $bulanSekarang;
+
         return sprintf(
             '%s/%s_%s.%s/%s/%s',
-            sprintf('%03d', $approvedCountThisMonth + 1),
+            sprintf('%02d', $approvedCountThisMonth + 1),
             $typeCode,
             $rtNum,
             $rwNum,
-            sprintf('%02d', $bulanSekarang),
+            $bulanRomawi,
             $tahunSekarang
         );
     }
@@ -267,7 +294,7 @@ class SuratController extends Controller
             'type' => 'required|string',
             'custom_type' => 'nullable|string',
             'date' => 'required|date',
-            'reason' => 'required|string',
+            'reason' => 'nullable|string',
         ]);
 
         $type = $request->type;
@@ -284,11 +311,18 @@ class SuratController extends Controller
             }
         }
 
+        $suratTemplateId = $request->input('surat_template_id');
+        if (!$suratTemplateId && $type) {
+            $matchedTpl = SuratTemplate::where('name', $type)->first();
+            $suratTemplateId = $matchedTpl?->id;
+        }
+
         $surat = Surat::create([
             'warga_id' => $request->warga_id,
             'type' => $type,
+            'surat_template_id' => $suratTemplateId,
             'request_date' => $request->date,
-            'reason' => $request->reason,
+            'reason' => $request->reason ?? '-',
             'status' => 'Menunggu',
         ]);
 
@@ -304,7 +338,7 @@ class SuratController extends Controller
                 'status' => 'Disetujui',
             ]);
 
-            return redirect()->route('surat.print', $surat->id)
+            return redirect()->route('surat.index')
                 ->with('success', "Surat langsung diterbitkan dengan Nomor: {$nomorSurat}");
         }
 
@@ -482,5 +516,93 @@ class SuratController extends Controller
         }
 
         return view('surat.print', compact('surat'));
+    }
+
+    /**
+     * Form edit isi surat resmi oleh pengurus sebelum/sesudah diterbitkan
+     */
+    public function edit($id)
+    {
+        $user = Auth::user();
+        $isModeWarga = $user && ($user->isWarga() || session('active_portal_mode') === 'warga');
+        if ($isModeWarga) {
+            abort(403, 'Hanya pengurus yang dapat mengedit dokumen surat resmi.');
+        }
+
+        $surat = Surat::with(['warga.kartuKeluarga', 'template'])->findOrFail($id);
+        $availableFields = SuratTemplate::availableFields();
+
+        return view('surat.edit', compact('surat', 'availableFields'));
+    }
+
+    /**
+     * Simpan perubahan isi surat resmi oleh pengurus
+     */
+    public function update(Request $request, $id)
+    {
+        $user = Auth::user();
+        $isModeWarga = $user && ($user->isWarga() || session('active_portal_mode') === 'warga');
+        if ($isModeWarga) {
+            abort(403, 'Hanya pengurus yang dapat mengedit dokumen surat resmi.');
+        }
+
+        $surat = Surat::with(['warga.kartuKeluarga', 'template'])->findOrFail($id);
+
+        $validated = $request->validate([
+            'letter_number' => 'nullable|string|max:100',
+            'reason' => 'required|string',
+            'title' => 'required|string|max:191',
+            'kop_header' => 'nullable|string',
+            'opening_text' => 'nullable|string',
+            'body_text' => 'nullable|string',
+            'closing_text' => 'nullable|string',
+            'visible_fields' => 'nullable|array',
+            'rt_name' => 'nullable|string|max:120',
+            'rw_name' => 'nullable|string|max:120',
+            'city_name' => 'nullable|string|max:100',
+            'letter_date' => 'nullable|date',
+        ]);
+
+        $customData = [
+            'title' => strtoupper(trim($validated['title'])),
+            'kop_header' => $validated['kop_header'] ?? null,
+            'opening_text' => $validated['opening_text'] ?? null,
+            'body_text' => $validated['body_text'] ?? null,
+            'closing_text' => $validated['closing_text'] ?? null,
+            'visible_fields' => $request->input('visible_fields', []),
+            'show_pemohon_ttd' => $request->boolean('show_pemohon_ttd'),
+            'show_rt_ttd' => $request->boolean('show_rt_ttd'),
+            'show_rw_ttd' => $request->boolean('show_rw_ttd'),
+            'rt_name' => $validated['rt_name'] ?? null,
+            'rw_name' => $validated['rw_name'] ?? null,
+            'city_name' => $validated['city_name'] ?? 'Bekasi',
+            'letter_date' => $validated['letter_date'] ?? null,
+        ];
+
+        $updatePayload = [
+            'reason' => $validated['reason'],
+            'custom_data' => $customData,
+        ];
+
+        if (!empty($validated['letter_number'])) {
+            $updatePayload['letter_number'] = trim($validated['letter_number']);
+        }
+
+        if ($request->boolean('approve_now') && $surat->status !== 'Disetujui') {
+            $updatePayload['status'] = 'Disetujui';
+            if (empty($updatePayload['letter_number']) && empty($surat->letter_number)) {
+                $updatePayload['letter_number'] = $this->buildLetterNumber($surat);
+            }
+        }
+
+        $surat->update($updatePayload);
+
+        if ($request->input('action') === 'print') {
+            return redirect()->route('surat.print', $surat->id)
+                ->with('success', 'Surat berhasil diperbarui dan siap dicetak.');
+        }
+
+        return redirect()->route('surat.index')
+            ->with('success', 'Isi surat resmi berhasil diperbarui.');
     }
 }

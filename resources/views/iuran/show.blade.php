@@ -119,20 +119,20 @@
                 <div class="w-full min-w-0 max-w-full pb-28 sm:pb-12">
                     
                     <!-- Header Banner (Solid Royal Blue - No Gradient) -->
-                    <div class="bg-[#0b63d6] rounded-lg p-4 sm:p-5 text-white shadow-sm mb-5 flex flex-col md:flex-row md:items-center justify-between gap-3.5 border border-[#0954b7]">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <a href="{{ route('iuran.index') }}" class="w-9 h-9 bg-white/15 hover:bg-white/25 rounded-md flex items-center justify-center text-white transition-all border border-white/25 shrink-0" title="Kembali ke Daftar Iuran">
+                    <div class="bg-[#0b63d6] rounded-lg p-3 sm:p-5 text-white shadow-sm mb-3 sm:mb-5 flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-3.5 border border-[#0954b7]">
+                        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                            <a href="{{ route('iuran.index') }}" class="w-8 h-8 sm:w-9 sm:h-9 bg-white/15 hover:bg-white/25 rounded-md flex items-center justify-center text-white transition-all border border-white/25 shrink-0" title="Kembali ke Daftar Iuran">
                                 <i class="fas fa-arrow-left text-xs"></i>
                             </a>
-                            <div class="min-w-0">
-                                <div class="flex flex-wrap items-center gap-2 mb-1">
-                                    <span class="px-2 py-0.5 bg-white/20 text-white border border-white/30 rounded text-[9.5px] font-bold uppercase tracking-wider">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-0.5 sm:mb-1">
+                                    <span class="px-1.5 sm:px-2 py-0.5 bg-white/20 text-white border border-white/30 rounded text-[8.5px] sm:text-[9.5px] font-bold uppercase tracking-wider">
                                         VERIFIKASI BAYAR WARGA
                                     </span>
-                                    <span class="text-xs text-blue-100 font-semibold">&bull; Periode {{ $iuran->type == 'Insidental' ? 'Sekali Bayar' : $iuran->type }}</span>
+                                    <span class="text-[10px] sm:text-xs text-blue-100 font-semibold">&bull; Periode {{ $iuran->type == 'Insidental' ? 'Sekali Bayar' : $iuran->type }}</span>
                                 </div>
-                                <h1 class="text-lg sm:text-2xl font-black text-white uppercase tracking-tight truncate">{{ $iuran->title }}</h1>
-                                <p class="text-xs text-blue-100 font-medium mt-0.5">Nominal Tarif: Rp {{ number_format($iuran->amount, 0, ',', '.') }} per KK</p>
+                                <h1 class="text-sm sm:text-2xl font-black text-white uppercase tracking-tight truncate">{{ $iuran->title }}</h1>
+                                <p class="text-[10.5px] sm:text-xs text-blue-100 font-medium mt-0.5">Nominal Tarif: Rp {{ number_format($iuran->amount, 0, ',', '.') }} per KK</p>
                             </div>
                         </div>
 
@@ -147,83 +147,78 @@
                                 $curMonth = (string) ($selectedMonth ?? 'all');
                                 $curYear = (int) ($selectedYear ?? date('Y'));
                             @endphp
-                            <select name="month" onchange="this.form.submit()" class="px-2.5 py-1.5 bg-white/15 hover:bg-white/25 text-white rounded-md text-xs font-bold border border-white/25 focus:outline-none cursor-pointer [&>option]:text-slate-800">
+                            <select name="month" onchange="this.form.submit()" class="w-full md:w-auto px-2.5 py-1 sm:py-1.5 bg-white/15 hover:bg-white/25 text-white rounded-md text-[11px] sm:text-xs font-bold border border-white/25 focus:outline-none cursor-pointer [&>option]:text-slate-800">
                                 @foreach($bulanOptions as $mVal => $mLabel)
                                     <option value="{{ $mVal }}" {{ $curMonth === (string) $mVal ? 'selected' : '' }}>{{ $mLabel }}</option>
                                 @endforeach
-                            </select>
-                            <select name="year" onchange="this.form.submit()" class="px-2.5 py-1.5 bg-white/15 hover:bg-white/25 text-white rounded-md text-xs font-bold border border-white/25 focus:outline-none cursor-pointer [&>option]:text-slate-800">
-                                @for($y = date('Y') - 1; $y <= date('Y') + 1; $y++)
-                                    <option value="{{ $y }}" {{ $curYear === $y ? 'selected' : '' }}>{{ $y }}</option>
-                                @endfor
                             </select>
                         </form>
                     </div>
 
                     @if($countPending > 0)
                         <!-- Pending Transfer Verification Banner Alert -->
-                        <div class="bg-blue-600 rounded-lg p-3.5 text-white shadow-sm mb-5 flex flex-col sm:flex-row items-center justify-between gap-3 border border-blue-500">
-                            <div class="flex items-center gap-3">
-                                <div class="w-9 h-9 rounded-md bg-white/20 flex items-center justify-center font-bold text-base text-amber-300 shrink-0">
+                        <div class="bg-blue-600 rounded-lg p-2.5 sm:p-3.5 text-white shadow-sm mb-3 sm:mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 border border-blue-500">
+                            <div class="flex items-center gap-2.5 sm:gap-3">
+                                <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-md bg-white/20 flex items-center justify-center font-bold text-xs sm:text-base text-amber-300 shrink-0">
                                     <i class="fas fa-receipt animate-bounce"></i>
                                 </div>
                                 <div>
-                                    <h4 class="text-xs font-black uppercase tracking-wider">{{ $countPending }} Bukti Transfer Menunggu Konfirmasi!</h4>
-                                    <p class="text-[11px] text-blue-100 font-medium">Warga telah mengunggah struk transfer bank/QRIS. Harap segera konfirmasi.</p>
+                                    <h4 class="text-[11px] sm:text-xs font-black uppercase tracking-wider">{{ $countPending }} Bukti Transfer Menunggu Konfirmasi!</h4>
+                                    <p class="hidden sm:block text-[11px] text-blue-100 font-medium">Warga telah mengunggah struk transfer bank/QRIS. Harap segera konfirmasi.</p>
                                 </div>
                             </div>
-                            <button onclick="filterStatus('pending')" class="px-3.5 py-1.5 bg-amber-400 hover:bg-amber-300 text-slate-900 rounded-md font-black text-xs uppercase tracking-wider shadow-xs transition-all whitespace-nowrap cursor-pointer">
+                            <button onclick="filterStatus('pending')" class="w-full sm:w-auto px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-slate-900 rounded-md font-black text-[11px] sm:text-xs uppercase tracking-wider shadow-xs transition-all whitespace-nowrap cursor-pointer">
                                 Tampilkan Bukti Transfer ({{ $countPending }})
                             </button>
                         </div>
                     @endif
 
                     <!-- Metric Summary Row (4 Compact Cards) -->
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5 mb-5">
-                        <div class="bg-white rounded-lg p-3.5 border border-slate-200 shadow-xs">
-                            <div class="flex items-center justify-between mb-1.5">
-                                <span class="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider">Nominal Tagihan</span>
-                                <div class="w-6 h-6 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center text-[11px]">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3.5 mb-3 sm:mb-5">
+                        <div class="bg-white rounded-lg p-2.5 sm:p-3.5 border border-slate-200 shadow-xs">
+                            <div class="flex items-center justify-between mb-1 sm:mb-1.5">
+                                <span class="text-[8.5px] sm:text-[9.5px] font-bold text-slate-400 uppercase tracking-wider">Nominal Tagihan</span>
+                                <div class="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center text-[10px] sm:text-[11px]">
                                     <i class="fas fa-tag"></i>
                                 </div>
                             </div>
-                            <h3 class="text-base sm:text-lg font-black text-slate-800 font-mono">Rp {{ number_format($iuran->amount, 0, ',', '.') }}</h3>
-                            <p class="text-[10px] text-slate-400 font-semibold mt-0.5">Per Kartu Keluarga (KK)</p>
+                            <h3 class="text-sm sm:text-lg font-black text-slate-800 font-mono">Rp {{ number_format($iuran->amount, 0, ',', '.') }}</h3>
+                            <p class="text-[9px] sm:text-[10px] text-slate-400 font-semibold mt-0.5">Per Kartu Keluarga (KK)</p>
                         </div>
 
-                        <div class="bg-white rounded-lg p-3.5 border border-emerald-200 bg-emerald-50/20 shadow-xs">
-                            <div class="flex items-center justify-between mb-1.5">
-                                <span class="text-[9.5px] font-bold text-emerald-600 uppercase tracking-wider">Total Terkumpul</span>
-                                <div class="w-6 h-6 rounded-md bg-emerald-100 text-emerald-700 flex items-center justify-center text-[11px]">
+                        <div class="bg-white rounded-lg p-2.5 sm:p-3.5 border border-emerald-200 bg-emerald-50/20 shadow-xs">
+                            <div class="flex items-center justify-between mb-1 sm:mb-1.5">
+                                <span class="text-[8.5px] sm:text-[9.5px] font-bold text-emerald-600 uppercase tracking-wider">Total Terkumpul</span>
+                                <div class="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] sm:text-[11px]">
                                     <i class="fas fa-check-circle"></i>
                                 </div>
                             </div>
-                            <h3 class="text-base sm:text-lg font-black text-emerald-700 font-mono">Rp {{ number_format($totalTerkumpul, 0, ',', '.') }}</h3>
+                            <h3 class="text-sm sm:text-lg font-black text-emerald-700 font-mono">Rp {{ number_format($totalTerkumpul, 0, ',', '.') }}</h3>
                             <div class="w-full bg-emerald-100 rounded-full h-1 mt-1.5 overflow-hidden">
                                 <div class="bg-emerald-500 h-1 rounded-full transition-all duration-500" style="width: {{ $totalKk > 0 ? round(($countLunas / $totalKk) * 100) : 0 }}%"></div>
                             </div>
                         </div>
 
-                        <div class="bg-white rounded-lg p-3.5 border border-blue-200 bg-blue-50/20 shadow-xs">
-                            <div class="flex items-center justify-between mb-1.5">
-                                <span class="text-[9.5px] font-bold text-blue-600 uppercase tracking-wider">Menunggu Konfirmasi</span>
-                                <div class="w-6 h-6 rounded-md bg-blue-100 text-blue-700 flex items-center justify-center text-[11px]">
+                        <div class="bg-white rounded-lg p-2.5 sm:p-3.5 border border-blue-200 bg-blue-50/20 shadow-xs">
+                            <div class="flex items-center justify-between mb-1 sm:mb-1.5">
+                                <span class="text-[8.5px] sm:text-[9.5px] font-bold text-blue-600 uppercase tracking-wider">Menunggu Konfirmasi</span>
+                                <div class="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-blue-100 text-blue-700 flex items-center justify-center text-[10px] sm:text-[11px]">
                                     <i class="fas fa-file-invoice"></i>
                                 </div>
                             </div>
-                            <h3 class="text-base sm:text-lg font-black text-blue-700 font-mono">{{ $countPending }} Struk</h3>
-                            <p class="text-[10px] text-blue-600 font-bold mt-0.5">Perlu Dikonfirmasi Pengurus</p>
+                            <h3 class="text-sm sm:text-lg font-black text-blue-700 font-mono">{{ $countPending }} Struk</h3>
+                            <p class="text-[9px] sm:text-[10px] text-blue-600 font-bold mt-0.5">Perlu Dikonfirmasi Pengurus</p>
                         </div>
 
-                        <div class="bg-white rounded-lg p-3.5 border border-amber-200 bg-amber-50/20 shadow-xs">
-                            <div class="flex items-center justify-between mb-1.5">
-                                <span class="text-[9.5px] font-bold text-amber-600 uppercase tracking-wider">Belum Pelunasan</span>
-                                <div class="w-6 h-6 rounded-md bg-amber-100 text-amber-700 flex items-center justify-center text-[11px]">
+                        <div class="bg-white rounded-lg p-2.5 sm:p-3.5 border border-amber-200 bg-amber-50/20 shadow-xs">
+                            <div class="flex items-center justify-between mb-1 sm:mb-1.5">
+                                <span class="text-[8.5px] sm:text-[9.5px] font-bold text-amber-600 uppercase tracking-wider">Belum Pelunasan</span>
+                                <div class="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-amber-100 text-amber-700 flex items-center justify-center text-[10px] sm:text-[11px]">
                                     <i class="fas fa-clock"></i>
                                 </div>
                             </div>
-                            <h3 class="text-base sm:text-lg font-black text-amber-700 font-mono">{{ $countBelum }} KK</h3>
-                            <p class="text-[10px] text-amber-600 font-bold mt-0.5">Belum Bayar & Kirim Struk</p>
+                            <h3 class="text-sm sm:text-lg font-black text-amber-700 font-mono">{{ $countBelum }} KK</h3>
+                            <p class="text-[9px] sm:text-[10px] text-amber-600 font-bold mt-0.5">Belum Bayar & Kirim Struk</p>
                         </div>
                     </div>
 
@@ -235,11 +230,11 @@
                             <button onclick="filterStatus('all', this)" id="btn-filter-all" class="filter-tab-btn px-2.5 h-full rounded text-[9.5px] font-black uppercase tracking-wider bg-white text-slate-800 shadow-2xs transition-all whitespace-nowrap cursor-pointer">
                                 SEMUA ({{ $totalKk }})
                             </button>
-                            <button onclick="filterStatus('mampu', this)" id="btn-filter-mampu" class="filter-tab-btn px-2.5 h-full rounded text-[9.5px] font-black uppercase tracking-wider text-slate-700 hover:bg-white/60 transition-all whitespace-nowrap cursor-pointer">
-                                <span class="text-indigo-600 font-bold">●</span> MAMPU ({{ $kartuKeluargas->where('status_ekonomi', '!=', 'Kurang Mampu')->count() }})
+                            <button onclick="filterStatus('regular', this)" id="btn-filter-regular" class="filter-tab-btn px-2.5 h-full rounded text-[9.5px] font-black uppercase tracking-wider text-slate-700 hover:bg-white/60 transition-all whitespace-nowrap cursor-pointer">
+                                <span class="text-indigo-600 font-bold">●</span> REGULAR ({{ $kartuKeluargas->where('status_ekonomi', '!=', 'Non Reguler')->count() }})
                             </button>
-                            <button onclick="filterStatus('kurang mampu', this)" id="btn-filter-kurang-mampu" class="filter-tab-btn px-2.5 h-full rounded text-[9.5px] font-black uppercase tracking-wider text-rose-600 hover:bg-white/60 transition-all whitespace-nowrap cursor-pointer">
-                                <span class="text-rose-500 font-bold">●</span> KURANG MAMPU ({{ $kartuKeluargas->where('status_ekonomi', 'Kurang Mampu')->count() }})
+                            <button onclick="filterStatus('non reguler', this)" id="btn-filter-non-reguler" class="filter-tab-btn px-2.5 h-full rounded text-[9.5px] font-black uppercase tracking-wider text-rose-600 hover:bg-white/60 transition-all whitespace-nowrap cursor-pointer">
+                                <span class="text-rose-500 font-bold">●</span> NON REGULER ({{ $kartuKeluargas->where('status_ekonomi', 'Non Reguler')->count() }})
                             </button>
                             <button onclick="filterStatus('lunas', this)" id="btn-filter-lunas" class="filter-tab-btn px-2.5 h-full rounded text-[9.5px] font-black uppercase tracking-wider text-emerald-700 hover:bg-white/60 transition-all whitespace-nowrap cursor-pointer">
                                 LUNAS ({{ $countLunas }})
@@ -318,9 +313,9 @@
                                 <button type="button" onclick="bukaModalCatatGlobal()" class="px-2.5 sm:px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-[11px] sm:text-xs font-bold transition-all shadow-xs inline-flex items-center gap-1.5 active:scale-95 cursor-pointer whitespace-nowrap">
                                     <i class="fas fa-plus-circle text-xs"></i> Catat Pembayaran
                                 </button>
-                                <a href="{{ route('riwayat-kas.cetak-status-warga') }}" target="_blank" class="px-2.5 sm:px-3 py-1.5 bg-[#0b63d6] hover:bg-blue-700 text-white rounded-md text-[11px] sm:text-xs font-bold transition-all shadow-xs inline-flex items-center gap-1.5 active:scale-95 whitespace-nowrap" title="Buka dan cetak rekapitulasi data IPL seluruh warga">
+                                <button type="button" onclick="bukaModalRekapStatusWarga()" class="px-2.5 sm:px-3 py-1.5 bg-[#0b63d6] hover:bg-blue-700 text-white rounded-md text-[11px] sm:text-xs font-bold transition-all shadow-xs inline-flex items-center gap-1.5 active:scale-95 cursor-pointer whitespace-nowrap" title="Pilih tahun dan cetak rekapitulasi data IPL seluruh warga">
                                     <i class="fas fa-file-invoice text-xs"></i> Rekap Status Warga
-                                </a>
+                                </button>
                             </div>
                         </div>
 
@@ -387,22 +382,27 @@
                                                         'paid' => $mInfo['paid'],
                                                         'remaining' => $mInfo['remaining'],
                                                     ];
+                                                } elseif ($mStatus === 'Belum Wajib') {
+                                                    $monthCells[$m] = ['status' => 'Belum Wajib', 'label' => null, 'paid' => 0, 'remaining' => 0];
                                                 } else {
                                                     $monthCells[$m] = ['status' => 'Tunggak', 'label' => null, 'paid' => 0, 'remaining' => (float) $iuran->amount];
                                                 }
                                             }
 
                                             $isZeroPaid = ($monthsPaidCount === 0 && $monthsCicilanCount === 0);
+                                            $billableMonths = collect($monthCells)->whereIn('status', ['Lunas', 'Cicilan', 'Tunggak'])->count();
+                                            // Warga yang belum wajib iuran di tahun ini tidak dianggap menunggak
+                                            $isZeroPaid = $isZeroPaid && $billableMonths > 0;
                                             $isFullPaid = ($curMonthFilter !== 'all')
                                                 ? ($monthsPaidCount >= 1)
-                                                : ($monthsPaidCount === 12);
+                                                : ($billableMonths > 0 && $monthsPaidCount === $billableMonths);
 
                                             $filterData = match($currentProgStatus) {
                                                 'Pending' => 'pending',
                                                 default => ($isZeroPaid ? 'belum' : 'lunas'),
                                             };
                                         @endphp
-                                        <tr class="warga-row {{ $isZeroPaid ? 'baris-belum' : '' }}" data-status="{{ $filterData }}" data-ekonomi="{{ strtolower($kk->status_ekonomi ?? 'mampu') }}" data-search="{{ strtolower($namaKepala . ' ' . ($kk->kepalaKeluarga?->nik ?? '') . ' ' . $blok . ' ' . $nr . ' ' . ($kk->address ?? '') . ' ' . ($kk->status_ekonomi ?? 'mampu')) }}">
+                                        <tr class="warga-row {{ $isZeroPaid ? 'baris-belum' : '' }}" data-status="{{ $filterData }}" data-ekonomi="{{ strtolower($kk->status_ekonomi ?? 'regular') }}" data-search="{{ strtolower($namaKepala . ' ' . ($kk->kepalaKeluarga?->nik ?? '') . ' ' . $blok . ' ' . $nr . ' ' . ($kk->address ?? '') . ' ' . ($kk->status_ekonomi ?? 'regular')) }}">
                                             <td class="font-extrabold {{ $isZeroPaid ? 'text-rose-600' : 'text-slate-400' }} text-xs">{{ $matrixNo++ }}</td>
                                             <td>
                                                 <span class="px-1.5 py-0.5 {{ $isZeroPaid ? 'bg-rose-100 text-rose-800 border-rose-200' : 'bg-indigo-50 text-indigo-700 border-indigo-100' }} font-extrabold text-[10.5px] rounded border">
@@ -423,6 +423,9 @@
                                                         <span class="font-extrabold text-slate-800 text-xs tracking-tight truncate max-w-[130px] sm:max-w-none">{{ $namaKepala }}</span>
                                                     @endif
                                                 </div>
+                                                <span class="text-[9px] font-bold text-slate-400 block mt-0.5">
+                                                    Mulai: {{ $kk->billing_start_label ? 'Tagihan ' . $kk->billing_start_label : 'Awal program' }}
+                                                </span>
                                             </td>
 
                                             @foreach($visibleMonths as $m)
@@ -438,6 +441,10 @@
                                                         <span class="inline-flex items-center gap-0.5 px-1 py-0.5 rounded font-extrabold text-[9px] bg-amber-50 text-amber-800 border border-amber-300 shadow-2xs whitespace-nowrap" title="Terbayar Rp {{ number_format($cell['paid'], 0, ',', '.') }} • Sisa Rp {{ number_format($cell['remaining'], 0, ',', '.') }}">
                                                             <i class="fas fa-clock text-[7px] text-amber-500"></i>{{ $cell['label'] }}
                                                         </span>
+                                                    </td>
+                                                @elseif($cell['status'] === 'Belum Wajib')
+                                                    <td class="p-0.5 bg-slate-200/80" title="Belum wajib iuran pada periode ini">
+                                                        <span class="inline-block px-1 py-0.5 rounded text-[8.5px] font-bold bg-slate-300/70 text-slate-600 whitespace-nowrap">Non-Wajib</span>
                                                     </td>
                                                 @else
                                                     <td>
@@ -480,7 +487,7 @@
                                             <td class="px-1 py-1">
                                                 <div class="flex items-center justify-center gap-1">
                                                     <!-- Tombol Lihat Riwayat -->
-                                                    <button type="button" onclick="lihatRiwayatWarga({{ $kk->id }}, '{{ addslashes($namaKepala) }}', '{{ addslashes($blok . ' ' . $nr) }}')" class="px-1.5 py-0.5 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 rounded text-[9.5px] font-bold inline-flex items-center gap-0.5 border border-slate-200 shadow-2xs transition-all cursor-pointer whitespace-nowrap" title="Lihat riwayat iuran warga ini">
+                                                    <button type="button" onclick="lihatRiwayatWarga({{ $kk->id }}, '{{ addslashes($namaKepala) }}', '{{ addslashes($blok . ' ' . $nr) }}', '{{ addslashes($kk->billing_start_label ? $kk->billing_start_label : 'Awal program') }}')" class="px-1.5 py-0.5 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 rounded text-[9.5px] font-bold inline-flex items-center gap-0.5 border border-slate-200 shadow-2xs transition-all cursor-pointer whitespace-nowrap" title="Lihat riwayat iuran warga ini">
                                                         <i class="fas fa-eye text-[8px] text-[#0b63d6]"></i> Detail
                                                     </button>
 
@@ -503,7 +510,7 @@
 
                                                         {{-- Tombol Catat Bayar (tetap tampil selama belum lunas 12 bulan penuh) --}}
                                                         @if(!$isFullPaid)
-                                                            <button type="button" onclick="catatBayar({{ $kk->id }}, '{{ addslashes($namaKepala) }}', {{ $iuran->amount }})" class="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded text-[9.5px] font-bold inline-flex items-center gap-0.5 shadow-2xs transition-all cursor-pointer whitespace-nowrap" title="Catat Bayar Iuran">
+                                                            <button type="button" onclick="catatBayar({{ $kk->id }}, '{{ addslashes($namaKepala) }}', {{ $iuran->amount }}, '{{ addslashes($kk->billing_start_label ? $kk->billing_start_label : 'Awal program') }}', {{ (int) ($kk->billingStart()?->year ?? 0) }})" class="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded text-[9.5px] font-bold inline-flex items-center gap-0.5 shadow-2xs transition-all cursor-pointer whitespace-nowrap" title="Catat Bayar Iuran">
                                                                 <i class="fas fa-plus text-[8px]"></i> Bayar
                                                             </button>
                                                         @endif
@@ -527,7 +534,7 @@
     </div>
 
     <!-- Hidden Form for Payment Submission -->
-    <form id="form-catat-bayar" action="{{ route('iuran.store-payment', $iuran->id) }}" method="POST" class="hidden">
+    <form id="form-catat-bayar" action="{{ route('iuran.store-payment', $iuran->id) }}" method="POST" enctype="multipart/form-data" class="hidden">
         @csrf
         <input type="hidden" name="kartu_keluarga_id" id="pay-kk-id">
         <input type="hidden" name="amount_paid" id="pay-amount" value="{{ $iuran->amount }}">
@@ -536,6 +543,13 @@
         <input type="hidden" name="allocations_json" id="pay-allocations-json">
         <input type="hidden" name="payment_date" id="pay-date" value="{{ date('Y-m-d') }}">
         <input type="hidden" name="payment_method" id="pay-method" value="Cash">
+    </form>
+
+    <!-- Hidden Form untuk Mengatur Bulan Mulai Kewajiban Iuran Warga -->
+    <form id="form-mulai-tagihan" action="{{ route('iuran.billing-start', $iuran->id) }}" method="POST" class="hidden">
+        @csrf
+        <input type="hidden" name="kartu_keluarga_id" id="billing-kk-id">
+        <input type="hidden" name="billing_start_date" id="billing-start-date">
     </form>
 
     <!-- SweetAlert2 CDN -->
@@ -643,9 +657,58 @@
             @endforeach
         ];
 
+        @php
+            $matrixIds = $allPembayaranMatrix->pluck('id')->all();
+            $matrixKkIds = $allPembayaranMatrix->pluck('kartu_keluarga_id')->unique()->values();
+            $matrixDates = $allPembayaranMatrix->pluck('payment_date')->filter()->map(fn($d) => $d->format('Y-m-d'))->unique()->values();
+            $matrixProofs = $allPembayaranMatrix->pluck('proof_file')->filter()->unique()->values();
+
+            $crossYearSiblings = collect();
+            if ($matrixKkIds->isNotEmpty() && ($matrixDates->isNotEmpty() || $matrixProofs->isNotEmpty())) {
+                $candidates = \App\Models\PembayaranIuran::with('iuran')
+                    ->whereIn('status', ['Lunas', 'Cicilan'])
+                    ->whereIn('kartu_keluarga_id', $matrixKkIds)
+                    ->when(!empty($matrixIds), fn($q) => $q->whereNotIn('id', $matrixIds))
+                    ->where(function ($q) use ($matrixDates, $matrixProofs) {
+                        if ($matrixDates->isNotEmpty()) {
+                            $q->whereIn(\Illuminate\Support\Facades\DB::raw('DATE(payment_date)'), $matrixDates);
+                        }
+                        if ($matrixProofs->isNotEmpty()) {
+                            $q->orWhereIn('proof_file', $matrixProofs);
+                        }
+                    })
+                    ->get();
+
+                $currIuranTitle = mb_strtolower(trim((string) ($iuran->title ?? '')));
+                $byKk = $allPembayaranMatrix->groupBy('kartu_keluarga_id');
+                $crossYearSiblings = $candidates->filter(function ($c) use ($byKk, $iuran, $currIuranTitle) {
+                    $peers = $byKk->get($c->kartu_keluarga_id);
+                    if (!$peers) return false;
+                    $cDate = $c->payment_date?->format('Y-m-d');
+                    $cMethod = $c->payment_method ?? 'Cash';
+                    $cTs = (int) ($c->created_at?->timestamp ?? 0);
+                    $cTitle = mb_strtolower(trim((string) ($c->iuran?->title ?? '')));
+                    $sameProgram = ($c->iuran_id === $iuran->id) || ($currIuranTitle !== '' && $cTitle === $currIuranTitle);
+                    return $peers->contains(function ($m) use ($c, $cDate, $cMethod, $cTs, $sameProgram) {
+                        if (!empty($m->proof_file) && $m->proof_file === $c->proof_file) {
+                            return true;
+                        }
+                        return $sameProgram
+                            && $m->payment_date?->format('Y-m-d') === $cDate
+                            && ($m->payment_method ?? 'Cash') === $cMethod
+                            && abs((int) ($m->created_at?->timestamp ?? 0) - $cTs) <= 10;
+                    });
+                })->values();
+            }
+
+            $allPaymentsForModal = $allPembayaranMatrix->map(fn($p) => ['model' => $p, 'in_curr_year' => true])
+                ->concat($crossYearSiblings->map(fn($p) => ['model' => $p, 'in_curr_year' => false]));
+        @endphp
+
         const allPaymentsData = [
-            @foreach($allPembayaranMatrix as $p)
+            @foreach($allPaymentsForModal as $entry)
                 @php
+                    $p = $entry['model'];
                     $parsedP = \App\Services\IuranAllocationService::parsePeriod((string) $p->period_month, $p->payment_date?->format('Y-m-d'));
                 @endphp
                 {
@@ -659,20 +722,24 @@
                     date: @json($p->payment_date ? \Carbon\Carbon::parse($p->payment_date)->translatedFormat('d M Y') : '-'),
                     date_raw: @json($p->payment_date ? $p->payment_date->format('Y-m-d') : ''),
                     created_ts: {{ (int) ($p->created_at?->timestamp ?? 0) }},
+                    proof_file: @json($p->proof_file ?? ''),
                     method: @json($p->payment_method ?? 'Cash'),
-                    status: @json($p->status ?? 'Lunas')
+                    status: @json($p->status ?? 'Lunas'),
+                    notes: @json($p->notes ?? ''),
+                    in_curr_year: {{ $entry['in_curr_year'] ? 'true' : 'false' }}
                 },
             @endforeach
         ];
 
-        const monthNamesIndo = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-        const currentSystemYear = {{ (int) ($selectedYear ?? date('Y')) }};
+        const monthNamesIndo = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];        const currentSystemYear = {{ (int) ($selectedYear ?? date('Y')) }};
+        const kkPreviousYearArrearsMap = @json($kkPreviousYearArrears ?? []);
         const defaultTarif = {{ (float)$iuran->amount }};
         const kkMonthSummaryMap = @json($kkMonthSummary);
 
         // Render HTML checklist 12 bulan beserta input nominal alokasi per bulan (luas di desktop, pas di mobile)
         function buildMonthChecklistHtml(kkId, prefix) {
             const summaryByMonth = kkMonthSummaryMap[kkId] || {};
+            let firstUnpaidFound = false;
             let html = '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-1.5 sm:gap-2 max-h-60 md:max-h-none overflow-y-auto p-1.5 sm:p-2.5 bg-slate-50 rounded-xl border border-slate-200">';
 
             for (let m = 1; m <= 12; m++) {
@@ -693,17 +760,31 @@
                             <span class="text-[8.5px] bg-emerald-200 text-emerald-800 px-1.5 py-0.5 rounded font-black shrink-0">LUNAS</span>
                         </label>
                     `;
+                } else if (status === 'Belum Wajib') {
+                    html += `
+                        <label class="flex items-center justify-between gap-1.5 p-1.5 sm:p-2 rounded-lg bg-slate-100 border border-dashed border-slate-300 cursor-not-allowed opacity-70 min-w-0">
+                            <span class="flex items-center gap-1.5 min-w-0">
+                                <i class="fas fa-minus-circle text-slate-400 text-[11px] shrink-0"></i>
+                                <span class="text-[11px] font-bold text-slate-400 truncate">${mName}</span>
+                            </span>
+                            <span class="text-[8.5px] bg-white text-slate-500 px-1.5 py-0.5 rounded font-black shrink-0 border border-slate-200">BELUM WAJIB</span>
+                        </label>
+                    `;
                 } else {
                     const badge = status === 'Cicilan'
                         ? `<span class="text-[8px] bg-amber-100 text-amber-800 px-1 py-0.5 rounded font-bold shrink-0">Sisa ${Math.round(remaining / 1000)}rb</span>`
                         : `<span class="text-[8px] bg-rose-100 text-rose-700 px-1 py-0.5 rounded font-bold shrink-0">Tunggak</span>`;
+                    const isFirstUnpaid = !firstUnpaidFound;
+                    firstUnpaidFound = true;
+                    const disabledAttr = isFirstUnpaid ? '' : 'disabled';
+                    const rowOpacity = isFirstUnpaid ? '' : 'opacity-50';
 
                     html += `
-                        <div class="${prefix}-month-row flex items-center justify-between gap-1.5 p-1.5 sm:p-2 rounded-lg bg-white border border-slate-300 min-w-0">
+                        <div class="${prefix}-month-row ${rowOpacity} flex items-center justify-between gap-1.5 p-1.5 sm:p-2 rounded-lg bg-white border border-slate-300 min-w-0">
                             <label class="flex items-center gap-1.5 min-w-0 flex-1 cursor-pointer">
                                 <input type="checkbox" name="${prefix}_months[]" value="${labelPeriod}"
-                                    data-month="${m}" data-paid="${paid}" data-remaining="${remaining}"
-                                    class="${prefix}-month-check w-3.5 h-3.5 text-emerald-600 rounded focus:ring-0 cursor-pointer shrink-0"
+                                    data-month="${m}" data-paid="${paid}" data-remaining="${remaining}" ${disabledAttr}
+                                    class="${prefix}-month-check w-3.5 h-3.5 text-emerald-600 rounded focus:ring-0 cursor-pointer shrink-0 disabled:cursor-not-allowed"
                                     onchange="onManualMonthToggle('${prefix}', this)">
                                 <span class="text-[11px] font-bold text-slate-800 truncate">${mName}</span>
                                 ${badge}
@@ -723,7 +804,43 @@
             return html;
         }
 
+        function syncSequentialMonthCheckboxes(prefix) {
+            const root = Swal.getHtmlContainer() || document;
+            const checks = Array.from(root.querySelectorAll(`.${prefix}-month-check`));
+            let foundFirstUnchecked = false;
+            checks.forEach(cb => {
+                const row = cb.closest(`.${prefix}-month-row`);
+                if (cb.checked) {
+                    cb.disabled = false;
+                    row?.classList.remove('opacity-50');
+                } else if (!foundFirstUnchecked) {
+                    foundFirstUnchecked = true;
+                    cb.disabled = false;
+                    row?.classList.remove('opacity-50');
+                } else {
+                    cb.disabled = true;
+                    row?.classList.add('opacity-50');
+                }
+            });
+        }
+
         function onManualMonthToggle(prefix, cb) {
+            const root = Swal.getHtmlContainer() || document;
+            if (!cb.checked) {
+                const currentMonth = Number(cb.dataset.month || 0);
+                root.querySelectorAll(`.${prefix}-month-check`).forEach(other => {
+                    if (Number(other.dataset.month || 0) > currentMonth && other.checked) {
+                        other.checked = false;
+                        const otherRow = other.closest(`.${prefix}-month-row`);
+                        const otherAmt = otherRow?.querySelector(`.${prefix}-month-amt`);
+                        if (otherAmt) {
+                            otherAmt.disabled = true;
+                            otherAmt.value = 0;
+                            otherAmt.classList.add('bg-slate-100');
+                        }
+                    }
+                });
+            }
             const row = cb.closest(`.${prefix}-month-row`);
             const amtInput = row?.querySelector(`.${prefix}-month-amt`);
             if (amtInput) {
@@ -741,6 +858,7 @@
                     amtInput.classList.remove('bg-white');
                 }
             }
+            syncSequentialMonthCheckboxes(prefix);
             updateMultiMonthTotal(prefix);
         }
 
@@ -778,6 +896,7 @@
                 const lastInput = lastCb.closest(`.${prefix}-month-row`).querySelector(`.${prefix}-month-amt`);
                 lastInput.value = Math.round(Number(lastInput.value || 0) + remainingCash);
             }
+            syncSequentialMonthCheckboxes(prefix);
             updateMultiMonthTotal(prefix);
         }
 
@@ -840,6 +959,7 @@
                     }
                 }
             });
+            syncSequentialMonthCheckboxes(prefix);
             updateMultiMonthTotal(prefix);
         }
 
@@ -880,8 +1000,22 @@
                 return false;
             }
 
+            const proofInput = root.querySelector(`#${prefix}-proof`);
+            if (proofInput && (!proofInput.files || proofInput.files.length === 0)) {
+                Swal.showValidationMessage('Bukti pembayaran wajib diunggah!');
+                return false;
+            }
+
             const methodVal = root.querySelector(`#${prefix}-method`)?.value || 'Cash';
             const dateVal = root.querySelector(`#${prefix}-date`)?.value || '{{ date('Y-m-d') }}';
+
+            const form = document.getElementById('form-catat-bayar');
+            form.querySelectorAll('input[name="proof_file"]').forEach(el => el.remove());
+            if (proofInput && proofInput.files && proofInput.files.length > 0) {
+                proofInput.name = 'proof_file';
+                proofInput.classList.add('hidden');
+                form.appendChild(proofInput);
+            }
 
             document.getElementById('pay-kk-id').value = kkId;
             document.getElementById('pay-amount').value = Math.round(totalAllocated);
@@ -890,7 +1024,7 @@
             document.getElementById('pay-allocations-json').value = JSON.stringify(allocations);
             document.getElementById('pay-date').value = dateVal;
 
-            document.getElementById('form-catat-bayar').submit();
+            form.submit();
             return true;
         }
 
@@ -987,8 +1121,92 @@
             }
         }
 
+        // Atur bulan mulai kewajiban iuran (menghindari tunggakan sebelum warga menetap)
+        function bukaModalMulaiTagihan(kkId, name, currentStart) {
+            const monthOptions = monthNamesIndo.map((mName, idx) => {
+                const val = String(idx + 1).padStart(2, '0');
+                return { label: mName, value: val };
+            });
+
+            Swal.fire({
+                title: 'Atur Mulai Kewajiban Iuran',
+                html: `
+                    <div class="text-left space-y-3 font-sans">
+                        <div class="p-2.5 bg-blue-50 rounded-md border border-blue-200">
+                            <span class="text-[9.5px] font-bold text-blue-600 uppercase block">Kartu Keluarga</span>
+                            <span class="text-sm font-black text-slate-800 uppercase">${name}</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Bulan Mulai</label>
+                                <select id="mulai-bulan" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-md text-xs font-bold text-slate-800 outline-none">
+                                    ${monthOptions.map(o => `<option value="${o.value}">${o.label}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Tahun Mulai</label>
+                                <input type="number" id="mulai-tahun" min="2000" max="{{ (int) date('Y') + 1 }}" value="{{ (int) date('Y') }}" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-md text-xs font-bold text-slate-800 outline-none">
+                            </div>
+                        </div>
+                        <p class="text-[10.5px] text-slate-500 leading-relaxed">
+                            Bulan sebelum periode ini tidak akan dihitung sebagai tunggakan.
+                        </p>
+                    </div>
+                `,
+                showCancelButton: true,
+                showDenyButton: true,
+                confirmButtonText: '<i class="fas fa-save"></i> Simpan',
+                denyButtonText: '<i class="fas fa-eraser"></i> Reset',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#0b63d6',
+                denyButtonColor: '#64748b',
+                cancelButtonColor: '#94a3b8',
+                customClass: { popup: 'rounded-xl shadow-xl' },
+                didOpen: () => {
+                    if (!currentStart) return;
+                    const [y, m] = String(currentStart).split('-');
+                    const monthSelect = document.getElementById('mulai-bulan');
+                    const yearInput = document.getElementById('mulai-tahun');
+                    if (monthSelect && m) monthSelect.value = m;
+                    if (yearInput && y) yearInput.value = y;
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const month = document.getElementById('mulai-bulan').value;
+                    const year = document.getElementById('mulai-tahun').value;
+                    if (!year || Number(year) < 2000) {
+                        Swal.fire({ icon: 'error', title: 'Tahun tidak valid', confirmButtonColor: '#ef4444' });
+                        return;
+                    }
+                    document.getElementById('billing-kk-id').value = kkId;
+                    document.getElementById('billing-start-date').value = `${year}-${month}-01`;
+                    document.getElementById('form-mulai-tagihan').submit();
+                } else if (result.isDenied) {
+                    document.getElementById('billing-kk-id').value = kkId;
+                    document.getElementById('billing-start-date').value = '';
+                    document.getElementById('form-mulai-tagihan').submit();
+                }
+            });
+        }
+
         // 2. Modal Catat Pembayaran Per Baris (Ceklis Multi-Bulan & Tunggakan)
-        function catatBayar(kkId, name, amount) {
+        function catatBayar(kkId, name, amount, billingStartText = 'Awal program', billingStartYear = 0) {
+            const prevArrears = kkPreviousYearArrearsMap[kkId] || [];
+            const hasPrevArrears = prevArrears.length > 0;
+            const prevArrearsBanner = hasPrevArrears ? `
+                <div class="p-2.5 bg-rose-50 border border-rose-300 rounded-md flex items-start gap-2 text-rose-800">
+                    <i class="fas fa-exclamation-triangle text-rose-600 mt-0.5 shrink-0"></i>
+                    <div class="text-[11px] font-bold leading-snug">
+                        Tunggakan tahun sebelumnya (<strong>${prevArrears.join(', ')}</strong>) belum lunas. Segera lunaskan tunggakan tahun sebelumnya terlebih dahulu sebelum membayar tahun ${currentSystemYear}.
+                    </div>
+                </div>
+            ` : '';
+            const minYear = billingStartYear > 0 ? billingStartYear : 0;
+            const yearOptionsHtml = @json($availableYears ?? [])
+                .filter(y => Number(y) >= minYear)
+                .map(y => `<option value="${y}" ${Number(y) === currentSystemYear ? 'selected' : ''}>${y}</option>`)
+                .join('');
+
             Swal.fire({
                 title: 'Catat Pelunasan Iuran',
                 width: 'min(95vw, 880px)',
@@ -998,12 +1216,24 @@
                             <div class="min-w-0">
                                 <span class="text-[9.5px] font-bold text-emerald-600 uppercase block">Warga Pembayar</span>
                                 <span class="text-xs sm:text-sm font-black text-slate-800 uppercase truncate block">${name}</span>
+                                <span class="text-[10.5px] font-bold text-indigo-700 inline-flex items-center gap-1 mt-0.5">
+                                    <i class="fas fa-calendar-check text-[9.5px]"></i> Mulai Ditagih: ${billingStartText}
+                                </span>
                             </div>
-                            <div class="text-right shrink-0">
-                                <span class="text-[9.5px] font-bold text-slate-400 uppercase block">Tarif / Bulan</span>
-                                <span class="text-xs font-black text-emerald-700">Rp ${defaultTarif.toLocaleString('id-ID')}</span>
+                            <div class="flex items-center gap-3 shrink-0">
+                                <div>
+                                    <span class="text-[9.5px] font-bold text-slate-400 uppercase block">Tahun</span>
+                                    <select onchange="window.location.href='{{ route('iuran.show', $iuran->id) }}?year=' + this.value" class="px-2 py-1 bg-white border border-slate-300 rounded text-xs font-black text-slate-800 outline-none cursor-pointer">
+                                        ${yearOptionsHtml}
+                                    </select>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-[9.5px] font-bold text-slate-400 uppercase block">Tarif / Bulan</span>
+                                    <span class="text-xs font-black text-emerald-700">Rp ${defaultTarif.toLocaleString('id-ID')}</span>
+                                </div>
                             </div>
                         </div>
+                        ${prevArrearsBanner}
 
                         <div>
                             <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
@@ -1046,6 +1276,11 @@
                                 <input type="date" id="swal-row-date" value="{{ date('Y-m-d') }}" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-md text-xs font-bold text-slate-800 outline-none">
                             </div>
                         </div>
+
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Upload Bukti Pembayaran (Foto / PDF) <span class="text-rose-500">*</span></label>
+                            <input type="file" id="swal-row-proof" accept="image/*,.pdf" required class="w-full p-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-bold text-slate-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-[10px] file:font-black file:uppercase file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer">
+                        </div>
                     </div>
                 `,
                 showCancelButton: true,
@@ -1063,18 +1298,17 @@
                 }
             });
 
-            // Otomatis centang bulan terpilih / berjalan jika belum lunas
-            const currentMonthIdx = {{ ($selectedMonth ?? 'all') !== 'all' ? (int) $selectedMonth : (int) date('n') }};
-            const currentCb = document.querySelector(`.swal-row-month-check[value="${monthNamesIndo[currentMonthIdx - 1]} ${currentSystemYear}"]`);
-            if (currentCb) {
-                currentCb.checked = true;
-                onManualMonthToggle('swal-row', currentCb);
+            if (hasPrevArrears) {
+                document.querySelectorAll('#swal-row-months-wrapper .swal-row-month-check').forEach(cb => {
+                    cb.disabled = true;
+                    cb.closest('.swal-row-month-row')?.classList.add('opacity-50');
+                });
             }
         }
 
         // 3. Modal Lihat Semua Data Pembayaran yang Dipilih (Per Warga)
-        function lihatRiwayatWarga(kkId, name, house) {
-            const userPayments = allPaymentsData.filter(p => p.kk_id === kkId);
+        function lihatRiwayatWarga(kkId, name, house, billingStartText = 'Awal program') {
+            const userPayments = allPaymentsData.filter(p => p.kk_id === kkId && p.in_curr_year);
 
             let rowsHtml = '';
             let totalBayar = 0;
@@ -1084,27 +1318,38 @@
                     totalBayar += p.amount;
                     const isCicilan = (p.status || '').toLowerCase() === 'cicilan';
                     const badgeCls = isCicilan
-                        ? 'bg-amber-100 text-amber-800 border-amber-200'
-                        : 'bg-emerald-100 text-emerald-800 border-emerald-200';
+                        ? 'bg-amber-50 text-amber-700 border-amber-200'
+                        : 'bg-emerald-50 text-emerald-700 border-emerald-200';
                     const amtCls = isCicilan ? 'text-amber-700' : 'text-emerald-700';
+                    const receiptIds = p.proof_file
+                        ? allPaymentsData.filter(x => x.kk_id === kkId && x.proof_file === p.proof_file).map(x => x.id).join(',')
+                        : String(p.id);
 
                     rowsHtml += `
-                        <tr class="border-b border-slate-100">
-                            <td class="py-2 px-2 text-center font-bold text-slate-500 whitespace-nowrap">${idx + 1}</td>
-                            <td class="py-2 px-2.5 font-semibold text-slate-800 whitespace-nowrap">${p.nama_iuran}</td>
-                            <td class="py-2 px-2 text-center font-medium text-slate-600 whitespace-nowrap">${p.periode}</td>
-                            <td class="py-2 px-2 text-center text-slate-500 whitespace-nowrap">${p.date}</td>
-                            <td class="py-2 px-2 text-center font-bold text-slate-600 whitespace-nowrap">${p.method}</td>
-                            <td class="py-2 px-2.5 text-right font-black ${amtCls} whitespace-nowrap font-mono">Rp ${p.amount.toLocaleString('id-ID')}</td>
-                            <td class="py-2 px-2 text-center whitespace-nowrap">
-                                <span class="inline-block px-2 py-0.5 rounded text-[9.5px] font-black uppercase border whitespace-nowrap ${badgeCls}">
+                        <tr class="hover:bg-slate-50/90 transition-colors">
+                            <td class="py-2.5 px-2 text-center font-bold text-slate-400 whitespace-nowrap">${idx + 1}</td>
+                            <td class="py-2.5 px-2.5 font-semibold text-slate-800 max-w-[165px] truncate" title="${p.nama_iuran}">${p.nama_iuran}</td>
+                            <td class="py-2.5 px-2 text-center font-semibold text-slate-700 whitespace-nowrap">${p.periode}</td>
+                            <td class="py-2.5 px-2 text-center text-slate-500 whitespace-nowrap">${p.date}</td>
+                            <td class="py-2.5 px-2 text-center font-semibold text-slate-600 whitespace-nowrap">${p.method}</td>
+                            <td class="py-2.5 px-2.5 text-right font-black ${amtCls} whitespace-nowrap font-mono">Rp ${p.amount.toLocaleString('id-ID')}</td>
+                            <td class="py-2.5 px-2 text-center whitespace-nowrap">
+                                <span class="inline-block px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase border whitespace-nowrap ${badgeCls}">
                                     ${p.status}
                                 </span>
                             </td>
-                            <td class="py-2 px-2 text-center whitespace-nowrap">
-                                <button type="button" onclick="cetakKuitansiIds(${p.id}, '${p.id}')" class="px-2 py-0.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-[9.5px] font-bold inline-flex items-center gap-1 cursor-pointer">
-                                    <i class="fas fa-print text-[8px]"></i> Kuitansi
-                                </button>
+                            <td class="py-2.5 px-2 text-center whitespace-nowrap">
+                                <div class="inline-flex items-center gap-1">
+                                    <button type="button" onclick="cetakKuitansiIds(${p.id}, '${receiptIds}')" class="px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors" title="Lihat / Cetak Kuitansi">
+                                        <i class="fas fa-print text-[9px]"></i> Kuitansi
+                                    </button>
+                                    <button type="button" onclick="editPembayaranModal(${p.id})" class="px-2 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded-md text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors" title="Edit Transaksi">
+                                        <i class="fas fa-pen text-[9px]"></i> Edit
+                                    </button>
+                                    <button type="button" onclick="hapusPembayaran(${p.id})" class="px-2 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-md text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors" title="Hapus Transaksi">
+                                        <i class="fas fa-trash text-[9px]"></i>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     `;
@@ -1112,7 +1357,7 @@
             } else {
                 rowsHtml = `
                     <tr>
-                        <td colspan="8" class="py-6 text-center text-slate-400 font-semibold">
+                        <td colspan="8" class="py-8 text-center text-slate-400 font-semibold">
                             Belum ada riwayat pembayaran yang tercatat untuk warga ini di tahun {{ $currYear }}.
                         </td>
                     </tr>
@@ -1123,50 +1368,55 @@
 
             Swal.fire({
                 title: 'Data Pembayaran Warga',
-                width: 'min(95vw, 720px)',
+                width: 'min(96vw, 980px)',
                 html: `
-                    <div class="text-left space-y-3 font-sans overflow-x-hidden">
-                        <div class="p-3 bg-blue-50/70 border border-blue-200 rounded-md flex items-center justify-between gap-2">
+                    <div class="text-left space-y-3.5 font-sans">
+                        <div class="p-3.5 bg-gradient-to-r from-blue-50 via-indigo-50/70 to-slate-50 border border-blue-200/80 rounded-xl flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
                             <div class="min-w-0">
-                                <span class="text-[10px] font-bold text-blue-600 uppercase block">Kepala Keluarga / Domisili</span>
-                                <h4 class="text-sm font-black text-slate-900 uppercase truncate">${name}</h4>
-                                <p class="text-xs text-slate-500 font-semibold mt-0.5">${house}</p>
+                                <span class="text-[10px] font-extrabold text-blue-600 tracking-wider uppercase block">Kepala Keluarga / Domisili</span>
+                                <h4 class="text-sm sm:text-base font-black text-slate-900 uppercase truncate">${name}</h4>
+                                <div class="flex flex-wrap items-center gap-2 mt-1">
+                                    <span class="text-xs text-slate-600 font-semibold">${house}</span>
+                                    <span class="text-[10.5px] text-indigo-700 font-bold inline-flex items-center gap-1 bg-indigo-100/90 px-2 py-0.5 rounded-md">
+                                        <i class="fas fa-calendar-check text-[9.5px]"></i> Mulai Ditagih: ${billingStartText}
+                                    </span>
+                                </div>
                             </div>
-                            <div class="text-right shrink-0">
+                            <div class="text-left sm:text-right shrink-0 bg-white/80 px-3.5 py-2 rounded-lg border border-emerald-200/70">
                                 <span class="text-[10px] font-bold text-slate-500 uppercase block">Total Disetor ({{ $currYear }})</span>
-                                <span class="text-base font-black text-emerald-700 font-mono">Rp ${totalBayar.toLocaleString('id-ID')}</span>
+                                <span class="text-base sm:text-lg font-black text-emerald-700 font-mono">Rp ${totalBayar.toLocaleString('id-ID')}</span>
                             </div>
                         </div>
 
-                        <div class="max-h-64 overflow-y-auto overflow-x-auto border border-slate-200 rounded-md">
+                        <div class="max-h-72 overflow-y-auto overflow-x-auto border border-slate-200 rounded-xl shadow-2xs bg-white">
                             <table class="w-full text-xs text-left">
-                                <thead class="bg-slate-100 text-slate-600 uppercase text-[9.5px] font-bold sticky top-0 border-b border-slate-200">
+                                <thead class="bg-slate-100/95 text-slate-600 uppercase text-[9.5px] font-extrabold tracking-wide sticky top-0 border-b border-slate-200 z-10">
                                     <tr>
-                                        <th class="py-2 px-2 text-center whitespace-nowrap">No</th>
-                                        <th class="py-2 px-2.5 whitespace-nowrap">Program</th>
-                                        <th class="py-2 px-2 text-center whitespace-nowrap">Periode</th>
-                                        <th class="py-2 px-2 text-center whitespace-nowrap">Tgl Bayar</th>
-                                        <th class="py-2 px-2 text-center whitespace-nowrap">Metode</th>
-                                        <th class="py-2 px-2.5 text-right whitespace-nowrap">Nominal</th>
-                                        <th class="py-2 px-2 text-center whitespace-nowrap">Status</th>
-                                        <th class="py-2 px-2 text-center whitespace-nowrap">Aksi</th>
+                                        <th class="py-2.5 px-2 text-center whitespace-nowrap">No</th>
+                                        <th class="py-2.5 px-2.5 whitespace-nowrap">Program</th>
+                                        <th class="py-2.5 px-2 text-center whitespace-nowrap">Periode</th>
+                                        <th class="py-2.5 px-2 text-center whitespace-nowrap">Tgl Bayar</th>
+                                        <th class="py-2.5 px-2 text-center whitespace-nowrap">Metode</th>
+                                        <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Nominal</th>
+                                        <th class="py-2.5 px-2 text-center whitespace-nowrap">Status</th>
+                                        <th class="py-2.5 px-2 text-center whitespace-nowrap">Aksi</th>
                                     </tr>
                                 </thead>
-                                <tbody>
+                                <tbody class="divide-y divide-slate-100">
                                     ${rowsHtml}
                                 </tbody>
                             </table>
                         </div>
 
                         <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                            <span class="text-[11px] text-slate-400">Total ${userPayments.length} transaksi tercatat</span>
-                            <div class="flex items-center gap-1.5">
+                            <span class="text-[11px] font-semibold text-slate-500">Total ${userPayments.length} transaksi tercatat</span>
+                            <div class="flex flex-wrap items-center gap-2">
                                 ${userPayments.length > 1 ? `
-                                    <button type="button" onclick="cetakKuitansiIds(${userPayments[0].id}, '${allIdsCsv}')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-xs font-bold inline-flex items-center gap-1 shadow-xs cursor-pointer">
+                                    <button type="button" onclick="bukaModalPilihKuitansi(${kkId}, '${name.replace(/'/g, "\\'")}', '${house.replace(/'/g, "\\'")}')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors">
                                         <i class="fas fa-receipt text-[10px]"></i> Kuitansi Gabungan
                                     </button>
                                 ` : ''}
-                                <button type="button" onclick="Swal.close(); catatBayar(${kkId}, '${name}', {{ $iuran->amount }});" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-bold inline-flex items-center gap-1 shadow-xs cursor-pointer">
+                                <button type="button" onclick="Swal.close(); catatBayar(${kkId}, '${name.replace(/'/g, "\\'")}', {{ $iuran->amount }});" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors">
                                     <i class="fas fa-plus text-[10px]"></i> Catat Bayar Baru
                                 </button>
                             </div>
@@ -1175,7 +1425,138 @@
                 `,
                 confirmButtonText: 'Tutup',
                 confirmButtonColor: '#64748b',
-                customClass: { popup: 'rounded-lg shadow-xl !p-3.5 sm:!p-5' }
+                customClass: { popup: 'rounded-2xl shadow-xl !p-4 sm:!p-5' }
+            });
+        }
+
+        function editPembayaranModal(paymentId) {
+            const p = allPaymentsData.find(item => item.id === paymentId);
+            if (!p) {
+                Swal.fire('Gagal', 'Data pembayaran tidak ditemukan.', 'error');
+                return;
+            }
+
+            Swal.fire({
+                title: 'Edit Pembayaran Warga',
+                width: 'min(95vw, 480px)',
+                html: `
+                    <div class="text-left font-sans space-y-3">
+                        <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
+                            <span class="font-bold text-slate-500 block text-[10px] uppercase">Program Iuran</span>
+                            <span class="font-extrabold text-slate-800">${p.nama_iuran}</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">Periode</label>
+                                <input id="edit-pay-period" type="text" value="${(p.periode || '').replace(/"/g, '&quot;')}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">Tanggal Bayar</label>
+                                <input id="edit-pay-date" type="date" value="${p.date_raw || ''}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">Metode</label>
+                                <select id="edit-pay-method" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="Cash" ${p.method === 'Cash' ? 'selected' : ''}>Cash</option>
+                                    <option value="Transfer" ${p.method === 'Transfer' ? 'selected' : ''}>Transfer</option>
+                                    <option value="QRIS" ${p.method === 'QRIS' ? 'selected' : ''}>QRIS</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">Status</label>
+                                <select id="edit-pay-status" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="Lunas" ${(p.status || '') === 'Lunas' ? 'selected' : ''}>Lunas</option>
+                                    <option value="Cicilan" ${(p.status || '') === 'Cicilan' ? 'selected' : ''}>Cicilan</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Nominal (Rp)</label>
+                            <input id="edit-pay-amount" type="number" min="0" step="1000" value="${p.amount}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-black font-mono text-emerald-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Catatan (Opsional)</label>
+                            <input id="edit-pay-notes" type="text" value="${(p.notes || '').replace(/"/g, '&quot;')}" placeholder="Keterangan tambahan..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: '<i class="fas fa-save mr-1"></i> Simpan Perubahan',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#0b63d6',
+                cancelButtonColor: '#64748b',
+                customClass: { popup: 'rounded-2xl shadow-xl' },
+                preConfirm: () => {
+                    const payload = {
+                        period_month: document.getElementById('edit-pay-period')?.value?.trim(),
+                        payment_date: document.getElementById('edit-pay-date')?.value,
+                        payment_method: document.getElementById('edit-pay-method')?.value,
+                        status: document.getElementById('edit-pay-status')?.value,
+                        amount_paid: Number(document.getElementById('edit-pay-amount')?.value || 0),
+                        notes: document.getElementById('edit-pay-notes')?.value?.trim() || null,
+                    };
+                    if (!payload.period_month || !payload.payment_date || payload.amount_paid < 0) {
+                        Swal.showValidationMessage('Periode, tanggal bayar, dan nominal wajib valid.');
+                        return false;
+                    }
+                    return fetch("{{ url('/iuran/payment') }}/" + paymentId, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: JSON.stringify(payload)
+                    })
+                    .then(async res => {
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok) throw new Error(data.message || 'Gagal memperbarui data.');
+                        return data;
+                    })
+                    .catch(err => {
+                        Swal.showValidationMessage(err.message || 'Terjadi kesalahan saat menyimpan.');
+                    });
+                }
+            }).then(result => {
+                if (result.isConfirmed) {
+                    Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Data pembayaran diperbarui.', timer: 1400, showConfirmButton: false })
+                        .then(() => window.location.reload());
+                }
+            });
+        }
+
+        function hapusPembayaran(paymentId) {
+            const p = allPaymentsData.find(item => item.id === paymentId);
+            if (!p) return;
+
+            Swal.fire({
+                icon: 'warning',
+                title: 'Hapus Transaksi?',
+                html: `<p class="text-xs text-slate-600">Transaksi <strong>${p.periode}</strong> sebesar <strong class="text-rose-600">Rp ${p.amount.toLocaleString('id-ID')}</strong> akan dihapus permanen dan disinkronkan ke Buku Kas.</p>`,
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Hapus',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#e11d48',
+                cancelButtonColor: '#64748b',
+                customClass: { popup: 'rounded-2xl shadow-xl' }
+            }).then(result => {
+                if (!result.isConfirmed) return;
+                fetch("{{ url('/iuran/payment') }}/" + paymentId, {
+                    method: 'DELETE',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(async res => {
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) throw new Error(data.message || 'Gagal menghapus transaksi.');
+                    Swal.fire({ icon: 'success', title: 'Terhapus', text: data.message || 'Transaksi dihapus.', timer: 1300, showConfirmButton: false })
+                        .then(() => window.location.reload());
+                })
+                .catch(err => Swal.fire('Gagal', err.message || 'Terjadi kesalahan.', 'error'));
             });
         }
 
@@ -1199,22 +1580,27 @@
                 return;
             }
 
-            // Kelompokkan transaksi yang dibayar sekaligus (tanggal, metode, dan waktu simpan berdekatan <= 10 detik)
+            // Kelompokkan transaksi yang dibayar sekaligus (proof_file sama atau tanggal, metode, dan waktu simpan berdekatan <= 10 detik)
             const batches = [];
             userPayments.forEach(p => {
                 const matchBatch = batches.find(b =>
-                    b.date_raw === p.date_raw &&
-                    b.method === p.method &&
-                    Math.abs(b.created_ts - p.created_ts) <= 10
+                    (p.proof_file && b.proof_file && b.proof_file === p.proof_file) ||
+                    (
+                        b.date_raw === p.date_raw &&
+                        b.method === p.method &&
+                        Math.abs(b.created_ts - p.created_ts) <= 10
+                    )
                 );
                 if (matchBatch) {
                     matchBatch.items.push(p);
                     matchBatch.total += p.amount;
+                    if (!matchBatch.proof_file && p.proof_file) matchBatch.proof_file = p.proof_file;
                 } else {
                     batches.push({
                         date: p.date,
                         date_raw: p.date_raw,
                         created_ts: p.created_ts,
+                        proof_file: p.proof_file || '',
                         method: p.method,
                         total: p.amount,
                         items: [p]
@@ -1222,55 +1608,26 @@
                 }
             });
 
-            const multiBatches = batches.filter(b => b.items.length > 1);
-            const allIdsCsv = userPayments.map(p => p.id).join(',');
-            const grandTotal = userPayments.reduce((s, p) => s + p.amount, 0);
+            const grandTotal = userPayments.filter(p => p.in_curr_year).reduce((s, p) => s + p.amount, 0);
 
-            const batchCardsHtml = multiBatches.map(b => {
+            const batchCardsHtml = batches.map(b => {
+                const isMulti = b.items.length > 1;
                 const ids = b.items.map(i => i.id).join(',');
                 const periods = b.items.map(i => i.periode).join(', ');
+                const isCicilan = !isMulti && (b.items[0].status || '').toLowerCase() === 'cicilan';
                 return `
-                    <div class="p-2.5 bg-blue-50/80 border border-blue-200 rounded-xl flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+                    <div class="p-2.5 ${isMulti ? 'bg-blue-50/80 border-blue-200' : 'bg-white border-slate-200'} border rounded-xl flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="px-1.5 py-0.5 bg-blue-600 text-white rounded text-[9px] font-black uppercase">Setoran ${b.items.length} Bulan</span>
+                                <span class="px-1.5 py-0.5 ${isMulti ? 'bg-blue-600 text-white' : 'bg-slate-700 text-white'} rounded text-[9px] font-black uppercase">Setoran ${b.items.length} Bulan</span>
+                                ${!isMulti ? `<span class="px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase ${isCicilan ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${b.items[0].status}</span>` : ''}
                                 <span class="text-xs font-black text-emerald-700 font-mono">Rp ${b.total.toLocaleString('id-ID')}</span>
                             </div>
                             <p class="text-[11px] font-bold text-slate-800 mt-1">${periods}</p>
                             <p class="text-[10px] text-slate-500">Tgl Bayar: <strong>${b.date}</strong> &bull; ${b.method}</p>
                         </div>
-                        <button type="button" onclick="cetakKuitansiIds(${b.items[0].id}, '${ids}')" class="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[10.5px] font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer">
-                            <i class="fas fa-receipt text-[9px]"></i> Kuitansi Gabungan
-                        </button>
-                    </div>
-                `;
-            }).join('');
-
-            // Tampilkan bulan yang sedang difilter di urutan atas jika ada
-            const sortedSingle = userPayments.slice().sort((a, b) => {
-                const aMatch = activeMonthFilterNum > 0 && a.month_num === activeMonthFilterNum ? 0 : 1;
-                const bMatch = activeMonthFilterNum > 0 && b.month_num === activeMonthFilterNum ? 0 : 1;
-                if (aMatch !== bMatch) return aMatch - bMatch;
-                return (b.year_num * 12 + b.month_num) - (a.year_num * 12 + a.month_num);
-            });
-
-            const singleRowsHtml = sortedSingle.map(p => {
-                const isActive = activeMonthFilterNum > 0 && p.month_num === activeMonthFilterNum;
-                const isCicilan = (p.status || '').toLowerCase() === 'cicilan';
-                return `
-                    <div class="p-2 rounded-lg border ${isActive ? 'bg-emerald-50/70 border-emerald-300' : 'bg-white border-slate-200'} flex items-center justify-between gap-2">
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="text-xs font-extrabold text-slate-900">${p.periode}</span>
-                                ${isActive ? '<span class="px-1.5 py-0.5 bg-emerald-600 text-white rounded text-[8px] font-black uppercase">Bulan Dipilih</span>' : ''}
-                                <span class="px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase ${isCicilan ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${p.status}</span>
-                            </div>
-                            <p class="text-[10.5px] text-slate-500 mt-0.5">
-                                Tgl: <strong>${p.date}</strong> &bull; ${p.method} &bull; <strong class="font-mono text-emerald-700">Rp ${p.amount.toLocaleString('id-ID')}</strong>
-                            </p>
-                        </div>
-                        <button type="button" onclick="cetakKuitansiIds(${p.id}, '${p.id}')" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-900 text-white rounded-md text-[10px] font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer">
-                            <i class="fas fa-print text-[9px]"></i> Pilih
+                        <button type="button" onclick="cetakKuitansiIds(${b.items[0].id}, '${ids}')" class="px-2.5 py-1.5 ${isMulti ? 'bg-blue-600 hover:bg-blue-700' : 'bg-slate-800 hover:bg-slate-900'} text-white rounded-lg text-[10.5px] font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer">
+                            <i class="fas ${isMulti ? 'fa-receipt' : 'fa-print'} text-[9px]"></i> ${isMulti ? 'Kuitansi Gabungan' : 'Cetak Kuitansi'}
                         </button>
                     </div>
                 `;
@@ -1292,22 +1649,10 @@
                             </div>
                         </div>
 
-                        ${batchCardsHtml ? `
-                            <div class="space-y-1.5">
-                                <span class="text-[10px] font-extrabold text-blue-700 uppercase tracking-wider block">Kuitansi Setoran Sekaligus (Multi-Bulan)</span>
-                                ${batchCardsHtml}
-                            </div>
-                        ` : ''}
-
                         <div class="space-y-1.5">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-[10px] font-extrabold text-slate-600 uppercase tracking-wider">Kuitansi Per Bulan</span>
-                                <button type="button" onclick="cetakKuitansiIds(${userPayments[0].id}, '${allIdsCsv}')" class="text-[10px] font-bold text-blue-600 hover:underline cursor-pointer">
-                                    Gabung Semua (${userPayments.length} Bln)
-                                </button>
-                            </div>
-                            <div class="space-y-1.5 max-h-56 overflow-y-auto pr-0.5">
-                                ${singleRowsHtml}
+                            <span class="text-[10px] font-extrabold text-blue-700 uppercase tracking-wider block">Daftar Kuitansi Sesuai Setoran</span>
+                            <div class="space-y-1.5 max-h-72 overflow-y-auto pr-0.5">
+                                ${batchCardsHtml}
                             </div>
                         </div>
                     </div>
@@ -1471,16 +1816,16 @@
 
             rows.forEach(row => {
                 const status = (row.getAttribute('data-status') || '').toLowerCase();
-                const ekonomi = (row.getAttribute('data-ekonomi') || 'mampu').toLowerCase();
+                const ekonomi = (row.getAttribute('data-ekonomi') || 'regular').toLowerCase();
                 const search = (row.getAttribute('data-search') || row.innerText).toLowerCase();
 
                 let matchFilter = false;
                 if (currentIuranFilter === 'all') {
                     matchFilter = true;
-                } else if (currentIuranFilter === 'mampu') {
-                    matchFilter = (ekonomi === 'mampu');
-                } else if (currentIuranFilter === 'kurang mampu') {
-                    matchFilter = (ekonomi === 'kurang mampu');
+                } else if (currentIuranFilter === 'regular') {
+                    matchFilter = (ekonomi === 'regular' || ekonomi === '');
+                } else if (currentIuranFilter === 'non reguler') {
+                    matchFilter = (ekonomi === 'non reguler');
                 } else {
                     matchFilter = (status === currentIuranFilter);
                 }
@@ -1491,6 +1836,44 @@
                     row.classList.remove('hidden');
                 } else {
                     row.classList.add('hidden');
+                }
+            });
+        }
+
+        function bukaModalRekapStatusWarga() {
+            const defaultYear = {{ (int) $currYear }};
+            const currentYear = new Date().getFullYear();
+            const minYear = Math.min(2024, defaultYear, currentYear - 2);
+            const maxYear = Math.max(defaultYear, currentYear + 1);
+            let optionsHtml = '';
+            for (let y = maxYear; y >= minYear; y--) {
+                optionsHtml += `<option value="${y}" ${y === defaultYear ? 'selected' : ''}>Tahun ${y}</option>`;
+            }
+
+            Swal.fire({
+                title: 'Rekap Data Iuran Warga',
+                html: `
+                    <div class="text-left font-sans space-y-2.5">
+                        <p class="text-xs text-slate-600">Pilih tahun rekapitulasi yang ingin dicetak dalam format PDF.</p>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Tahun Rekap</label>
+                            <select id="rekap-year-select" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                ${optionsHtml}
+                            </select>
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: '<i class="fas fa-file-pdf mr-1"></i> Buka Rekap PDF',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#0b63d6',
+                cancelButtonColor: '#64748b',
+                customClass: { popup: 'rounded-2xl shadow-xl' },
+                preConfirm: () => document.getElementById('rekap-year-select')?.value || defaultYear
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const yr = encodeURIComponent(result.value);
+                    window.open(`{{ route('riwayat-kas.cetak-status-warga') }}?year=${yr}`, '_blank');
                 }
             });
         }

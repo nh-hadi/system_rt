@@ -124,8 +124,15 @@ class IuranAllocationService
      *
      * @return array<int, array<string, mixed>>
      */
-    public static function getMonthlySummaryForKk(int $iuranId, int $kkId, float $tarif, int $year): array
-    {
+    public static function getMonthlySummaryForKk(
+        int $iuranId,
+        int $kkId,
+        float $tarif,
+        int $year,
+        ?KartuKeluarga $kk = null
+    ): array {
+        $billingStart = $kk?->billingStart();
+
         $payments = PembayaranIuran::where('iuran_id', $iuranId)
             ->where('kartu_keluarga_id', $kkId)
             ->whereIn('status', ['Lunas', 'Cicilan'])
@@ -135,14 +142,16 @@ class IuranAllocationService
 
         $buckets = [];
         for ($m = 1; $m <= 12; $m++) {
+            $isBillable = !$billingStart || $kk->isBilledFrom($year, $m);
             $buckets[$m] = [
                 'month' => $m,
                 'month_name' => self::MONTH_NAMES_ID[$m],
                 'period' => self::MONTH_NAMES_ID[$m] . ' ' . $year,
                 'tarif' => $tarif,
                 'paid' => 0.0,
-                'remaining' => $tarif,
-                'status' => 'Tunggak',
+                'remaining' => $isBillable ? $tarif : 0.0,
+                'status' => $isBillable ? 'Tunggak' : 'Belum Wajib',
+                'billable' => $isBillable,
                 'has_lunas_flag' => false,
                 'latest_payment_id' => null,
                 'latest_payment_date' => null,
@@ -183,17 +192,205 @@ class IuranAllocationService
     }
 
     /**
+     * Daftar periode yang masih menjadi kewajiban (belum lunas) sejak awal kewajiban
+     * warga sampai bulan berjalan, terurut dari yang paling lama.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function outstandingPeriodsForKk(
+        Iuran $iuran,
+        KartuKeluarga $kk,
+        ?int $untilYear = null,
+        ?int $untilMonth = null
+    ): array {
+        $iuranYear = $iuran->iuranYear?->year;
+        $untilYear = $untilYear ?? (int) date('Y');
+        $untilMonth = $untilMonth ?? (int) date('n');
+
+        if ($iuranYear !== null) {
+            if ($iuranYear > $untilYear) {
+                return [];
+            }
+            if ($iuranYear < $untilYear) {
+                $untilYear = $iuranYear;
+                $untilMonth = 12;
+            }
+        }
+
+        $tarif = $iuran->getAmountForYear($iuranYear ?? $untilYear);
+
+        $billingStart = $kk->billingStart();
+        $firstYear = $billingStart ? max(2000, (int) $billingStart->year) : $untilYear;
+        if ($iuranYear !== null) {
+            $firstYear = max($firstYear, $iuranYear);
+        }
+        if ($untilYear < $firstYear) {
+            return [];
+        }
+
+        $payments = PembayaranIuran::where('iuran_id', $iuran->id)
+            ->where('kartu_keluarga_id', $kk->id)
+            ->orderBy('created_at', 'asc')
+            ->orderBy('id', 'asc')
+            ->get();
+
+        $pendingByPeriod = [];
+        $rejectedByPeriod = [];
+
+        foreach ($payments->whereIn('status', ['Pending', 'Ditolak']) as $payment) {
+            $parsed = self::parsePeriod(
+                (string) $payment->period_month,
+                $payment->payment_date?->format('Y-m-d')
+            );
+            if (!$parsed['month'] || !$parsed['year']) {
+                continue;
+            }
+            $bucket = $payment->status === 'Pending' ? 'pending' : 'rejected';
+            if ($bucket === 'pending') {
+                $pendingRemaining = (float) ($payment->amount_paid ?? $tarif);
+                $pm = (int) $parsed['month'];
+                $py = (int) $parsed['year'];
+                $step = 0;
+                while ($pendingRemaining > 0 && $py <= $untilYear && $step < 60) {
+                    $key = $py . '-' . $pm;
+                    $pendingByPeriod[$key] ??= $payment;
+                    $pendingRemaining -= max(1, $tarif);
+                    $pm++;
+                    if ($pm > 12) {
+                        $pm = 1;
+                        $py++;
+                    }
+                    $step++;
+                }
+            } else {
+                $key = $parsed['year'] . '-' . $parsed['month'];
+                $rejectedByPeriod[$key] ??= $payment;
+            }
+        }
+
+        $periods = [];
+        for ($year = $firstYear; $year <= $untilYear; $year++) {
+            $lastMonth = $year === $untilYear ? $untilMonth : 12;
+            $summary = self::getMonthlySummaryForKk(
+                (int) $iuran->id,
+                (int) $kk->id,
+                $tarif,
+                $year,
+                $kk
+            );
+
+            for ($month = 1; $month <= $lastMonth; $month++) {
+                $bucket = $summary[$month];
+                if (!$bucket['billable'] || $bucket['status'] === 'Lunas') {
+                    continue;
+                }
+
+                $key = $year . '-' . $month;
+                $pending = $pendingByPeriod[$key] ?? null;
+                $rejected = $rejectedByPeriod[$key] ?? null;
+
+                if ($pending) {
+                    $status = 'Pending';
+                    $payment = $pending;
+                } elseif ($rejected) {
+                    $status = 'Ditolak';
+                    $payment = $rejected;
+                } elseif ($bucket['status'] === 'Cicilan') {
+                    $status = 'Cicilan';
+                    $payment = null;
+                } else {
+                    $status = 'Belum Lunas';
+                    $payment = null;
+                }
+
+                $periods[] = [
+                    'iuran' => $iuran,
+                    'status' => $status,
+                    'payment' => $payment,
+                    'amount' => (float) $bucket['remaining'],
+                    'paid' => (float) $bucket['paid'],
+                    'period' => $bucket['period'],
+                    'year' => $year,
+                    'month' => $month,
+                ];
+            }
+        }
+
+        return $periods;
+    }
+
+    /**
      * Siapkan payload JSON untuk modal verifikasi & alokasi pembayaran Pending.
      */
     public static function buildAllocationModalPayload(PembayaranIuran $pembayaran, ?int $year = null): array
     {
         $pembayaran->loadMissing(['iuran', 'kartuKeluarga.kepalaKeluarga', 'warga']);
-        $targetYear = $year ?: (int) date('Y');
         $iuran = $pembayaran->iuran;
         $tarif = (float) ($iuran?->amount ?? 0);
         $kkId = (int) $pembayaran->kartu_keluarga_id;
+        $currentYear = (int) date('Y');
 
-        $summary = self::getMonthlySummaryForKk((int) $pembayaran->iuran_id, $kkId, $tarif, $targetYear);
+        if ($year !== null) {
+            $targetYear = $year;
+        } else {
+            // Prioritaskan tahun tunggakan terlama agar setoran otomatis masuk ke bulan menunggak paling awal
+            $parsedPeriod = self::parsePeriod((string) ($pembayaran->period_month ?? ''), $pembayaran->payment_date?->format('Y-m-d'));
+            $periodYear = !empty($parsedPeriod['year']) ? (int) $parsedPeriod['year'] : $currentYear;
+            $startYear = min($periodYear, $currentYear - 1);
+            $targetYear = null;
+
+            for ($y = $startYear; $y <= $currentYear; $y++) {
+                $candidateSummary = self::getMonthlySummaryForKk(
+                    (int) $pembayaran->iuran_id,
+                    $kkId,
+                    $tarif,
+                    $y,
+                    $pembayaran->kartuKeluarga
+                );
+                $hasUnpaid = collect($candidateSummary)->contains(
+                    fn($m) => in_array($m['status'] ?? '', ['Tunggak', 'Belum Lunas', 'Cicilan'], true)
+                );
+                if ($hasUnpaid) {
+                    $targetYear = $y;
+                    $summary = $candidateSummary;
+                    break;
+                }
+            }
+
+            if ($targetYear === null) {
+                $targetYear = $periodYear ?: $currentYear;
+            } else {
+                // Jika nominal setoran melebihi total tunggakan di targetYear, sertakan juga tahun berikutnya agar sisa dana bisa langsung dialokasikan
+                $unpaidInTarget = collect($summary)->sum(fn($m) => in_array($m['status'] ?? '', ['Tunggak', 'Belum Lunas', 'Cicilan'], true) ? (float) ($m['remaining'] ?? $tarif) : 0);
+                $paidAmount = (float) $pembayaran->amount_paid;
+                if ($paidAmount > $unpaidInTarget && $targetYear < $currentYear) {
+                    for ($nextY = $targetYear + 1; $nextY <= $currentYear; $nextY++) {
+                        $nextSummary = self::getMonthlySummaryForKk(
+                            (int) $pembayaran->iuran_id,
+                            $kkId,
+                            $tarif,
+                            $nextY,
+                            $pembayaran->kartuKeluarga
+                        );
+                        $summary = array_merge($summary, $nextSummary);
+                        $unpaidInTarget += collect($nextSummary)->sum(fn($m) => in_array($m['status'] ?? '', ['Tunggak', 'Belum Lunas', 'Cicilan'], true) ? (float) ($m['remaining'] ?? $tarif) : 0);
+                        if ($paidAmount <= $unpaidInTarget) {
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!isset($summary)) {
+            $summary = self::getMonthlySummaryForKk(
+                (int) $pembayaran->iuran_id,
+                $kkId,
+                $tarif,
+                $targetYear,
+                $pembayaran->kartuKeluarga
+            );
+        }
         $payerName = $pembayaran->warga?->name ?? ($pembayaran->kartuKeluarga?->kepalaKeluarga?->name ?? 'Warga');
         $houseNumber = $pembayaran->kartuKeluarga?->house_number ?? '-';
 
@@ -312,8 +509,12 @@ class IuranAllocationService
                 $isCompleted = ($tarif <= 0) || ($cumulativePaid >= $tarif);
                 $rowStatus = $isCompleted ? 'Lunas' : 'Cicilan';
 
+                $entryYear = (int) ($item['year'] ?? date('Y'));
+                $targetIuranId = self::resolveIuranIdForYear($iuran, $entryYear);
+
                 if ($isFirst && $pendingSource) {
                     $pendingSource->update([
+                        'iuran_id' => $targetIuranId,
                         'period_month' => $periodLabel,
                         'amount_paid' => $allocAmount,
                         'payment_date' => $paymentDate,
@@ -326,7 +527,7 @@ class IuranAllocationService
                     $record = $pendingSource->fresh();
                 } else {
                     $record = PembayaranIuran::create([
-                        'iuran_id' => $iuran->id,
+                        'iuran_id' => $targetIuranId,
                         'kartu_keluarga_id' => $kk->id,
                         'warga_id' => $wargaId,
                         'amount_paid' => $allocAmount,
@@ -449,6 +650,7 @@ class IuranAllocationService
                     'iuran_title' => $iuran->title,
                     'status' => $primary->status,
                     'receipt_no' => 'KWT-RT02-' . str_pad($primary->id, 5, '0', STR_PAD_LEFT),
+                    'payment_ids' => collect($result['entries'] ?? [])->pluck('id')->implode(','),
                     'verified_by_name' => $verifier?->name ?? 'Pengurus RT',
                     'verified_at' => now()->toDateTimeString(),
                     'note' => $customNote,
@@ -470,5 +672,27 @@ class IuranAllocationService
         } catch (\Throwable $e) {
             // Abaikan error pengiriman chat/notifikasi
         }
+    }
+
+    /**
+     * Petakan iuran_id sesuai tahun periode alokasi (misal sisa lebih bayar dari program 2025 masuk ke program 2026).
+     */
+    protected static function resolveIuranIdForYear(Iuran $baseIuran, int $year): int
+    {
+        if (preg_match('/\b(20\d{2})\b/', (string) $baseIuran->title, $m) && (int) $m[1] !== $year) {
+            $candidates = Iuran::where('status', 'Aktif')->where('id', '!=', $baseIuran->id)->get();
+            $exactYear = $candidates->first(fn($c) => str_contains((string) $c->title, (string) $year));
+            if ($exactYear) {
+                return (int) $exactYear->id;
+            }
+            if ($year === (int) date('Y')) {
+                $currentProgram = $candidates->first(fn($c) => !preg_match('/\b20\d{2}\b/', (string) $c->title));
+                if ($currentProgram) {
+                    return (int) $currentProgram->id;
+                }
+            }
+        }
+
+        return (int) $baseIuran->id;
     }
 }

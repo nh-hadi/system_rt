@@ -54,7 +54,7 @@
                </a>`
             : `<div class="w-16 h-16 rounded-lg border border-dashed border-slate-300 bg-slate-100 flex items-center justify-center text-[9px] text-slate-400 font-bold text-center px-1 shrink-0">Tanpa Foto</div>`;
 
-        const monthsRowsHtml = (data.months || []).map(m => {
+        const monthsRowsHtml = (data.months || []).filter(m => m.status !== 'Belum Wajib').map(m => {
             const isLunas = m.status === 'Lunas';
             const isCicilan = m.status === 'Cicilan';
             const paid = Number(m.paid || 0);
@@ -77,7 +77,7 @@
                             data-tarif="${tarif}"
                             ${isLunas ? 'disabled' : ''}>
                         <div class="min-w-0">
-                            <span class="text-xs font-extrabold text-slate-800 block leading-tight">${m.month_name} ${curYear}</span>
+                            <span class="text-xs font-extrabold text-slate-800 block leading-tight">${m.month_name} ${m.year || curYear}</span>
                             <div class="mt-0.5 flex flex-wrap items-center gap-1">${badgeHtml}</div>
                         </div>
                     </label>
@@ -104,9 +104,9 @@
             title: 'Konfirmasi & Pemetaan Pembayaran',
             width: 'min(96vw, 880px)',
             html: `
-                <div class="text-left font-sans space-y-3 w-full overflow-x-hidden text-xs">
+                <div class="text-left font-sans space-y-2 sm:space-y-3 w-full overflow-x-hidden text-xs">
                     <!-- Ringkasan Setoran Warga -->
-                    <div class="p-3 bg-blue-50/80 border border-blue-200 rounded-xl flex items-start justify-between gap-2.5">
+                    <div class="p-2.5 sm:p-3 bg-blue-50/80 border border-blue-200 rounded-xl flex items-start justify-between gap-2">
                         <div class="min-w-0 space-y-1 flex-1">
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="px-1.5 py-0.5 bg-blue-600 text-white rounded text-[9px] font-black uppercase">${p.iuran_title}</span>
@@ -123,15 +123,15 @@
                     </div>
 
                     <!-- Nominal Dana Masuk & Pilih Tahun -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Total Dana Diterima (Rp)</label>
+                            <label class="text-[9.5px] sm:text-[10px] font-bold text-slate-500 uppercase block mb-1">Total Dana (Rp)</label>
                             <input type="number" id="alloc-total-received" value="${Math.round(p.amount_paid)}" min="1000" step="1000"
-                                class="w-full px-3 py-2 bg-emerald-50 border border-emerald-300 rounded-lg text-sm font-black font-mono text-emerald-800 outline-none focus:bg-white focus:border-emerald-600">
+                                class="w-full px-2.5 sm:px-3 py-1.5 sm:py-2 bg-emerald-50 border border-emerald-300 rounded-lg text-xs sm:text-sm font-black font-mono text-emerald-800 outline-none focus:bg-white focus:border-emerald-600">
                         </div>
                         <div>
-                            <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Tahun Tagihan</label>
-                            <select id="alloc-year-select" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 outline-none focus:border-blue-600">
+                            <label class="text-[9.5px] sm:text-[10px] font-bold text-slate-500 uppercase block mb-1">Tahun Tagihan</label>
+                            <select id="alloc-year-select" class="w-full px-2.5 sm:px-3 py-1.5 sm:py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 outline-none focus:border-blue-600">
                                 ${yearOptions}
                             </select>
                         </div>
@@ -151,12 +151,12 @@
                     </div>
 
                     <!-- Daftar Bulan -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-1.5 sm:gap-2 max-h-60 md:max-h-[380px] overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-1.5 sm:gap-2 max-h-52 md:max-h-[380px] overflow-y-auto p-1.5 sm:p-2 bg-slate-50 rounded-xl border border-slate-200">
                         ${monthsRowsHtml}
                     </div>
 
                     <!-- Indikator Validasi Sisa Alokasi -->
-                    <div id="alloc-balance-bar" class="p-2.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
+                    <div id="alloc-balance-bar" class="p-2 sm:p-2.5 rounded-xl border flex flex-wrap items-center justify-between gap-1.5 text-[10px] sm:text-[11px] font-bold">
                         <span>Total Dana: <strong id="lbl-alloc-target" class="font-mono">Rp 0</strong></span>
                         <span>Dialokasikan: <strong id="lbl-alloc-sum" class="font-mono">Rp 0</strong></span>
                         <span>Sisa: <strong id="lbl-alloc-diff" class="font-mono">Rp 0</strong></span>
@@ -225,6 +225,19 @@
                     });
 
                     const diff = target - sum;
+                    const noBalanceLeft = diff <= 0;
+                    const firstUncheckedIdx = cbs.findIndex(cb => !cb.checked);
+                    cbs.forEach((cb, idx) => {
+                        const row = cb.closest('.alloc-row');
+                        if (!cb.checked) {
+                            const locked = noBalanceLeft || idx !== firstUncheckedIdx;
+                            cb.disabled = locked;
+                            if (row) row.classList.toggle('opacity-50', locked);
+                        } else {
+                            cb.disabled = false;
+                            if (row) row.classList.remove('opacity-50');
+                        }
+                    });
                     document.getElementById('lbl-alloc-target').innerText = 'Rp ' + target.toLocaleString('id-ID');
                     document.getElementById('lbl-alloc-sum').innerText = 'Rp ' + sum.toLocaleString('id-ID');
                     document.getElementById('lbl-alloc-diff').innerText = 'Rp ' + diff.toLocaleString('id-ID');
@@ -252,14 +265,6 @@
                             amtInput.value = 0;
                         }
                     });
-                    // Jika masih ada sisa (lebih bayar melebihi sisa bulan tahun ini), taruh di bulan terakhir yang dicentang
-                    if (remainingCash > 0 && cbs.length > 0) {
-                        const checkedCbs = cbs.filter(c => c.checked);
-                        const lastCb = checkedCbs.length > 0 ? checkedCbs[checkedCbs.length - 1] : cbs[cbs.length - 1];
-                        lastCb.checked = true;
-                        const lastInput = lastCb.closest('.alloc-row').querySelector('.alloc-month-amt');
-                        lastInput.value = Math.round(Number(lastInput.value || 0) + remainingCash);
-                    }
                     refreshUI();
                 };
 

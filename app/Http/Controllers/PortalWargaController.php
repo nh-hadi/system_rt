@@ -8,6 +8,7 @@ use App\Models\Pengumuman;
 use App\Models\Surat;
 use App\Models\KartuKeluarga;
 use App\Models\Warga;
+use App\Models\House;
 use App\Models\PaymentMethod;
 use App\Models\AppNotification;
 use App\Models\Message;
@@ -79,42 +80,86 @@ class PortalWargaController extends Controller
     {
         list($user, $warga, $kk) = $this->getWargaData();
 
-        $activeIurans = $kk ? Iuran::where('status', 'Aktif')->get() : collect();
-        $pembayarans = $kk 
-            ? PembayaranIuran::where('kartu_keluarga_id', $kk->id)->latest()->get()->groupBy('iuran_id')->map(fn($g) => $g->firstWhere('status', 'Lunas') ?? $g->first())
+        $activeIurans = $kk ? Iuran::with('iuranYear')->where('status', 'Aktif')->get() : collect();
+        $allPaymentsKk = $kk
+            ? PembayaranIuran::where('kartu_keluarga_id', $kk->id)->latest()->get()
             : collect();
 
         $tagihanList = [];
         $totalTagihanNominal = 0;
-        $countLunas = 0;
+        $countLunas = $allPaymentsKk->where('status', 'Lunas')->count();
         $countPending = 0;
         $countBelumLunas = 0;
+        $rentangTunggakan = null;
 
         if ($kk) {
-            foreach ($activeIurans as $iuran) {
-                $pem = $pembayarans->get($iuran->id);
-                $status = $pem ? $pem->status : 'Belum Lunas';
+            $currentYear = (int) date('Y');
+            $currentMonth = (int) date('n');
 
-                if ($status === 'Lunas') {
-                    $countLunas++;
-                } elseif ($status === 'Pending') {
-                    $countPending++;
-                    $tagihanList[] = [
-                        'iuran' => $iuran,
-                        'status' => 'Pending',
-                        'payment' => $pem,
-                        'amount' => $iuran->amount,
-                    ];
+            foreach ($activeIurans as $iuran) {
+                $isMonthly = !in_array($iuran->type, ['Insidental', 'Sekali Bayar'], true);
+
+                if ($isMonthly) {
+                    $periods = IuranAllocationService::outstandingPeriodsForKk(
+                        $iuran,
+                        $kk,
+                        $currentYear,
+                        $currentMonth
+                    );
+
+                    foreach ($periods as $period) {
+                        if (($period['status'] ?? '') === 'Pending') {
+                            $countPending++;
+                        } else {
+                            $countBelumLunas++;
+                            $totalTagihanNominal += (float) ($period['amount'] ?? 0);
+                        }
+                        $tagihanList[] = $period;
+                    }
                 } else {
-                    $countBelumLunas++;
-                    $totalTagihanNominal += $iuran->amount;
-                    $tagihanList[] = [
-                        'iuran' => $iuran,
-                        'status' => 'Belum Lunas',
-                        'payment' => null,
-                        'amount' => $iuran->amount,
-                    ];
+                    $pem = $allPaymentsKk->where('iuran_id', $iuran->id)
+                        ->sortByDesc('created_at')
+                        ->pipe(fn($g) => $g->firstWhere('status', 'Lunas') ?? $g->first());
+                    $status = $pem ? $pem->status : 'Belum Lunas';
+
+                    if ($status === 'Pending') {
+                        $countPending++;
+                        $tagihanList[] = [
+                            'iuran' => $iuran,
+                            'status' => 'Pending',
+                            'payment' => $pem,
+                            'amount' => (float) $iuran->amount,
+                            'period' => $pem?->period_month ?: date('F Y'),
+                            'year' => $currentYear,
+                            'month' => $currentMonth,
+                        ];
+                    } elseif ($status !== 'Lunas') {
+                        $countBelumLunas++;
+                        $totalTagihanNominal += (float) $iuran->amount;
+                        $tagihanList[] = [
+                            'iuran' => $iuran,
+                            'status' => 'Belum Lunas',
+                            'payment' => $pem,
+                            'amount' => (float) $iuran->amount,
+                            'period' => $pem?->period_month ?: date('F Y'),
+                            'year' => $currentYear,
+                            'month' => $currentMonth,
+                        ];
+                    }
                 }
+            }
+
+            usort($tagihanList, fn(array $a, array $b) =>
+                [$a['year'] ?? 0, $a['month'] ?? 0] <=> [$b['year'] ?? 0, $b['month'] ?? 0]
+            );
+
+            $unpaidOnly = array_values(array_filter($tagihanList, fn($t) => ($t['status'] ?? '') !== 'Pending'));
+            if (count($unpaidOnly) > 0) {
+                $firstP = $unpaidOnly[0]['period'] ?? '';
+                $lastP = $unpaidOnly[count($unpaidOnly) - 1]['period'] ?? '';
+                $rentangTunggakan = (count($unpaidOnly) === 1 || $firstP === $lastP)
+                    ? $firstP
+                    : "{$firstP} s/d {$lastP}";
             }
         }
 
@@ -162,6 +207,7 @@ class PortalWargaController extends Controller
             'countLunas',
             'countPending',
             'countBelumLunas',
+            'rentangTunggakan',
             'pengumumans',
             'recentSurat',
             'recentPayments',
@@ -185,7 +231,7 @@ class PortalWargaController extends Controller
 
         // Hanya muat data tagihan jika user memiliki data KK warga yang sah
         if ($kk) {
-            $activeIurans = Iuran::where('status', 'Aktif')->get();
+            $activeIurans = Iuran::with('iuranYear')->where('status', 'Aktif')->get();
             
             // Seluruh riwayat pembayaran KK
             $allPayments = PembayaranIuran::with('iuran')
@@ -193,24 +239,49 @@ class PortalWargaController extends Controller
                 ->orderBy('created_at', 'desc')
                 ->get();
 
-            $latestPaymentsByIuran = $allPayments->groupBy('iuran_id')->map(fn($g) => $g->firstWhere('status', 'Lunas') ?? $g->first());
+            $currentYear = (int) date('Y');
+            $currentMonth = (int) date('n');
 
             foreach ($activeIurans as $iuran) {
-                $pem = $latestPaymentsByIuran->get($iuran->id);
-                $status = $pem ? $pem->status : 'Belum Lunas';
+                $isMonthly = !in_array($iuran->type, ['Insidental', 'Sekali Bayar'], true);
 
-                if ($status === 'Belum Lunas' || $status === 'Ditolak') {
-                    $totalNominalBelumBayar += $iuran->amount;
-                } elseif ($status === 'Pending') {
-                    $totalNominalPending += $iuran->amount;
+                if ($isMonthly) {
+                    $periods = IuranAllocationService::outstandingPeriodsForKk(
+                        $iuran,
+                        $kk,
+                        $currentYear,
+                        $currentMonth
+                    );
+
+                    foreach ($periods as $period) {
+                        if ($period['status'] === 'Pending') {
+                            $totalNominalPending += $period['amount'];
+                        } else {
+                            $totalNominalBelumBayar += $period['amount'];
+                        }
+
+                        $activeBills[] = $period;
+                    }
+                } else {
+                    $pem = $allPayments->where('iuran_id', $iuran->id)
+                        ->sortByDesc('created_at')
+                        ->pipe(fn($g) => $g->firstWhere('status', 'Lunas') ?? $g->first());
+                    $status = $pem ? $pem->status : 'Belum Lunas';
+
+                    if ($status === 'Belum Lunas' || $status === 'Ditolak') {
+                        $totalNominalBelumBayar += $iuran->amount;
+                    } elseif ($status === 'Pending') {
+                        $totalNominalPending += $iuran->amount;
+                    }
+
+                    $activeBills[] = [
+                        'iuran' => $iuran,
+                        'status' => $status,
+                        'payment' => $pem,
+                        'amount' => (float) $iuran->amount,
+                        'period' => $pem?->period_month ?: date('F Y'),
+                    ];
                 }
-
-                $activeBills[] = [
-                    'iuran' => $iuran,
-                    'status' => $status,
-                    'payment' => $pem,
-                    'amount' => $iuran->amount,
-                ];
             }
 
             // Total nominal terbayar (Lunas + Cicilan) tahun ini
@@ -220,6 +291,11 @@ class PortalWargaController extends Controller
                     $totalNominalLunasTahunIni += $p->amount_paid;
                 }
             }
+
+            // Urutkan tunggakan dari periode paling lama agar warga melunasi yang tertua lebih dulu
+            usort($activeBills, fn(array $a, array $b) =>
+                [$a['year'] ?? 0, $a['month'] ?? 0] <=> [$b['year'] ?? 0, $b['month'] ?? 0]
+            );
         }
 
         // Pastikan tabel payment_methods tersedia & ambil metode pembayaran aktif
@@ -521,8 +597,45 @@ class PortalWargaController extends Controller
         ];
 
         $masterBloks = \App\Models\MasterBlok::with('masterRt')->orderBy('nama_blok')->get();
+        $linkedHouse = $this->resolveLinkedHouse($user, $warga);
+        $isPasswordLocked = (bool) ($linkedHouse && $linkedHouse->password_changed);
 
-        return view('portal-warga.profil', compact('user', 'warga', 'kk', 'familyMembers', 'stats', 'masterBloks'));
+        return view('portal-warga.profil', compact('user', 'warga', 'kk', 'familyMembers', 'stats', 'masterBloks', 'linkedHouse', 'isPasswordLocked'));
+    }
+
+    /**
+     * Cari data Master Rumah (House) yang terhubung dengan akun portal warga saat ini.
+     */
+    protected function resolveLinkedHouse($user, ?Warga $warga = null): ?House
+    {
+        if (!$user) {
+            return null;
+        }
+
+        $email = strtolower(trim((string) ($user->email ?? '')));
+        if (str_ends_with($email, '@hunian.rt.local')) {
+            $prefix = Str::before($email, '@hunian.rt.local');
+            $house = House::whereRaw("LOWER(REPLACE(username, '/', '-')) = ?", [$prefix])->first();
+            if ($house) {
+                return $house;
+            }
+        }
+
+        $warga = $warga ?? ($user->warga_id ? Warga::find($user->warga_id) : null);
+        if ($warga) {
+            if (!empty($warga->house_id)) {
+                $house = House::find($warga->house_id);
+                if ($house) {
+                    return $house;
+                }
+            }
+
+            return House::where('owner_warga_id', $warga->id)
+                ->where('is_primary_home', true)
+                ->first();
+        }
+
+        return null;
     }
 
     /**
@@ -642,6 +755,12 @@ class PortalWargaController extends Controller
     public function updatePassword(Request $request)
     {
         $user = Auth::user();
+        $linkedHouse = $this->resolveLinkedHouse($user);
+
+        if ($linkedHouse && $linkedHouse->password_changed) {
+            $msg = 'Kata sandi akun unit Anda sudah pernah diganti sebelumnya. Untuk keamanan, perubahan kata sandi selanjutnya harus meminta persetujuan / reset langsung oleh Pengurus RT.';
+            return back()->with('error', $msg)->withErrors(['current_password' => $msg]);
+        }
 
         $request->validate([
             'current_password' => 'required|string',
@@ -657,11 +776,19 @@ class PortalWargaController extends Controller
             return back()->withErrors(['current_password' => 'Kata sandi saat ini yang Anda masukkan salah.']);
         }
 
-        $user->password = Hash::make($request->password);
+        $hashed = Hash::make($request->password);
+        $user->password = $hashed;
         $user->save();
 
+        if ($linkedHouse) {
+            $linkedHouse->forceFill([
+                'password' => $hashed,
+                'password_changed' => true,
+            ])->save();
+        }
+
         return redirect()->route('portal-warga.profil')
-            ->with('success', 'Kata sandi akun Anda berhasil diperbarui!');
+            ->with('success', 'Kata sandi akun Anda berhasil diperbarui! Perubahan selanjutnya hanya dapat dilakukan melalui Pengurus RT.');
     }
 
     /**
@@ -930,6 +1057,19 @@ class PortalWargaController extends Controller
                 if ($fetched->isNotEmpty()) {
                     $groupedItems = $fetched;
                 }
+            }
+        }
+
+        // Gabungkan juga transaksi lain milik KK yang sama dengan bukti bayar (proof_file) identik agar audit konsisten
+        $proofFiles = $groupedItems->pluck('proof_file')->filter()->unique()->values();
+        if ($proofFiles->isNotEmpty()) {
+            $sameProofItems = PembayaranIuran::with(['iuran', 'kartuKeluarga.kepalaKeluarga', 'warga', 'verifier'])
+                ->where('kartu_keluarga_id', $pembayaran->kartu_keluarga_id)
+                ->whereIn('status', ['Lunas', 'Cicilan'])
+                ->whereIn('proof_file', $proofFiles)
+                ->get();
+            if ($sameProofItems->isNotEmpty()) {
+                $groupedItems = $groupedItems->merge($sameProofItems)->unique('id')->values();
             }
         }
 

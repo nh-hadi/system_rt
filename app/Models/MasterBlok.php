@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MasterBlok extends Model
 {
@@ -25,5 +26,10 @@ class MasterBlok extends Model
     public function rt(): BelongsTo
     {
         return $this->masterRt();
+    }
+
+    public function rumahs(): HasMany
+    {
+        return $this->hasMany(MasterRumah::class, 'master_blok_id');
     }
 }

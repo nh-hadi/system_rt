@@ -118,8 +118,8 @@
                                     <i class="fas fa-shield-halved"></i>
                                 </div>
                                 <div class="min-w-0">
-                                    <p class="text-[9px] sm:text-[10px] font-bold text-blue-200 uppercase tracking-wider truncate">Warga Mampu</p>
-                                    <h4 class="text-xs sm:text-base font-black text-white truncate">{{ $totalMampu ?? 0 }} KK</h4>
+                                    <p class="text-[9px] sm:text-[10px] font-bold text-blue-200 uppercase tracking-wider truncate">Warga Regular</p>
+                                    <h4 class="text-xs sm:text-base font-black text-white truncate">{{ $totalRegular ?? 0 }} KK</h4>
                                 </div>
                             </div>
 
@@ -128,8 +128,8 @@
                                     <i class="fas fa-hand-holding-heart"></i>
                                 </div>
                                 <div class="min-w-0">
-                                    <p class="text-[9px] sm:text-[10px] font-bold text-rose-200 uppercase tracking-wider truncate">Kurang Mampu</p>
-                                    <h4 class="text-xs sm:text-base font-black text-white truncate">{{ $totalKurangMampu ?? 0 }} KK</h4>
+                                    <p class="text-[9px] sm:text-[10px] font-bold text-rose-200 uppercase tracking-wider truncate">Non Reguler</p>
+                                    <h4 class="text-xs sm:text-base font-black text-white truncate">{{ $totalNonReguler ?? 0 }} KK</h4>
                                 </div>
                             </div>
                         </div>
@@ -156,13 +156,13 @@
                                 <i class="fas fa-list-check text-[10px]"></i>
                                 <span>Semua ({{ $totalKk ?? count($kartuKeluargas) }})</span>
                             </button>
-                            <button type="button" onclick="filterWargaCategory('mampu', this)" class="btn-warga-filter shrink-0 px-3 py-1.5 rounded-lg text-[10px] sm:text-xs font-black uppercase tracking-wider border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 transition-all flex items-center gap-1.5 active:scale-95">
+                            <button type="button" onclick="filterWargaCategory('regular', this)" class="btn-warga-filter shrink-0 px-3 py-1.5 rounded-lg text-[10px] sm:text-xs font-black uppercase tracking-wider border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 transition-all flex items-center gap-1.5 active:scale-95">
                                 <span class="dot w-2 h-2 rounded-full bg-emerald-500"></span>
-                                <span>Mampu ({{ $totalMampu ?? 0 }})</span>
+                                <span>Regular ({{ $totalRegular ?? 0 }})</span>
                             </button>
-                            <button type="button" onclick="filterWargaCategory('kurang mampu', this)" class="btn-warga-filter shrink-0 px-3 py-1.5 rounded-lg text-[10px] sm:text-xs font-black uppercase tracking-wider border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 transition-all flex items-center gap-1.5 active:scale-95">
+                            <button type="button" onclick="filterWargaCategory('non reguler', this)" class="btn-warga-filter shrink-0 px-3 py-1.5 rounded-lg text-[10px] sm:text-xs font-black uppercase tracking-wider border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 transition-all flex items-center gap-1.5 active:scale-95">
                                 <span class="dot w-2 h-2 rounded-full bg-rose-500"></span>
-                                <span>Kurang Mampu ({{ $totalKurangMampu ?? 0 }})</span>
+                                <span>Non Reguler ({{ $totalNonReguler ?? 0 }})</span>
                             </button>
                             <button type="button" onclick="filterWargaCategory('tetap', this)" class="btn-warga-filter shrink-0 px-3 py-1.5 rounded-lg text-[10px] sm:text-xs font-black uppercase tracking-wider border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 transition-all flex items-center gap-1.5 active:scale-95">
                                 <i class="fas fa-house-chimney-user text-indigo-500 text-[10px]"></i>
@@ -189,7 +189,7 @@
                             @php
                                 $kepala = $kk->kepalaKeluarga;
                                 $isTetap = strtolower($kk->residence_status ?? 'tetap') === 'tetap';
-                                $isMampu = strtolower($kk->status_ekonomi ?? 'mampu') !== 'kurang mampu';
+                                $isNonReguler = strtolower($kk->status_ekonomi ?? 'regular') === 'non reguler';
                                 $membersCount = $kk->wargas ? $kk->wargas->count() : 0;
                                 
                                 // Pisahkan RT & RW
@@ -255,7 +255,7 @@
 
                             <div class="kk-card bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden group hover:-translate-y-1"
                                  data-status="{{ strtolower($kk->residence_status ?? 'tetap') }}"
-                                 data-ekonomi="{{ strtolower($kk->status_ekonomi ?? 'mampu') }}"
+                                 data-ekonomi="{{ strtolower($kk->status_ekonomi ?? 'regular') }}"
                                  data-search="{{ $searchString }}">
                                 
                                 <div>
@@ -297,9 +297,9 @@
                                                     <i class="fas {{ $isTetap ? 'fa-house-lock' : 'fa-building' }} mr-1"></i>
                                                     {{ $isTetap ? 'TETAP' : 'KONTRAK' }}
                                                 </span>
-                                                <span class="px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-wider {{ $isMampu ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800' }}">
-                                                    <i class="fas {{ $isMampu ? 'fa-check-circle text-indigo-500' : 'fa-hand-holding-heart text-rose-500' }} mr-1"></i>
-                                                    {{ $kk->status_ekonomi ?? 'MAMPU' }}
+                                                <span class="px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-wider {{ $isNonReguler ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800' : 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800' }}">
+                                                    <i class="fas {{ $isNonReguler ? 'fa-user-clock text-rose-500' : 'fa-check-circle text-indigo-500' }} mr-1"></i>
+                                                    {{ $kk->status_ekonomi ?? 'REGULAR' }}
                                                 </span>
                                             </div>
 
@@ -569,16 +569,16 @@
 
             cards.forEach(card => {
                 const status = (card.getAttribute('data-status') || '').toLowerCase();
-                const ekonomi = (card.getAttribute('data-ekonomi') || 'mampu').toLowerCase();
+                const ekonomi = (card.getAttribute('data-ekonomi') || 'regular').toLowerCase();
                 const text = (card.getAttribute('data-search') || '').toLowerCase();
 
                 let matchCategory = false;
                 if (currentWargaStatus === 'all') {
                     matchCategory = true;
-                } else if (currentWargaStatus === 'mampu') {
-                    matchCategory = (ekonomi === 'mampu' || ekonomi === '');
-                } else if (currentWargaStatus === 'kurang mampu') {
-                    matchCategory = (ekonomi === 'kurang mampu');
+                } else if (currentWargaStatus === 'regular') {
+                    matchCategory = (ekonomi === 'regular' || ekonomi === '');
+                } else if (currentWargaStatus === 'non reguler') {
+                    matchCategory = (ekonomi === 'non reguler');
                 } else if (currentWargaStatus === 'tetap') {
                     matchCategory = (status === 'tetap');
                 } else if (currentWargaStatus === 'kontrak') {

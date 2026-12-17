@@ -192,21 +192,123 @@
                                     <!-- Jenis Surat Pengantar -->
                                     <div class="space-y-1.5">
                                         <label class="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                                            @if(!$isModeWarga)
+                                                <div id="wrapper-warga-detail" class="hidden mt-3 rounded-2xl border border-indigo-200/70 dark:border-indigo-800/50 bg-gradient-to-br from-indigo-50/70 via-white to-slate-50 dark:from-slate-800/80 dark:via-slate-900 dark:to-slate-900/90 p-4 text-xs shadow-sm">
+                                                    <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-indigo-100 dark:border-slate-700/80">
+                                                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-400 flex items-center gap-1.5">
+                                                            <i class="fas fa-id-card"></i> Data Lengkap Warga Pemohon
+                                                        </p>
+                                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">Terverifikasi</span>
+                                                    </div>
+                                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-1.5 text-slate-700 dark:text-slate-300">
+                                                        <div><span class="text-slate-500">Nama:</span> <strong id="wd-nama" class="text-slate-900 dark:text-white">-</strong></div>
+                                                        <div><span class="text-slate-500">NIK:</span> <strong id="wd-nik" class="font-mono text-slate-900 dark:text-white">-</strong></div>
+                                                        <div><span class="text-slate-500">No. KK:</span> <strong id="wd-kk" class="font-mono text-slate-900 dark:text-white">-</strong></div>
+                                                        <div><span class="text-slate-500">Jenis Kelamin:</span> <strong id="wd-jk" class="text-slate-900 dark:text-white">-</strong></div>
+                                                        <div><span class="text-slate-500">TTL:</span> <strong id="wd-ttl" class="text-slate-900 dark:text-white">-</strong></div>
+                                                        <div><span class="text-slate-500">Pekerjaan:</span> <strong id="wd-pekerjaan" class="text-slate-900 dark:text-white">-</strong></div>
+                                                        <div><span class="text-slate-500">Agama:</span> <strong id="wd-agama" class="text-slate-900 dark:text-white">-</strong></div>
+                                                        <div><span class="text-slate-500">Alamat / RT-RW:</span> <strong id="wd-alamat" class="text-slate-900 dark:text-white">-</strong></div>
+                                                    </div>
+                                                </div>
+                                                @php
+                                                    $wargasData = $wargas->keyBy('id')->map(function($w) {
+                                                        $kk = $w->kartuKeluarga;
+                                                        $ttl = trim(($w->birthplace ?? $w->tempat_lahir ?? '-') . ', ' . ($w->birth_date ? \Carbon\Carbon::parse($w->birth_date)->translatedFormat('d M Y') : '-'), ', ');
+                                                        $alamat = implode(' ', array_filter([
+                                                            $w->address ?? $kk?->address ?? null,
+                                                            $w->blok ? 'Blok ' . $w->blok : null,
+                                                            $w->nomor_rumah ? 'No. ' . $w->nomor_rumah : null,
+                                                            $w->rt_rw ?? $kk?->rt_rw ?? null,
+                                                        ]));
+                                                        return [
+                                                            'nama' => $w->name ?? '-',
+                                                            'nik' => $w->nik ?? '-',
+                                                            'kk' => $kk?->no_kk ?? $w->no_kk ?? '-',
+                                                            'jk' => $w->gender ?? $w->jenis_kelamin ?? '-',
+                                                            'ttl' => $ttl ?: '-',
+                                                            'pekerjaan' => $w->occupation ?? $w->pekerjaan ?? '-',
+                                                            'agama' => $w->religion ?? $w->agama ?? '-',
+                                                            'alamat' => $alamat ?: '-',
+                                                        ];
+                                                    });
+                                                @endphp
+                                                <script>
+                                                    document.addEventListener('DOMContentLoaded', function() {
+                                                        const selWarga = document.getElementById('select-warga-pemohon');
+                                                        const wrapDetail = document.getElementById('wrapper-warga-detail');
+                                                        const wargasData = @json($wargasData);
+
+                                                        function syncWargaDetail() {
+                                                            if (!selWarga || !wrapDetail) return;
+                                                            const d = wargasData[selWarga.value];
+                                                            if (!d) {
+                                                                wrapDetail.classList.add('hidden');
+                                                                return;
+                                                            }
+                                                            wrapDetail.classList.remove('hidden');
+                                                            document.getElementById('wd-nama').textContent = d.nama;
+                                                            document.getElementById('wd-nik').textContent = d.nik;
+                                                            document.getElementById('wd-kk').textContent = d.kk;
+                                                            document.getElementById('wd-jk').textContent = d.jk;
+                                                            document.getElementById('wd-ttl').textContent = d.ttl;
+                                                            document.getElementById('wd-pekerjaan').textContent = d.pekerjaan;
+                                                            document.getElementById('wd-agama').textContent = d.agama;
+                                                            document.getElementById('wd-alamat').textContent = d.alamat;
+                                                        }
+
+                                                        window.syncWargaDetail = syncWargaDetail;
+                                                        if (selWarga) {
+                                                            selWarga.addEventListener('change', syncWargaDetail);
+                                                            syncWargaDetail();
+                                                        }
+                                                    });
+                                                </script>
+                                            @endif
                                             Jenis Surat Permohonan
                                             <span class="text-rose-500">*</span>
                                         </label>
                                         <div class="relative">
+                                            <input type="hidden" name="surat_template_id" id="input-surat-template-id" value="{{ $templates->first()?->id }}">
                                             <select name="type" id="select-jenis-surat" required onchange="handleJenisChange(this.value)" class="w-full h-11 px-3.5 pr-8 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-indigo-600 focus:bg-white dark:focus:bg-slate-800 font-bold text-xs text-slate-800 dark:text-slate-100 cursor-pointer appearance-none transition-all">
-                                                <option value="Surat Keterangan Pengantar" selected>Surat Keterangan Pengantar</option>
-                                                <option value="Surat Keterangan Domisili">Surat Keterangan Domisili</option>
-                                                <option value="Surat Keterangan Kematian">Surat Keterangan Kematian</option>
-                                                <option value="Surat Keterangan Tidak Mampu">Surat Keterangan Tidak Mampu</option>
-                                                <option value="Surat Keterangan Custom">Surat Keterangan Custom (Tulis Jenis Surat Sendiri)</option>
+                                                @forelse($templates as $tpl)
+                                                    <option value="{{ $tpl->name }}" data-template-id="{{ $tpl->id }}" data-has-keperluan="{{ in_array('keperluan', $tpl->visible_fields ?? []) ? '1' : '0' }}" {{ $loop->first ? 'selected' : '' }}>{{ $tpl->name }}</option>
+                                                @empty
+                                                    <option value="Surat Keterangan Pengantar" selected>Surat Keterangan Pengantar</option>
+                                                    <option value="Surat Keterangan Domisili">Surat Keterangan Domisili</option>
+                                                    <option value="Surat Keterangan Kematian">Surat Keterangan Kematian</option>
+                                                    <option value="Surat Keterangan Tidak Mampu">Surat Keterangan Tidak Mampu</option>
+                                                @endforelse
                                             </select>
                                             <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
                                                 <i class="fas fa-chevron-down text-xs"></i>
                                             </div>
                                         </div>
+                                        <script>
+                                            document.addEventListener('DOMContentLoaded', function() {
+                                                const sel = document.getElementById('select-jenis-surat');
+                                                const hid = document.getElementById('input-surat-template-id');
+                                                const wrapKep = document.getElementById('wrapper-keperluan');
+                                                const inpKep = document.getElementById('input-reason');
+                                                const prevKep = document.getElementById('preview-keperluan');
+                                                const prevKepBox = prevKep ? prevKep.parentElement : null;
+
+                                                function syncTemplateUI() {
+                                                    if (!sel) return;
+                                                    const opt = sel.options[sel.selectedIndex];
+                                                    if (hid) hid.value = opt ? (opt.getAttribute('data-template-id') || '') : '';
+                                                    const hasKep = opt ? (opt.getAttribute('data-has-keperluan') === '1') : true;
+                                                    if (wrapKep) wrapKep.classList.toggle('hidden', !hasKep);
+                                                    if (prevKepBox) prevKepBox.classList.toggle('hidden', !hasKep);
+                                                    if (inpKep) inpKep.required = hasKep;
+                                                }
+
+                                                if (sel) {
+                                                    sel.addEventListener('change', syncTemplateUI);
+                                                    syncTemplateUI();
+                                                }
+                                            });
+                                        </script>
                                     </div>
 
                                     <!-- Input Khusus Surat Keterangan Custom -->
@@ -220,7 +322,7 @@
                                     </div>
 
                                     <!-- Keperluan / Peruntukan Surat -->
-                                    <div class="space-y-1.5">
+                                    <div id="wrapper-keperluan" class="space-y-1.5">
                                         <label class="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                                             Keperluan / Keterangan Surat
                                             <span class="text-rose-500">*</span>
@@ -271,6 +373,7 @@
             if (dNik) dNik.innerText = 'NIK: ' + nik;
             if (dAv) dAv.innerText = name ? name.charAt(0).toUpperCase() : '?';
             updatePreviewWarga(name);
+            if (typeof window.syncWargaDetail === 'function') window.syncWargaDetail();
             closePemohonModal();
         }
         function filterPemohonList(q) {
@@ -382,7 +485,7 @@
 
             // 3. Validasi Keperluan
             const keperluan = inputReason ? inputReason.value.trim() : '';
-            if (!keperluan) {
+            if (inputReason && inputReason.required && !keperluan) {
                 Swal.fire({
                     toast: true,
                     position: 'top-end',

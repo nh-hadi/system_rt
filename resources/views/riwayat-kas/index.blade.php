@@ -668,79 +668,94 @@
             const headerGrad = isIuranLinked
                 ? 'from-[#0c2368] via-[#13389a] to-[#1d54d8]'
                 : (data.type === 'Pemasukan' ? 'from-emerald-600 to-teal-700' : 'from-indigo-600 to-blue-700');
+            const esc = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const formattedNominal = Number(data.amount || 0).toLocaleString('id-ID');
 
             Swal.fire({
                 title: '',
-                width: 'min(95vw, 560px)',
+                width: 'min(95vw, 600px)',
                 html: `
-                    <div class="text-left font-sans space-y-3.5 overflow-x-hidden">
-                        <div class="bg-gradient-to-r ${headerGrad} px-4 py-3 rounded-xl text-white flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2.5 min-w-0">
-                                <div class="w-8 h-8 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-sm shrink-0">
+                    <div class="text-left font-sans space-y-4 overflow-x-hidden">
+                        <div class="bg-gradient-to-br ${headerGrad} -mx-4 -mt-4 sm:-mx-5 sm:-mt-5 px-4 sm:px-5 py-4 rounded-t-2xl text-white flex items-center justify-between gap-3 shadow-sm">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-xs border border-white/25 flex items-center justify-center text-base shrink-0">
                                     <i class="fas ${isIuranLinked ? 'fa-lock' : 'fa-pen-to-square'}"></i>
                                 </div>
                                 <div class="min-w-0">
-                                    <h4 class="text-sm font-black tracking-tight truncate">${isIuranLinked ? 'Sesuaikan Mutasi Iuran Warga' : 'Edit Transaksi Kas RT'}</h4>
-                                    <p class="text-[10.5px] text-white/80 truncate">${isIuranLinked ? 'Tersinkronisasi otomatis dengan Manajemen Iuran' : 'Perbarui detail mutasi kas manual'}</p>
+                                    <h4 class="text-sm sm:text-base font-black tracking-tight truncate">${isIuranLinked ? 'Sesuaikan Mutasi Iuran Warga' : 'Edit Transaksi Kas RT'}</h4>
+                                    <p class="text-[11px] text-white/80 truncate mt-0.5">${isIuranLinked ? 'Tersinkronisasi otomatis dengan Manajemen Iuran' : 'Perbarui detail mutasi kas manual'}</p>
                                 </div>
                             </div>
-                            <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-white/20 border border-white/25 shrink-0">
-                                ${isIuranLinked ? '+ PEMASUKAN' : data.type.toUpperCase()}
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-black tracking-wider uppercase bg-white/20 border border-white/30 shrink-0">
+                                ${isIuranLinked ? '+ PEMASUKAN' : esc(data.type.toUpperCase())}
                             </span>
                         </div>
 
                         ${isIuranLinked ? `
-                            <div class="p-2.5 bg-blue-50 border border-blue-200 rounded-xl text-[11px] text-blue-900 flex items-start gap-2">
-                                <i class="fas fa-shield-halved text-blue-600 mt-0.5 shrink-0"></i>
-                                <span>Transaksi ini berasal dari <strong>Setoran Iuran Warga</strong>. Jenis (<strong>Pemasukan</strong>), Kategori, dan Nominal dikunci agar tetap sinkron dengan data iuran & kuitansi. Untuk mengubah nominal, ubah lewat menu <strong>Keuangan &amp; Iuran</strong>.</span>
+                            <div class="p-3 bg-blue-50/90 border border-blue-200/80 rounded-xl text-[11.5px] leading-relaxed text-blue-900 flex items-start gap-2.5">
+                                <div class="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center text-[10px] shrink-0 mt-0.5">
+                                    <i class="fas fa-shield-halved"></i>
+                                </div>
+                                <span>Transaksi ini berasal dari <strong>Setoran Iuran Warga</strong>. Jenis (<strong>Pemasukan</strong>), Kategori, dan Nominal dikunci agar tetap sinkron dengan data iuran &amp; kuitansi. Untuk mengubah nominal, ubah lewat menu <strong>Keuangan &amp; Iuran</strong>.</span>
                             </div>
                         ` : ''}
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Jenis Transaksi</label>
+                                <label class="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block mb-1.5">Jenis Transaksi</label>
                                 ${isIuranLinked ? `
                                     <input type="hidden" id="swal-edit-type" value="Pemasukan">
-                                    <div class="w-full p-2.5 bg-emerald-50/70 border border-emerald-200 rounded-xl text-xs font-black text-emerald-800 flex items-center justify-between">
+                                    <div class="w-full px-3 py-2.5 bg-emerald-50/80 border border-emerald-200 rounded-xl text-xs font-black text-emerald-800 flex items-center justify-between">
                                         <span>+ PEMASUKAN</span>
                                         <i class="fas fa-lock text-[10px] text-emerald-600"></i>
                                     </div>
                                 ` : `
-                                    <select id="swal-edit-type" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:bg-white focus:border-indigo-500">
+                                    <select id="swal-edit-type" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all">
                                         <option value="Pemasukan" ${data.type === 'Pemasukan' ? 'selected' : ''}>+ PEMASUKAN</option>
                                         <option value="Pengeluaran" ${data.type === 'Pengeluaran' ? 'selected' : ''}>- PENGELUARAN</option>
                                     </select>
                                 `}
                             </div>
                             <div>
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Kategori Transaksi</label>
-                                <input type="text" id="swal-edit-kategori" value="${data.category}" ${isIuranLinked ? 'readonly' : ''} placeholder="Contoh: Operasional / Honor Satpam" class="w-full p-2.5 ${isIuranLinked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-slate-50 text-slate-800 focus:bg-white focus:border-indigo-500'} border border-slate-200 rounded-xl text-xs font-bold outline-none">
+                                <label class="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block mb-1.5">Kategori Transaksi</label>
+                                <div class="relative">
+                                    <input type="text" id="swal-edit-kategori" value="${esc(data.category)}" ${isIuranLinked ? 'readonly' : ''} placeholder="Contoh: Operasional / Honor Satpam" class="w-full px-3 py-2.5 ${isIuranLinked ? 'pr-8 bg-slate-100 text-slate-600 cursor-not-allowed' : 'bg-slate-50 text-slate-800 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20'} border border-slate-200 rounded-xl text-xs font-bold outline-none transition-all">
+                                    ${isIuranLinked ? '<i class="fas fa-lock text-[10px] text-slate-400 absolute right-3 top-1/2 -translate-y-1/2"></i>' : ''}
+                                </div>
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Nominal (Rp)</label>
-                                <input type="number" id="swal-edit-nominal" value="${parseInt(data.amount)}" ${isIuranLinked ? 'readonly' : ''} min="0" step="1000" class="w-full p-2.5 ${isIuranLinked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-slate-50 text-slate-900 focus:bg-white focus:border-indigo-500'} border border-slate-200 rounded-xl text-sm font-black font-mono outline-none">
+                                <label class="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block mb-1.5">Nominal (Rp)</label>
+                                ${isIuranLinked ? `
+                                    <input type="hidden" id="swal-edit-nominal" value="${parseInt(data.amount)}">
+                                    <div class="w-full px-3 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-black font-mono text-emerald-700 flex items-center justify-between">
+                                        <span>Rp ${formattedNominal}</span>
+                                        <i class="fas fa-lock text-[10px] text-slate-400"></i>
+                                    </div>
+                                ` : `
+                                    <input type="number" id="swal-edit-nominal" value="${parseInt(data.amount)}" min="0" step="1000" class="w-full px-3 py-2.5 bg-slate-50 text-slate-900 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 border border-slate-200 rounded-xl text-sm font-black font-mono outline-none transition-all">
+                                `}
                             </div>
                             <div>
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Tanggal Transaksi</label>
-                                <input type="date" id="swal-edit-tanggal" value="${data.date}" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:bg-white focus:border-indigo-500">
+                                <label class="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block mb-1.5">Tanggal Transaksi</label>
+                                <input type="date" id="swal-edit-tanggal" value="${esc(data.date)}" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all">
                             </div>
                         </div>
 
                         <div>
-                            <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Keterangan Rincian</label>
-                            <textarea id="swal-edit-keterangan" rows="2" placeholder="Tulis rincian transaksi..." class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:bg-white focus:border-indigo-500">${data.description}</textarea>
+                            <label class="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block mb-1.5">Keterangan Rincian</label>
+                            <textarea id="swal-edit-keterangan" rows="4" spellcheck="false" placeholder="Tulis rincian transaksi..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs leading-relaxed font-medium text-slate-800 outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all resize-y">${esc(data.description)}</textarea>
                         </div>
                     </div>
                 `,
                 showCancelButton: true,
                 confirmButtonColor: '#1d54d8',
                 cancelButtonColor: '#64748b',
-                confirmButtonText: '<i class="fas fa-save"></i> Simpan Perubahan',
+                confirmButtonText: '<i class="fas fa-save mr-1"></i> Simpan Perubahan',
                 cancelButtonText: 'Batal',
-                customClass: { popup: 'rounded-2xl shadow-xl !p-4 sm:!p-5' }
+                customClass: { popup: 'rounded-2xl shadow-2xl !p-4 sm:!p-5' }
             }).then((result) => {
                 if (result.isConfirmed) {
                     const form = document.getElementById('form-update-kas');

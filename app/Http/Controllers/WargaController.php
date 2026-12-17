@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\KartuKeluarga;
 use App\Models\Warga;
 use App\Models\User;
+use App\Models\House;
 use App\Models\MasterRt;
 use App\Models\MasterRw;
 use App\Models\Iuran;
@@ -17,10 +18,17 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 use App\Traits\ImageCompressor;
+use App\Services\HouseService;
+use App\Services\IuranAllocationService;
 
 class WargaController extends Controller
 {
     use ImageCompressor;
+
+    public function __construct(private readonly HouseService $houses)
+    {
+    }
+
     /**
      * Tampilkan daftar Kartu Keluarga & Warga
      */
@@ -40,10 +48,10 @@ class WargaController extends Controller
         $totalWarga = Warga::count();
         $totalLaki = Warga::where('gender', 'L')->count();
         $totalPerempuan = Warga::where('gender', 'P')->count();
-        $totalMampu = KartuKeluarga::where('status_ekonomi', 'Mampu')->orWhereNull('status_ekonomi')->count();
-        $totalKurangMampu = KartuKeluarga::where('status_ekonomi', 'Kurang Mampu')->count();
+        $totalRegular = KartuKeluarga::where('status_ekonomi', 'Regular')->orWhereNull('status_ekonomi')->count();
+        $totalNonReguler = KartuKeluarga::where('status_ekonomi', 'Non Reguler')->count();
 
-        return view('warga.index', compact('kartuKeluargas', 'totalKk', 'totalWarga', 'totalLaki', 'totalPerempuan', 'totalMampu', 'totalKurangMampu'));
+        return view('warga.index', compact('kartuKeluargas', 'totalKk', 'totalWarga', 'totalLaki', 'totalPerempuan', 'totalRegular', 'totalNonReguler'));
     }
 
     /**
@@ -53,7 +61,38 @@ class WargaController extends Controller
     {
         $masterRts = MasterRt::with('bloks')->orderBy('id', 'asc')->get();
         $masterRws = MasterRw::orderBy('id', 'asc')->get();
-        return view('warga.create', compact('masterRts', 'masterRws'));
+        $houses = $this->availableHouses();
+        return view('warga.create', compact('masterRts', 'masterRws', 'houses'));
+    }
+
+    /**
+     * Unit rumah yang bisa dipilih pada form Data Warga.
+     *
+     * @return \Illuminate\Support\Collection<int, House>
+     */
+    private function availableHouses(?int $includeHouseId = null)
+    {
+        $occupiedHouseIds = KartuKeluarga::whereNotNull('house_id')
+            ->when($includeHouseId, fn ($q) => $q->where('house_id', '!=', $includeHouseId))
+            ->pluck('house_id');
+
+        return House::query()
+            ->with('owner')
+            ->where(function ($query) use ($occupiedHouseIds, $includeHouseId) {
+                if ($includeHouseId) {
+                    $query->orWhere('id', $includeHouseId);
+                }
+
+                $query->orWhere(function ($q) {
+                    $q->where('occupancy_type', House::OCCUPANCY_DISEWAKAN)
+                        ->where('rental_status', House::RENTAL_KOSONG);
+                })->orWhere(function ($q) use ($occupiedHouseIds) {
+                    $q->where('occupancy_type', '!=', House::OCCUPANCY_DISEWAKAN)
+                        ->whereNotIn('id', $occupiedHouseIds);
+                });
+            })
+            ->ordered()
+            ->get();
     }
 
     /**
@@ -64,13 +103,19 @@ class WargaController extends Controller
         $request->validate([
             'kk' => 'nullable',
             'residence_status' => 'required|in:Tetap,Kontrak',
-            'status_ekonomi' => 'nullable|in:Mampu,Kurang Mampu',
+            'billing_start_date' => 'nullable|date',
+            'status_ekonomi' => 'nullable|in:Regular,Non Reguler',
             'rt' => 'nullable|string|max:20',
             'rw' => 'nullable|string|max:20',
             'blok' => 'nullable|string|max:50',
             'nomor_rumah' => 'nullable|string|max:50',
             'rt_rw' => 'nullable|string|max:50',
             'house_number' => 'nullable|string|max:50',
+            'house_id' => 'required|exists:houses,id',
+            'is_primary_home' => 'nullable|boolean',
+            'residency_category' => 'nullable|in:REGULER,NON_REGULER',
+            'occupancy_role' => 'nullable|in:PEMILIK,PENYEWA',
+            'start_date' => 'nullable|required_if:occupancy_role,PENYEWA|date',
             'name' => 'required|string|max:255',
             'nik' => 'required|numeric|digits:16',
             'gender' => 'required|in:L,P',
@@ -78,7 +123,7 @@ class WargaController extends Controller
             'religion' => 'nullable|string',
             'job' => 'nullable|string',
             'phone' => 'nullable|string',
-            'email' => 'required|email|max:255|unique:users,email',
+            'email' => 'nullable|email|max:255|unique:users,email',
             'password' => 'nullable|string|min:8',
             'address' => 'nullable|string',
             'photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
@@ -87,41 +132,28 @@ class WargaController extends Controller
             'email.email' => 'Format alamat email tidak valid.',
             'email.unique' => 'Email ini sudah digunakan oleh akun lain. Silakan gunakan email berbeda.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
+            'house_id.required' => 'Rumah wajib dipilih dari Master Rumah.',
+            'house_id.exists' => 'Rumah yang dipilih tidak ditemukan pada Master Rumah.',
+            'start_date.required_if' => 'Tanggal mulai menetap wajib diisi untuk penyewa.',
         ]);
 
-        // Ekstrak data wilayah RT, RW, Blok, Nomor Rumah (angka murni untuk RT, RW, No Rumah)
-        $rtVal = !empty($request->rt) ? str_pad(preg_replace('/\D/', '', $request->rt), 2, '0', STR_PAD_LEFT) : null;
-        $rwVal = !empty($request->rw) ? str_pad(preg_replace('/\D/', '', $request->rw), 2, '0', STR_PAD_LEFT) : '09';
-        $blokVal = !empty($request->blok) ? preg_replace('/^Blok\s+/i', '', trim($request->blok)) : null;
-        if ($blokVal && (strtolower($blokVal) === 'no' || strtolower($blokVal) === 'nomor')) {
-            $blokVal = null;
-        }
-        $noRumahVal = !empty($request->nomor_rumah) ? preg_replace('/^(?:no\.?|nomor)\s*/i', '', trim($request->nomor_rumah)) : null;
+        $house = House::findOrFail($request->input('house_id'));
+        $this->assertHouseAssignable($house, $request);
 
-        // Fallback jika input lama dipakai
-        if (!$blokVal && $request->filled('house_number')) {
-            if (preg_match('/^(?:no\.?|nomor)\s*([0-9A-Za-z\.\/\-]+)$/i', $request->house_number, $m)) {
-                $blokVal = null;
-                $noRumahVal = trim($m[1]);
-            } elseif (preg_match('/(?:Blok\s+)?([A-Za-z0-9\/\-]+)\s*(?:No\.?|Nomor)?\s*([0-9A-Za-z\.\/\-]+)?/i', $request->house_number, $m)) {
-                $b = preg_replace('/^Blok\s+/i', '', trim($m[1] ?? ''));
-                $blokVal = (strtolower($b) === 'no' || strtolower($b) === 'nomor') ? null : $b;
-                if (!empty($m[2])) $noRumahVal = preg_replace('/^(?:no\.?|nomor)\s*/i', '', trim($m[2]));
-            }
-        }
-        if (!$rtVal && $request->filled('rt_rw')) {
-            if (preg_match('/(?:RT\.?\s*0*(\d+))/i', $request->rt_rw, $mRt)) {
-                $rtVal = str_pad($mRt[1], 2, '0', STR_PAD_LEFT);
-            }
-            if (preg_match('/(?:RW\.?\s*0*(\d+))/i', $request->rt_rw, $mRw)) {
-                $rwVal = str_pad($mRw[1], 2, '0', STR_PAD_LEFT);
-            }
-        }
+        // Alamat kini bersumber dari Master Rumah, bukan input bebas.
+        $rtVal = $house->rt;
+        $rwVal = $house->rw ?: '09';
+        $blokVal = $house->blok;
+        $noRumahVal = $house->no_rumah;
 
         // 1. Buat Record Keluarga berbasis NIK
         $kk = KartuKeluarga::create([
+            'house_id' => $house->id,
             'residence_status' => $request->residence_status,
-            'status_ekonomi' => $request->status_ekonomi ?? 'Mampu',
+            'billing_start_date' => $request->filled('billing_start_date')
+                ? Carbon::parse($request->billing_start_date)->startOfMonth()->toDateString()
+                : null,
+            'status_ekonomi' => $request->status_ekonomi ?? 'Regular',
             'blok' => $blokVal,
             'nomor_rumah' => $noRumahVal,
             'rt' => $rtVal,
@@ -152,6 +184,7 @@ class WargaController extends Controller
             'relation' => 'Kepala Keluarga',
             'photo' => $photoPath,
             'is_head_of_family' => true,
+            'status' => Warga::STATUS_AKTIF,
         ]);
 
         // 4. Buat Akun User untuk Login Portal Warga (Wajib)
@@ -173,7 +206,7 @@ class WargaController extends Controller
             'email' => trim(strtolower($request->email)),
             'phone' => $warga->phone,
             'nik' => $request->nik,
-            'house_number' => $request->house_number,
+            'house_number' => $house->unit_label,
             'blok' => $blokVal,
             'nomor_rumah' => $noRumahVal,
             'rt' => $rtVal,
@@ -184,7 +217,88 @@ class WargaController extends Controller
             'warga_id' => $warga->id,
         ]);
 
+        $this->syncHouseOccupancy($house, $warga, $request);
+
         return redirect()->route('warga.index')->with('success', 'Data Kartu Keluarga, Kepala Keluarga, dan Akun Portal Warga berhasil disimpan.');
+    }
+
+    /**
+     * Terapkan aturan hunian pada rumah terpilih setelah warga disimpan.
+     * PENYEWA wajib punya tanggal mulai menetap; PEMILIK bisa lebih dari satu rumah
+     * dengan satu rumah utama sebagai akun login pemantauan.
+     */
+    private function syncHouseOccupancy(House $house, Warga $warga, Request $request): void
+    {
+        $role = $request->input('occupancy_role', 'PEMILIK');
+
+        if ($role === 'PENYEWA') {
+            $this->houses->assignTenant($house, $warga, $request->input('start_date'));
+            return;
+        }
+
+        // Satu pemilik boleh memiliki banyak unit, tetapi unit tidak boleh berpindah pemilik
+        // tanpa aksi pengurus di Master Rumah.
+        if ($house->owner_id && (int) $house->owner_id !== (int) $warga->id) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'house_id' => "Unit {$house->username} sudah tercatat sebagai milik warga lain. "
+                    . 'Ubah pemilik melalui menu Master Rumah.',
+            ]);
+        }
+
+        // Satu pemilik boleh memiliki banyak unit, tetapi unit tidak boleh berpindah pemilik
+        // tanpa aksi pengurus di Master Rumah.
+        if ($house->owner_id && (int) $house->owner_id !== (int) $warga->id) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'house_id' => "Unit {$house->username} sudah tercatat sebagai milik warga lain. "
+                    . 'Ubah pemilik melalui menu Master Rumah.',
+            ]);
+        }
+
+        $isPrimary = $request->boolean('is_primary_home');
+
+        $house->fill([
+            'owner_id' => $warga->id,
+            'occupancy_type' => House::OCCUPANCY_MILIK_SENDIRI,
+            'rental_status' => House::RENTAL_TERISI,
+            'residency_category' => $request->input('residency_category', House::CATEGORY_REGULER),
+            'occupied_since' => $request->filled('start_date')
+                ? Carbon::parse($request->input('start_date'))->toDateString()
+                : $house->occupied_since?->toDateString(),
+        ]);
+
+        // Rumah milik sendiri tidak menandai login aktif otomatis; hanya rumah utama yang aktif.
+        if ($isPrimary) {
+            $house->is_primary_home = true;
+            $house->is_login_enabled = true;
+        }
+
+        $house->save();
+
+        if ($isPrimary) {
+            House::where('owner_id', $warga->id)
+                ->where('id', '!=', $house->id)
+                ->update(['is_primary_home' => false]);
+        }
+    }
+
+    /**
+     * Tolak pemilihan unit yang sudah menjadi milik warga lain, sebelum data apa pun disimpan.
+     * Perpindahan pemilik harus melalui menu Master Rumah agar riwayat huni tetap terlacak.
+     */
+    private function assertHouseAssignable(House $house, Request $request, ?int $currentWargaId = null): void
+    {
+        if ($request->input('occupancy_role', 'PEMILIK') === 'PENYEWA') {
+            return;
+        }
+
+        if ($house->owner_id === null || (int) $house->owner_id === (int) $currentWargaId) {
+            return;
+        }
+
+        throw \Illuminate\Validation\ValidationException::withMessages([
+            'house_id' => "Unit {$house->username} sudah tercatat sebagai milik warga lain. "
+                . 'Pindahkan kepemilikan melalui menu Master Rumah.',
+        ]);
     }
 
     /**
@@ -202,13 +316,53 @@ class WargaController extends Controller
         $totalLunasCount = 0;
 
         foreach ($activeIurans as $iuran) {
+            $isMonthly = !in_array($iuran->type, ['Insidental', 'Sekali Bayar'], true);
+
+            if ($isMonthly) {
+                $periods = IuranAllocationService::outstandingPeriodsForKk($iuran, $kk);
+                $outstanding = collect($periods)->whereIn('status', ['Belum Lunas', 'Ditolak', 'Cicilan']);
+                $pending = collect($periods)->where('status', 'Pending');
+
+                if ($outstanding->isNotEmpty()) {
+                    $oldest = $outstanding->first();
+                    $tunggakanList[] = [
+                        'iuran' => $iuran,
+                        'status' => $outstanding->contains('status', 'Ditolak') ? 'Ditolak' : $oldest['status'],
+                        'amount' => $outstanding->sum('amount'),
+                        'period_label' => $oldest['period'],
+                        'months' => $outstanding->count(),
+                        'pem' => $oldest['payment'],
+                    ];
+                    $totalTunggakan += $outstanding->sum('amount');
+                }
+
+                if ($pending->isNotEmpty()) {
+                    $tunggakanList[] = [
+                        'iuran' => $iuran,
+                        'status' => 'Pending',
+                        'amount' => $pending->sum('amount'),
+                        'period_label' => $pending->first()['period'],
+                        'months' => $pending->count(),
+                        'pem' => $pending->first()['payment'],
+                    ];
+                }
+
+                if ($outstanding->isEmpty() && $pending->isEmpty()) {
+                    $totalLunasCount++;
+                }
+
+                continue;
+            }
+
             $pem = $pembayarans->get($iuran->id);
-            if (!$pem || $pem->status === 'Belum Lunas' || $pem->status === 'Ditolak') {
+            if (!$pem || in_array($pem->status, ['Belum Lunas', 'Ditolak'], true)) {
                 $tunggakanList[] = [
                     'iuran' => $iuran,
                     'status' => ($pem && $pem->status === 'Ditolak') ? 'Ditolak' : 'Belum Lunas',
                     'amount' => $iuran->amount,
-                    'pem' => $pem
+                    'period_label' => $pem?->period_month,
+                    'months' => 1,
+                    'pem' => $pem,
                 ];
                 $totalTunggakan += $iuran->amount;
             } elseif ($pem->status === 'Pending') {
@@ -216,7 +370,9 @@ class WargaController extends Controller
                     'iuran' => $iuran,
                     'status' => 'Pending',
                     'amount' => $iuran->amount,
-                    'pem' => $pem
+                    'period_label' => $pem->period_month,
+                    'months' => 1,
+                    'pem' => $pem,
                 ];
             } else {
                 $totalLunasCount++;
@@ -323,7 +479,10 @@ class WargaController extends Controller
         $warga = Warga::with(['kartuKeluarga', 'user'])->findOrFail($id);
         $masterRts = MasterRt::with('bloks')->orderBy('id', 'asc')->get();
         $masterRws = MasterRw::orderBy('id', 'asc')->get();
-        return view('warga.edit', compact('warga', 'masterRts', 'masterRws'));
+        $currentHouse = $warga->kartuKeluarga?->house ?? $warga->activeTenancy()?->house;
+        $houses = $this->availableHouses($currentHouse?->id);
+
+        return view('warga.edit', compact('warga', 'masterRts', 'masterRws', 'houses', 'currentHouse'));
     }
 
     /**
@@ -342,11 +501,12 @@ class WargaController extends Controller
             'religion' => 'nullable|string',
             'job' => 'nullable|string',
             'phone' => 'nullable|string',
-            'email' => "required|email|max:255|{$userUniqueRule}",
+            'email' => "nullable|email|max:255|{$userUniqueRule}",
             'password' => 'nullable|string|min:8',
             'photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
             'residence_status' => 'nullable|in:Tetap,Kontrak',
-            'status_ekonomi' => 'nullable|in:Mampu,Kurang Mampu',
+            'billing_start_date' => 'nullable|date',
+            'status_ekonomi' => 'nullable|in:Regular,Non Reguler',
             'rt' => 'nullable|string|max:20',
             'rw' => 'nullable|string|max:20',
             'blok' => 'nullable|string|max:50',
@@ -354,11 +514,14 @@ class WargaController extends Controller
             'rt_rw' => 'nullable|string|max:50',
             'house_number' => 'nullable|string|max:50',
             'address' => 'nullable|string',
+            'house_id' => 'required|exists:houses,id',            'is_primary_home' => 'nullable|boolean',
+            'residency_category' => 'nullable|in:REGULER,NON_REGULER',
         ], [
             'email.required' => 'Alamat email wajib diisi untuk akun login portal warga.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email ini sudah digunakan oleh akun lain.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
+            'house_id.required' => 'Rumah wajib dipilih dari Master Rumah.',
         ]);
 
         if ($request->hasFile('photo')) {
@@ -368,34 +531,13 @@ class WargaController extends Controller
             $warga->photo = $this->compressAndStoreImage($request->file('photo'), 'warga-photos', 1000, 85);
         }
 
-        // Ekstrak data wilayah RT, RW, Blok, Nomor Rumah (angka murni untuk RT, RW, No Rumah)
-        $rtVal = !empty($request->rt) ? str_pad(preg_replace('/\D/', '', $request->rt), 2, '0', STR_PAD_LEFT) : null;
-        $rwVal = !empty($request->rw) ? str_pad(preg_replace('/\D/', '', $request->rw), 2, '0', STR_PAD_LEFT) : '09';
-        $blokVal = !empty($request->blok) ? preg_replace('/^Blok\s+/i', '', trim($request->blok)) : null;
-        if ($blokVal && (strtolower($blokVal) === 'no' || strtolower($blokVal) === 'nomor')) {
-            $blokVal = null;
-        }
-        $noRumahVal = !empty($request->nomor_rumah) ? preg_replace('/^(?:no\.?|nomor)\s*/i', '', trim($request->nomor_rumah)) : null;
-
-        // Fallback jika input lama dipakai
-        if (!$blokVal && $request->filled('house_number')) {
-            if (preg_match('/^(?:no\.?|nomor)\s*([0-9A-Za-z\.\/\-]+)$/i', $request->house_number, $m)) {
-                $blokVal = null;
-                $noRumahVal = trim($m[1]);
-            } elseif (preg_match('/(?:Blok\s+)?([A-Za-z0-9\/\-]+)\s*(?:No\.?|Nomor)?\s*([0-9A-Za-z\.\/\-]+)?/i', $request->house_number, $m)) {
-                $b = preg_replace('/^Blok\s+/i', '', trim($m[1] ?? ''));
-                $blokVal = (strtolower($b) === 'no' || strtolower($b) === 'nomor') ? null : $b;
-                if (!empty($m[2])) $noRumahVal = preg_replace('/^(?:no\.?|nomor)\s*/i', '', trim($m[2]));
-            }
-        }
-        if (!$rtVal && $request->filled('rt_rw')) {
-            if (preg_match('/(?:RT\.?\s*0*(\d+))/i', $request->rt_rw, $mRt)) {
-                $rtVal = str_pad($mRt[1], 2, '0', STR_PAD_LEFT);
-            }
-            if (preg_match('/(?:RW\.?\s*0*(\d+))/i', $request->rt_rw, $mRw)) {
-                $rwVal = str_pad($mRw[1], 2, '0', STR_PAD_LEFT);
-            }
-        }
+        // Alamat bersumber dari Master Rumah (bukan input bebas).
+        $house = House::findOrFail($request->input('house_id'));
+        $this->assertHouseAssignable($house, $request, $warga->id);
+        $rtVal = $house->rt;
+        $rwVal = $house->rw ?: '09';
+        $blokVal = $house->blok;
+        $noRumahVal = $house->no_rumah;
 
         $wargaUpdate = [
             'name' => $request->name,
@@ -414,20 +556,22 @@ class WargaController extends Controller
         $warga->update($wargaUpdate);
 
         if ($warga->kartuKeluarga) {
-            $kkData = [];
+            $kkData = ['house_id' => $house->id];
             if ($request->filled('residence_status')) {
                 $kkData['residence_status'] = $request->residence_status;
+            }
+            if ($request->has('billing_start_date')) {
+                $kkData['billing_start_date'] = $request->filled('billing_start_date')
+                    ? Carbon::parse($request->billing_start_date)->startOfMonth()->toDateString()
+                    : null;
             }
             if ($request->filled('status_ekonomi')) {
                 $kkData['status_ekonomi'] = $request->status_ekonomi;
             }
-            if ($request->has('address')) {
-                $kkData['address'] = preg_replace('/^Blok\/Rumah\s+/i', '', trim($request->address));
-            }
-            if ($blokVal !== null) $kkData['blok'] = $blokVal;
-            if ($noRumahVal !== null) $kkData['nomor_rumah'] = $noRumahVal;
-            if ($rtVal !== null) $kkData['rt'] = $rtVal;
-            if ($rwVal !== null) $kkData['rw'] = $rwVal;
+            $kkData['blok'] = $blokVal;
+            $kkData['nomor_rumah'] = $noRumahVal;
+            $kkData['rt'] = $rtVal;
+            $kkData['rw'] = $rwVal;
 
             if (!empty($kkData)) {
                 $warga->kartuKeluarga->update($kkData);
@@ -443,7 +587,7 @@ class WargaController extends Controller
                     'email' => $email,
                     'phone' => $warga->phone,
                     'nik' => $warga->nik,
-                    'house_number' => $request->house_number ?? $warga->kartuKeluarga?->house_number,
+                    'house_number' => $house->unit_label,
                 ];
                 if ($blokVal !== null) $userData['blok'] = $blokVal;
                 if ($noRumahVal !== null) $userData['nomor_rumah'] = $noRumahVal;
@@ -471,7 +615,7 @@ class WargaController extends Controller
                     'email' => $email,
                     'phone' => $warga->phone,
                     'nik' => $warga->nik,
-                    'house_number' => $request->house_number ?? $warga->kartuKeluarga?->house_number,
+                    'house_number' => $house->unit_label,
                     'password' => Hash::make($rawPass),
                     'role' => 'Warga',
                     'status' => 'Aktif',
@@ -480,7 +624,31 @@ class WargaController extends Controller
             }
         }
 
+        $this->syncHouseOccupancy($house, $warga, $request);
+
         return redirect()->route('warga.show', $warga->kartu_keluarga_id)->with('success', 'Data warga berhasil diperbarui.');
+    }
+
+    /**
+     * Warga Pindah / Akhiri Sewa dari form Data Warga.
+     * Menandai warga NON-AKTIF, menutup hunian aktif, mematikan login unit,
+     * dan mengembalikan tagihan periode ke depan ke tarif 50% atas nama pemilik.
+     */
+    public function endResidency(Request $request, $id)
+    {
+        $warga = Warga::findOrFail($id);
+
+        $validated = $request->validate([
+            'end_date' => 'nullable|date',
+        ]);
+
+        $result = $this->houses->endResidency($warga, $validated['end_date'] ?? null);
+
+        $detail = $result['tenancies'] > 0
+            ? 'Unit yang dikosongkan: ' . implode(', ', $result['houses']) . '.'
+            : 'Warga tidak sedang tercatat menempati unit mana pun.';
+
+        return redirect()->back()->with('success', "Warga {$warga->name} ditandai NON-AKTIF. {$detail} Riwayat tagihan tetap tersimpan.");
     }
 
     /**
@@ -630,6 +798,7 @@ class WargaController extends Controller
 
             foreach ($namaBulan as $mNum => $mName) {
                 $engName = $englishMonths[$mNum];
+                $isBillable = $kk->isBilledFrom($year, $mNum);
                 // Match pembayaran untuk iuran bulanan ini (dukung nama bulan ID & EN)
                 $matchPem = $pembayarans->first(function ($p) use ($bIuran, $mNum, $mName, $engName, $year) {
                     $pMonth = strtolower($p->period_month ?? '');
@@ -656,7 +825,9 @@ class WargaController extends Controller
                     $metode = $matchPem->payment_method ?? 'Cash';
                 } else {
                     $isLunas = false;
-                    $countBelum++;
+                    if ($isBillable) {
+                        $countBelum++;
+                    }
                     $amount = 0;
                     $tglBayar = '-';
                     $metode = '-';
@@ -669,6 +840,7 @@ class WargaController extends Controller
                     'metode_bayar' => $metode,
                     'tanggal_bayar' => $tglBayar,
                     'nominal_bayar' => $amount,
+                    'is_billable' => $isBillable,
                     'pem' => $matchPem
                 ];
             }

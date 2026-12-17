@@ -69,6 +69,19 @@
             </li>
         @endif
 
+        {{-- 3b. Master Rumah (Khusus Mode Pengurus) --}}
+        @if(!$isModeWarga && $authUser->canAccessMenu('houses'))
+            <li class="{{ Request::is('master-rumah*') ? 'active' : '' }}">
+                <a href="{{ route('houses.index') }}">
+                    <i class="fas fa-house-chimney menu-icon text-cyan-300"></i>
+                    <span>Master Rumah</span>
+                    @if(!empty($maintStatus['houses']))
+                        <span class="ml-auto px-1.5 py-0.5 rounded text-[8px] font-black uppercase bg-amber-400 text-slate-900 shrink-0" title="Modul sedang dalam pemeliharaan">Maint</span>
+                    @endif
+                </a>
+            </li>
+        @endif
+
         {{-- 4. Keuangan & Iuran RT (Kelola Iuran Seluruh Warga - Mode Pengurus) --}}
         @if(!$isModeWarga && $authUser->canAccessMenu('iuran'))
             <li class="{{ Request::is('iuran*') || Request::is('keuangan*') ? 'active' : '' }}">

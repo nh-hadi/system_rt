@@ -699,11 +699,28 @@
                                         </p>
                                     </div>
 
+                                    @php $seenSubmissionBatches = []; @endphp
                                     @forelse($messages as $msg)
                                         @php
                                             $isSelf = $msg->sender_id === Auth::id();
                                             $meta = $msg->meta_data ?: [];
                                             $pembayaran = $msg->pembayaranIuran;
+                                            $batchKey = null;
+                                            if ($pembayaran && in_array($msg->message_type, ['iuran_submission', 'iuran_verification', 'iuran_rejection'])) {
+                                                if (!empty($pembayaran->batch_id)) {
+                                                    $batchKey = $msg->message_type . '-batch-' . $pembayaran->batch_id;
+                                                } elseif (!empty($pembayaran->proof_file)) {
+                                                    $batchKey = $msg->message_type . '-proof-' . $pembayaran->iuran_id . '-' . $pembayaran->status . '-' . $pembayaran->proof_file;
+                                                } else {
+                                                    $batchKey = $msg->message_type . '-time-' . $pembayaran->iuran_id . '-' . $pembayaran->status . '-' . ($msg->created_at?->format('Y-m-d H:i') ?? '');
+                                                }
+                                            }
+                                            if ($batchKey !== null && isset($seenSubmissionBatches[$batchKey])) {
+                                                continue;
+                                            }
+                                            if ($batchKey !== null) {
+                                                $seenSubmissionBatches[$batchKey] = true;
+                                            }
                                         @endphp
 
                                         <!-- Message Wrapper -->
@@ -748,14 +765,37 @@
                                                             <span class="text-slate-500 font-bold uppercase text-xs">Nama Iuran:</span>
                                                             <span class="font-black text-slate-900 dark:text-white uppercase">{{ $pembayaran?->iuran?->title ?? ($meta['iuran_title'] ?? 'Iuran Warga') }}</span>
                                                         </div>
+                                                        @php
+                                                            if ($pembayaran && !empty($pembayaran->batch_id)) {
+                                                                $batchPayments = \App\Models\PembayaranIuran::where('batch_id', $pembayaran->batch_id)->orderBy('id')->get();
+                                                            } elseif ($pembayaran && !empty($pembayaran->proof_file)) {
+                                                                $batchPayments = \App\Models\PembayaranIuran::where('kartu_keluarga_id', $pembayaran->kartu_keluarga_id)
+                                                                    ->where('iuran_id', $pembayaran->iuran_id)
+                                                                    ->where('status', $pembayaran->status)
+                                                                    ->where('proof_file', $pembayaran->proof_file)
+                                                                    ->orderBy('id')
+                                                                    ->get();
+                                                            } else {
+                                                                $batchPayments = collect($pembayaran ? [$pembayaran] : []);
+                                                            }
+                                                            $displayAmount = $batchPayments->isNotEmpty()
+                                                                ? (float) $batchPayments->sum('amount_paid')
+                                                                : (float) ($meta['amount'] ?? 0);
+                                                            $batchIds = $batchPayments->count() > 1
+                                                                ? $batchPayments->pluck('id')->implode(',')
+                                                                : '';
+                                                            $displayPeriod = $batchPayments->count() > 1
+                                                                ? ($batchPayments->first()->period_month . ' - ' . $batchPayments->last()->period_month)
+                                                                : ($pembayaran?->period_month ?? ($meta['period'] ?? '-'));
+                                                        @endphp
                                                         <div class="flex items-center justify-between">
                                                             <span class="text-slate-500 font-bold uppercase text-xs">Periode:</span>
-                                                            <span class="font-bold text-slate-800 dark:text-slate-200">{{ $pembayaran?->period_month ?? ($meta['period'] ?? '-') }}</span>
+                                                            <span class="font-bold text-slate-800 dark:text-slate-200">{{ $displayPeriod }}</span>
                                                         </div>
                                                         <div class="flex items-center justify-between">
                                                             <span class="text-slate-500 font-bold uppercase text-xs">Nominal:</span>
                                                             <span class="font-mono font-black text-base sm:text-lg text-emerald-600 dark:text-emerald-400">
-                                                                Rp {{ number_format($pembayaran?->amount_paid ?? ($meta['amount'] ?? 0), 0, ',', '.') }}
+                                                                Rp {{ number_format($displayAmount, 0, ',', '.') }}
                                                             </span>
                                                         </div>
                                                         <div class="flex items-center justify-between">
@@ -807,7 +847,7 @@
                                                                 <span class="flex items-center gap-1.5 font-bold">
                                                                     <i class="fas fa-circle-check text-emerald-500"></i> Pembayaran Dikonfirmasi
                                                                 </span>
-                                                                <button type="button" onclick="openKuitansiModal({{ $pembayaran->id }})" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer">
+                                                                <button type="button" onclick="openKuitansiModal({{ $pembayaran->id }}, '{{ $batchIds ?? '' }}')" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer">
                                                                     <i class="fas fa-receipt"></i> Kuitansi
                                                                 </button>
                                                             </div>
@@ -837,7 +877,7 @@
                                                     </p>
                                                     @if($msg->pembayaran_iuran_id)
                                                         <div class="pt-2 border-t border-emerald-200 dark:border-emerald-800">
-                                                            <button type="button" onclick="openKuitansiModal({{ $msg->pembayaran_iuran_id }})" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-xl text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                                                            <button type="button" onclick="openKuitansiModal({{ $msg->pembayaran_iuran_id }}, '{{ $msg->meta_data['payment_ids'] ?? '' }}')" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-xl text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer">
                                                                 <i class="fas fa-receipt text-xs"></i> Lihat Kuitansi Resmi
                                                             </button>
                                                         </div>
@@ -1520,14 +1560,15 @@
 
 
         // Open Digital Receipt Helper (Modal)
-        function openKuitansiModal(pembayaranId) {
+        function openKuitansiModal(pembayaranId, paymentIds = '') {
             Swal.fire({
                 title: 'Memuat Kuitansi Digital...',
                 allowOutsideClick: false,
                 didOpen: () => Swal.showLoading()
             });
 
-            fetch(`/portal-warga/kuitansi/${pembayaranId}`, {
+            const idsQuery = paymentIds ? `?ids=${encodeURIComponent(paymentIds)}` : '';
+            fetch(`/portal-warga/kuitansi/${pembayaranId}${idsQuery}`, {
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest',
                     'Accept': 'application/json'
@@ -1578,7 +1619,7 @@
 
                                     <!-- Actions -->
                                     <div class="mt-3.5 flex items-center gap-2">
-                                        <a href="/portal-warga/kuitansi/${pembayaranId}?print=1&back={{ urlencode(route('notifikasi.index')) }}" target="_blank" class="flex-1 py-2.5 px-3 rounded-xl bg-[#1d54d8] hover:bg-[#13389a] active:scale-[0.98] text-white text-xs font-bold text-center flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer">
+                                        <a href="${data.print_url || (`/portal-warga/kuitansi/${pembayaranId}?print=1` + (paymentIds ? `&ids=${encodeURIComponent(paymentIds)}` : '') + `&back={{ urlencode(route('notifikasi.index')) }}`)}" target="_blank" class="flex-1 py-2.5 px-3 rounded-xl bg-[#1d54d8] hover:bg-[#13389a] active:scale-[0.98] text-white text-xs font-bold text-center flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer">
                                             <i class="fas fa-print text-xs"></i> Cetak / Simpan PDF
                                         </a>
                                         <button type="button" onclick="Swal.close();" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition-all cursor-pointer">
@@ -1684,9 +1725,10 @@
                 if (data && data.messages && data.messages.length > 0) {
                     let hasNew = false;
                     data.messages.forEach(msg => {
-                        // If it's an audit submission card or verification, reload to show the card nicely
                         if (msg.message_type && msg.message_type !== 'text') {
-                            window.location.reload();
+                            return;
+                        }
+                        if (document.querySelector(`.message-bubble-item[data-id="${msg.id}"]`)) {
                             return;
                         }
                         appendChatMessage(msg, true);

@@ -16,7 +16,9 @@ class Surat extends Model
         'letter_number',
         'warga_id',
         'type',
+        'surat_template_id',
         'reason',
+        'custom_data',
         'request_date',
         'status',
         'rejection_reason',
@@ -28,6 +30,7 @@ class Surat extends Model
     {
         return [
             'request_date' => 'date',
+            'custom_data' => 'array',
         ];
     }
 
@@ -45,5 +48,13 @@ class Surat extends Model
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    /**
+     * Relasi ke template surat
+     */
+    public function template(): BelongsTo
+    {
+        return $this->belongsTo(SuratTemplate::class, 'surat_template_id');
     }
 }

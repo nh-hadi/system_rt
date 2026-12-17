@@ -158,7 +158,7 @@
     body.pdf-export-mode .kpi-num { font-size: 18px !important; }
     body.pdf-export-mode .kpi-label { font-size: 9px !important; }
 </style>
-<div class="pdf-action-bar no-print">
+<div class="pdf-action-bar no-print" @if(!empty($maxWidth)) style="max-width: {{ $maxWidth }};" @endif>
     <div class="brand-info">
         <a href="{{ $backUrl ?? url()->previous() }}" onclick="return handleBackClick(this.href);" class="btn-back-icon" title="Kembali">
             <i class="fas fa-arrow-left"></i>
@@ -171,7 +171,10 @@
             <p class="brand-subtitle">{{ $subtitle ?? 'Cluster Orchid E • Harvest City' }}</p>
         </div>
     </div>
-    <div class="actions-group">
+    <div class="actions-group" style="flex-wrap: wrap;">
+        @if(!empty($extraControls))
+            {!! $extraControls !!}
+        @endif
         <button type="button" class="btn-act btn-dl" onclick="downloadCommonPdf('{{ $targetSelector ?? '.kertas-dokumen' }}', '{{ $filename ?? 'Dokumen-RT.pdf' }}')">
             <i class="fas fa-file-arrow-down"></i> <span>Download</span>
         </button>

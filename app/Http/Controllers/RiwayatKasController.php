@@ -257,7 +257,9 @@ class RiwayatKasController extends Controller
     {
         $iuranId = $request->query('iuran_id', 'all');
         $filterStatus = $request->query('status', 'all'); // 'all', 'lunas', 'belum'
-        $statusEkonomi = $request->query('status_ekonomi', 'all'); // 'all', 'Mampu', 'Kurang Mampu'
+        $statusEkonomi = $request->query('status_ekonomi', 'all'); // 'all', 'Regular', 'Non Reguler'
+        $rawYear = (int) $request->query('year', date('Y'));
+        $selectedYear = ($rawYear >= 2020 && $rawYear <= 2099) ? $rawYear : (int) date('Y');
 
         $allIurans = Iuran::orderBy('created_at', 'desc')->get();
         $isAllPrograms = ($iuranId === 'all' || empty($iuranId) || !$allIurans->contains('id', $iuranId));
@@ -304,7 +306,7 @@ class RiwayatKasController extends Controller
                     'house_number' => $kk->house_number ?? '-',
                     'address' => $kk->address ?? 'Cluster Orchid E',
                     'residence_status' => $kk->residence_status ?? 'Tetap',
-                    'status_ekonomi' => $kk->status_ekonomi ?? 'Mampu',
+                    'status_ekonomi' => $kk->status_ekonomi ?? 'Regular',
                     'is_lunas' => $isLunas,
                     'payment_date' => ($isLunas && $pem->payment_date) ? Carbon::parse($pem->payment_date)->translatedFormat('d F Y') : null,
                     'payment_method' => $isLunas ? $pem->payment_method : null,
@@ -325,6 +327,23 @@ class RiwayatKasController extends Controller
 
         $rtProfile = $this->getRtProfile();
 
+        $availableYears = collect([(int) date('Y'), $selectedYear])
+            ->merge(
+                Iuran::pluck('title')->map(function ($t) {
+                    return preg_match('/\b(20\d{2})\b/', (string) $t, $m) ? (int) $m[1] : null;
+                })->filter()
+            )
+            ->merge(
+                PembayaranIuran::selectRaw('YEAR(COALESCE(payment_date, created_at)) as yr')
+                    ->distinct()
+                    ->pluck('yr')
+                    ->map(fn($y) => (int) $y)
+                    ->filter(fn($y) => $y >= 2020 && $y <= 2099)
+            )
+            ->unique()
+            ->sortDesc()
+            ->values();
+
         return view('riwayat-kas.print-status-warga', compact(
             'programsData',
             'isAllPrograms',
@@ -334,6 +353,8 @@ class RiwayatKasController extends Controller
             'iuranId',
             'filterStatus',
             'statusEkonomi',
+            'selectedYear',
+            'availableYears',
             'rtProfile'
         ));
     }

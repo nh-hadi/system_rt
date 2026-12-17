@@ -880,56 +880,87 @@
                             
                             <!-- Left: Password Form (7 cols on Desktop) -->
                             <div class="lg:col-span-7 bg-white rounded-xl p-5 sm:p-7 border border-slate-200/80 shadow-sm">
-                                <div class="mb-5 pb-3.5 border-b border-slate-100">
-                                    <h3 class="text-base sm:text-lg font-black text-slate-800 flex items-center gap-2">
-                                        <i class="fas fa-lock text-emerald-600"></i> Ganti Kata Sandi Akun
-                                    </h3>
-                                    <p class="text-xs text-slate-500 mt-0.5">Gunakan kombinasi kata sandi yang kuat (minimal 8 karakter) demi keamanan akun portal warga Anda.</p>
+                                <div class="mb-5 pb-3.5 border-b border-slate-100 flex items-start justify-between gap-3">
+                                    <div>
+                                        <h3 class="text-base sm:text-lg font-black text-slate-800 flex items-center gap-2">
+                                            <i class="fas fa-lock {{ ($isPasswordLocked ?? false) ? 'text-amber-600' : 'text-emerald-600' }}"></i> Ganti Kata Sandi Akun
+                                        </h3>
+                                        <p class="text-xs text-slate-500 mt-0.5">Gunakan kombinasi kata sandi yang kuat (minimal 8 karakter) demi keamanan akun portal warga Anda.</p>
+                                    </div>
+                                    @if($isPasswordLocked ?? false)
+                                        <span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-indigo-100 text-indigo-700 shrink-0">
+                                            Sudah Diganti
+                                        </span>
+                                    @endif
                                 </div>
 
-                                <form action="{{ route('portal-warga.profil.password') }}" method="POST" class="space-y-4">
-                                    @csrf
-
-                                    <!-- Password Saat Ini -->
-                                    <div class="space-y-1">
-                                        <label class="text-xs font-bold text-slate-700 block">Kata Sandi Saat Ini <span class="text-rose-500">*</span></label>
-                                        <div class="relative">
-                                            <input type="password" id="input-curr-pw" name="current_password" required class="w-full px-4 py-2.5 pr-10 rounded-xl border border-slate-300 focus:border-[#2a2185] focus:ring-2 focus:ring-[#2a2185]/20 text-xs sm:text-sm font-semibold text-slate-800 transition-all">
-                                            <button type="button" onclick="togglePassword('input-curr-pw', this)" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 text-xs">
-                                                <i class="fas fa-eye"></i>
-                                            </button>
+                                @if($isPasswordLocked ?? false)
+                                    <div class="p-4 sm:p-5 rounded-xl bg-amber-50 border border-amber-200 space-y-2.5">
+                                        <div class="flex items-start gap-3">
+                                            <div class="w-9 h-9 rounded-lg bg-amber-500 text-white flex items-center justify-center text-sm shrink-0">
+                                                <i class="fas fa-user-shield"></i>
+                                            </div>
+                                            <div class="space-y-1">
+                                                <h4 class="text-sm font-black text-amber-900">Perubahan Kata Sandi Terkunci</h4>
+                                                <p class="text-xs text-amber-800 leading-relaxed">
+                                                    Kata sandi akun unit Anda sudah pernah diganti sebelumnya dan statusnya tercatat <strong>Sudah Diganti</strong> di sistem pengurus.
+                                                </p>
+                                                <p class="text-xs text-amber-800 leading-relaxed">
+                                                    Untuk keamanan, warga tidak dapat mengganti kata sandi lagi secara mandiri. Jika perlu mengganti atau mereset kata sandi, silakan <strong>minta persetujuan atau hubungi langsung Pengurus RT</strong>.
+                                                </p>
+                                            </div>
                                         </div>
                                     </div>
+                                @else
+                                    <div class="mb-4 p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-800 flex items-start gap-2">
+                                        <i class="fas fa-info-circle text-blue-600 mt-0.5 shrink-0"></i>
+                                        <span><strong>Perhatian:</strong> Penggantian kata sandi mandiri hanya dapat dilakukan <strong>1 kali</strong>. Perubahan berikutnya wajib melalui persetujuan Pengurus RT.</span>
+                                    </div>
 
-                                    <!-- Password Baru -->
-                                    <div class="space-y-1">
-                                        <label class="text-xs font-bold text-slate-700 block">Kata Sandi Baru <span class="text-rose-500">*</span></label>
-                                        <div class="relative">
-                                            <input type="password" id="input-new-pw" name="password" required minlength="8" class="w-full px-4 py-2.5 pr-10 rounded-xl border border-slate-300 focus:border-[#2a2185] focus:ring-2 focus:ring-[#2a2185]/20 text-xs sm:text-sm font-semibold text-slate-800 transition-all">
-                                            <button type="button" onclick="togglePassword('input-new-pw', this)" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 text-xs">
-                                                <i class="fas fa-eye"></i>
+                                    <form action="{{ route('portal-warga.profil.password') }}" method="POST" class="space-y-4">
+                                        @csrf
+
+                                        <!-- Password Saat Ini -->
+                                        <div class="space-y-1">
+                                            <label class="text-xs font-bold text-slate-700 block">Kata Sandi Saat Ini <span class="text-rose-500">*</span></label>
+                                            <div class="relative">
+                                                <input type="password" id="input-curr-pw" name="current_password" required class="w-full px-4 py-2.5 pr-10 rounded-xl border border-slate-300 focus:border-[#2a2185] focus:ring-2 focus:ring-[#2a2185]/20 text-xs sm:text-sm font-semibold text-slate-800 transition-all">
+                                                <button type="button" onclick="togglePassword('input-curr-pw', this)" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 text-xs">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <!-- Password Baru -->
+                                        <div class="space-y-1">
+                                            <label class="text-xs font-bold text-slate-700 block">Kata Sandi Baru <span class="text-rose-500">*</span></label>
+                                            <div class="relative">
+                                                <input type="password" id="input-new-pw" name="password" required minlength="8" class="w-full px-4 py-2.5 pr-10 rounded-xl border border-slate-300 focus:border-[#2a2185] focus:ring-2 focus:ring-[#2a2185]/20 text-xs sm:text-sm font-semibold text-slate-800 transition-all">
+                                                <button type="button" onclick="togglePassword('input-new-pw', this)" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 text-xs">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                            </div>
+                                            <span class="text-[10px] text-slate-400 block">Minimal 8 karakter kombinasi huruf & angka.</span>
+                                        </div>
+
+                                        <!-- Konfirmasi Password Baru -->
+                                        <div class="space-y-1">
+                                            <label class="text-xs font-bold text-slate-700 block">Ulangi Kata Sandi Baru <span class="text-rose-500">*</span></label>
+                                            <div class="relative">
+                                                <input type="password" id="input-conf-pw" name="password_confirmation" required minlength="8" class="w-full px-4 py-2.5 pr-10 rounded-xl border border-slate-300 focus:border-[#2a2185] focus:ring-2 focus:ring-[#2a2185]/20 text-xs sm:text-sm font-semibold text-slate-800 transition-all">
+                                                <button type="button" onclick="togglePassword('input-conf-pw', this)" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 text-xs">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div class="pt-4 border-t border-slate-100 flex items-center justify-end">
+                                            <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-lg shadow-emerald-600/20 transition-all flex items-center gap-2">
+                                                <i class="fas fa-shield-check"></i> Perbarui Kata Sandi
                                             </button>
                                         </div>
-                                        <span class="text-[10px] text-slate-400 block">Minimal 8 karakter kombinasi huruf & angka.</span>
-                                    </div>
-
-                                    <!-- Konfirmasi Password Baru -->
-                                    <div class="space-y-1">
-                                        <label class="text-xs font-bold text-slate-700 block">Ulangi Kata Sandi Baru <span class="text-rose-500">*</span></label>
-                                        <div class="relative">
-                                            <input type="password" id="input-conf-pw" name="password_confirmation" required minlength="8" class="w-full px-4 py-2.5 pr-10 rounded-xl border border-slate-300 focus:border-[#2a2185] focus:ring-2 focus:ring-[#2a2185]/20 text-xs sm:text-sm font-semibold text-slate-800 transition-all">
-                                            <button type="button" onclick="togglePassword('input-conf-pw', this)" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 text-xs">
-                                                <i class="fas fa-eye"></i>
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <div class="pt-4 border-t border-slate-100 flex items-center justify-end">
-                                        <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-lg shadow-emerald-600/20 transition-all flex items-center gap-2">
-                                            <i class="fas fa-shield-check"></i> Perbarui Kata Sandi
-                                        </button>
-                                    </div>
-                                </form>
+                                    </form>
+                                @endif
                             </div>
 
                             <!-- Right: Security Audit & Tips (5 cols on Desktop) -->

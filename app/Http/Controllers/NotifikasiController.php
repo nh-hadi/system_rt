@@ -109,10 +109,13 @@ class NotifikasiController extends Controller
                         })->sum('amount_paid');
                 }
 
-                // Ambil pesan terakhir
+                // Ambil pesan terakhir untuk channel warga ini (abaikan pesan verifikasi/penolakan yang dikirimnya sebagai pengurus ke warga lain)
                 $lastMsg = Message::where(function ($q) use ($wUser) {
-                    $q->where('sender_id', $wUser->id)
-                      ->orWhere('recipient_id', $wUser->id);
+                    $q->where('recipient_id', $wUser->id)
+                      ->orWhere(function ($q2) use ($wUser) {
+                          $q2->where('sender_id', $wUser->id)
+                             ->whereNotIn('message_type', ['iuran_verification', 'iuran_rejection']);
+                      });
                 })->latest()->first();
 
                 return (object)[
@@ -244,11 +247,14 @@ class NotifikasiController extends Controller
                     'read_at' => now(),
                 ]);
 
-                // Ambil seluruh pesan dalam percakapan
+                // Ambil seluruh pesan dalam percakapan (abaikan pesan verifikasi/penolakan yang dikirimnya sebagai pengurus ke warga lain)
                 $messages = Message::with(['sender', 'pembayaranIuran.iuran', 'pembayaranIuran.verifier'])
                     ->where(function ($q) use ($targetUser) {
-                        $q->where('sender_id', $targetUser->id)
-                          ->orWhere('recipient_id', $targetUser->id);
+                        $q->where('recipient_id', $targetUser->id)
+                          ->orWhere(function ($q2) use ($targetUser) {
+                              $q2->where('sender_id', $targetUser->id)
+                                 ->whereNotIn('message_type', ['iuran_verification', 'iuran_rejection']);
+                          });
                     })
                     ->orderBy('created_at', 'asc')
                     ->get();
@@ -783,7 +789,7 @@ class NotifikasiController extends Controller
                     'blok' => $blokVal,
                     'nomor_rumah' => $noRumahVal,
                     'residence_status' => 'Tetap',
-                    'status_ekonomi' => 'Mampu',
+                    'status_ekonomi' => 'Regular',
                 ]);
             }
 
